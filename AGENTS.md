@@ -55,6 +55,11 @@
   - 遗留的 1.21.1 运行目录（`测试客户端/`、`测试服务端/`、`成品/`）已加入 `.gitignore` 并保留在本地，不再参与构建。
 - 验收状态：`gradlew build`（含 reobfJar）通过；`runServer` 专用服务器可正常启动并完成世界生成，日志无本 Mod 错误；世界生成自检显示 53 个主世界生物群系注入全部三种矿石特征，区块扫描确认三种矿石实际生成；配方/进度/战利品表全部加载（22/22、18/18、6/6）；`genIntellijRuns` 已生成 4 个 IDEA 运行配置；开发客户端验证见后续条目。
 - 运行时验证发现并修复的问题：SimpleChannel 必须在主类构造期间强制初始化（`ModNetworking.channel()`），1.20.1 在模组加载阶段之后锁定通道注册，惰性静态初始化会在首次运行时崩溃（"Registration of impl channels is locked"）。
+- 2026-08-17 用户实测第二轮修复：
+  - **传送原版音效**：1.20.1 的 `ITeleporter.playTeleportSound` 默认返回 `true`，`ServerPlayer.changeDimension` 因此播放原版传送音效；`PortalTeleportService` 的 ITeleporter 已显式 override 返回 `false`，只保留项目自有的 `portal_travel` 音效。
+  - **边界伤害音效**：1.20.1 的 `LivingHurtEvent` 在 `actuallyHurt` 内部触发，cancel 后 `hurt()` 主流程仍执行 `broadcastDamageEvent`/`playHurtSound`（伤害没了但音效照播）。`PortalGameEvents` 新增 `LivingAttackEvent` 拦截（在 `hurt()` 最前），彻底取消伤害与音效。
+  - **Tooltip 颜色**：1.20.1 的 `TranslatableContents` 按 `%s` 把模板拆成独立片段，`§` 样式不跨片段传播，`§a%s` 中的颜色失效；且嵌套 `Component.translatable("format.rick_technology.X", v)` 作为参数时 `toString()` 输出调试字符串（乱码）。修复：语言键只保留静态 `§f`，颜色码移入参数串（如 `"§a" + EnergyFormat.compact(...)`），三把枪/发电机 Tooltip、`PortalFluidItem`/`ModNetworking` 消息、三个屏幕的 `energy_value` 等全部改为参数内嵌；`format.rick_technology.*` 语言键不再被 Java 引用。
+  - **发射器 GUI 屏蔽距离恒显 0**：1.20.1 菜单打开时 S2C `MenuOpenDataPayload` 回填发生在屏幕 `init()` 之后，输入框停留在初始 0。`EmitterClientState.receiveMenuOpen` 现在同时调用 `SubAetherEmitterScreen.acceptServerSettings` 刷新输入框。
 
 ## 核心产品方向
 

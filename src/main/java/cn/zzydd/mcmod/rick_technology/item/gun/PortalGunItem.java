@@ -52,20 +52,24 @@ public final class PortalGunItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltipComponents,
                                 TooltipFlag tooltipFlag) {
         String tooltipKey = "item.rick_technology." + tier.itemId() + ".tooltip.";
+        // Forge 1.20.1 translatable templates are split into independent fragments at every
+        // %s, and section-sign styles do not cross fragment boundaries. The colour therefore
+        // has to live inside each argument string, not in the template before the %s.
+        String usesColour = tier == PortalGunTier.EVIL_MORTY ? "§6" : "§b";
         tooltipComponents.add(Component.translatable(
                 "tooltip.rick_technology.energy",
-                EnergyFormat.compact(PortalGunData.energy(stack)),
-                EnergyFormat.compact(tier.defaultEnergyCapacity())));
+                "§a" + EnergyFormat.compact(PortalGunData.energy(stack)),
+                "§a" + EnergyFormat.compact(tier.defaultEnergyCapacity())));
         tooltipComponents.add(Component.translatable(
                 "tooltip.rick_technology.portal_uses." + tier.itemId(),
-                PortalGunData.fluid(stack),
-                tier.defaultFuelCapacity()));
+                usesColour + PortalGunData.fluid(stack),
+                usesColour + tier.defaultFuelCapacity()));
 
         tooltipComponents.add(Component.translatable(tooltipKey + "profile"));
         tooltipComponents.add(Component.translatable(tooltipKey + "status"));
         if (tier == PortalGunTier.PROTOTYPE) {
             tooltipComponents.add(Component.translatable(tooltipKey + "range",
-                    Component.translatable("format.rick_technology.gray", tier.defaultMaxRange())));
+                    "§7" + tier.defaultMaxRange()));
             tooltipComponents.add(Component.translatable(tooltipKey + "overload"));
         }
     }

@@ -155,7 +155,7 @@ public final class ModNetworking {
         if (interference.blocks(gun.tier().bypassesInterference())) {
             Component message = interference == SubAetherInterference.Strength.SUPER_AETHER
                     ? Component.translatable("message.rick_technology.super_interference_blocked",
-                            Component.translatable("format.rick_technology.obfuscated", "INTERFERENCE"))
+                            "§kINTERFERENCE§r")
                     : Component.translatable("message.rick_technology.interference_blocked");
             player.displayClientMessage(message, true);
             return;
@@ -212,7 +212,7 @@ public final class ModNetworking {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new EmitterSettingsAppliedPayload(
                     payload.pos(), emitter.radius(), emitter.redstoneMode().ordinal()));
             player.displayClientMessage(Component.translatable("message.rick_technology.emitter_updated",
-                    Component.translatable("format.rick_technology.gold", emitter.radius())), true);
+                    "§6" + emitter.radius()), true);
         }
     }
 

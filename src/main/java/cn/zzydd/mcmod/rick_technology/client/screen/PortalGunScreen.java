@@ -96,8 +96,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
 
     private Component dimensionName() {
         ResourceLocation id = dimensions.get(Mth.clamp(dimensionIndex, 0, dimensions.size() - 1));
-        return Component.translatable("gui.rick_technology.dimension_value",
-                Component.translatable("format.rick_technology.white", id.toString()));
+        return Component.translatable("gui.rick_technology.dimension_value", id.toString());
     }
 
     private void cycleDimension() {
@@ -200,13 +199,12 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy"),
                 16, 38, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy_value",
-                Component.translatable("format.rick_technology.white", EnergyFormat.compact(menu.energy())),
-                Component.translatable("format.rick_technology.white",
-                        EnergyFormat.compact(menu.tier().defaultEnergyCapacity()))), 47, 38, 0xFFFFFFFF, true);
+                EnergyFormat.compact(menu.energy()),
+                EnergyFormat.compact(menu.tier().defaultEnergyCapacity())), 47, 38, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.uses"),
                 16, 58, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.uses_value",
-                        Component.translatable("format.rick_technology.white", menu.fluid())),
+                        menu.fluid()),
                 47, 58, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.coordinate_x"), 17, 96, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.coordinate_y"), 88, 96, 0xFFFFFFFF, false);

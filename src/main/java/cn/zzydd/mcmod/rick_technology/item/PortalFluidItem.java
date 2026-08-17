@@ -37,7 +37,7 @@ public final class PortalFluidItem extends Item {
         if (current > threshold) {
             if (!level.isClientSide) player.displayClientMessage(
                     Component.translatable("message.rick_technology.refill_too_full",
-                            Component.translatable("format.rick_technology.gold", threshold)), true);
+                            "§6" + threshold), true);
             return InteractionResultHolder.fail(fluidStack);
         }
 
@@ -50,8 +50,7 @@ public final class PortalFluidItem extends Item {
             }
             player.displayClientMessage(Component.translatable(
                     "message.rick_technology.refill_success",
-                    Component.translatable("format.rick_technology.aqua",
-                            compatibleTier.defaultFuelCapacity())), true);
+                    "§b" + compatibleTier.defaultFuelCapacity()), true);
         }
         return InteractionResultHolder.sidedSuccess(fluidStack, level.isClientSide);
     }

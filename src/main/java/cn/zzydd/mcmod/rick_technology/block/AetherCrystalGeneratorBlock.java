@@ -103,14 +103,15 @@ public final class AetherCrystalGeneratorBlock extends Block implements EntityBl
             return;
         }
 
+        // Forge 1.20.1: section-sign colours must live inside the translatable arguments.
         tooltipComponents.add(Component.translatable(
                 "tooltip.rick_technology.generator_energy",
-                EnergyFormat.compact(storedEnergy),
-                EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.CAPACITY)));
+                "§a" + EnergyFormat.compact(storedEnergy),
+                "§a" + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.CAPACITY)));
         tooltipComponents.add(Component.translatable(
                 "tooltip.rick_technology.generator_fuel",
-                EnergyFormat.compact(fuelEnergy),
-                EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.MAX_FUEL_ENERGY)));
+                "§b" + EnergyFormat.compact(fuelEnergy),
+                "§b" + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.MAX_FUEL_ENERGY)));
     }
 
     @Override

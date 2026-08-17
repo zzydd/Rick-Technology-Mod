@@ -10,6 +10,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -75,6 +76,20 @@ public final class PortalGameEvents {
 
         if (lockedExit == null || !lockedExit.holdsExitLock(entity)) {
             EntityPortalData.removeExitLock(entity);
+        }
+    }
+
+    /**
+     * Forge 1.20.1 fires LivingHurtEvent inside actuallyHurt, after hurt() has
+     * already decided to broadcast damage events and play the hurt sound. Cancelling
+     * it removes the damage but leaves the sound. LivingAttackEvent fires first in
+     * hurt(), so cancelling there fully suppresses both damage and sound.
+     */
+    @SubscribeEvent
+    public static void onIncomingAttack(LivingAttackEvent event) {
+        if (event.getSource().is(DamageTypes.OUTSIDE_BORDER)
+                && validYellowBorderPass(event.getEntity())) {
+            event.setCanceled(true);
         }
     }
 

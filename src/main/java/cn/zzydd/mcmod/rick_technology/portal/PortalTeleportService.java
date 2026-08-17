@@ -65,6 +65,14 @@ public final class PortalTeleportService {
             }
 
             @Override
+            public boolean playTeleportSound(ServerPlayer teleported, ServerLevel sourceLevel,
+                                             ServerLevel destLevel) {
+                // Keep the vanilla teleport sound out of portal travel; only the
+                // project's own portal_travel sound plays at both endpoints below.
+                return false;
+            }
+
+            @Override
             public Entity placeEntity(Entity teleported, ServerLevel currentLevel, ServerLevel destLevel,
                                       float teleportYaw,
                                       java.util.function.Function<Boolean, Entity> defaultEntity) {

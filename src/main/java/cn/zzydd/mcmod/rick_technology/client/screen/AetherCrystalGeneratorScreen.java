@@ -52,16 +52,14 @@ public final class AetherCrystalGeneratorScreen extends AbstractContainerScreen<
         graphics.drawString(font, title, 12, 9, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy"), 18, 32, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy_value",
-                        Component.translatable("format.rick_technology.white", EnergyFormat.compact(menu.energy())),
-                        Component.translatable("format.rick_technology.white",
-                                EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.CAPACITY))),
+                        EnergyFormat.compact(menu.energy()),
+                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.CAPACITY)),
                 47, 32, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.generator_fuel"), 18, 54, 0xFFFFFFFF, false);
         Component chargeLabel = Component.translatable("gui.rick_technology.generator_charge");
         graphics.drawString(font, chargeLabel, 217 - font.width(chargeLabel), 54, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.generator_output",
-                Component.translatable("format.rick_technology.white",
-                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.GENERATION_RATE))),
+                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.GENERATION_RATE)),
                 18, 72, 0xFFFFFFFF, false);
         String stateKey = menu.active() ? "generating" : menu.burnRemaining() > 0 ? "paused" : "idle";
         graphics.drawString(font, Component.translatable("gui.rick_technology.generator_" + stateKey),

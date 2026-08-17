@@ -98,14 +98,13 @@ public final class SubAetherEmitterScreen extends AbstractContainerScreen<SubAet
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy"),
                 18, 36, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy_value",
-                Component.translatable("format.rick_technology.white", EnergyFormat.compact(menu.energy())),
-                Component.translatable("format.rick_technology.white", EnergyFormat.compact(menu.tier().capacity()))),
+                        EnergyFormat.compact(menu.energy()),
+                        EnergyFormat.compact(menu.tier().capacity())),
                 47, 36, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.shield_radius"), 25, 72, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.blocks"), 147, 72, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.current_cost",
-                        Component.translatable("format.rick_technology.white",
-                                EnergyFormat.compact(menu.energyCost()))),
+                        EnergyFormat.compact(menu.energyCost())),
                 25, 94, 0xFFFFFFFF, true);
     }
 
