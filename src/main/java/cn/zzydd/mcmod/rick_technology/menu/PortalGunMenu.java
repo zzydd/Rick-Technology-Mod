@@ -22,9 +22,11 @@ public final class PortalGunMenu extends AbstractContainerMenu {
     private final DataSlot fluidData = DataSlot.standalone();
 
     public PortalGunMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, InteractionHand.values()[Math.clamp(buffer.readVarInt(), 0, 1)],
-                new PortalGunData.Target(buffer.readInt(), buffer.readInt(), buffer.readInt(),
-                        buffer.readResourceLocation(), buffer.readBoolean()), buffer.readVarInt());
+        // Forge 1.20.1 menus get an empty buffer; read the state from the held gun.
+        this(id, inventory, InteractionHand.MAIN_HAND,
+                PortalGunData.target(inventory.player.getMainHandItem(),
+                        inventory.player.level().dimension().location()),
+                PortalGunData.sourcePortalDistance(inventory.player.getMainHandItem()));
     }
 
     public PortalGunMenu(int id, Inventory inventory, InteractionHand hand, PortalGunData.Target initialTarget,
@@ -35,8 +37,8 @@ public final class PortalGunMenu extends AbstractContainerMenu {
         ItemStack stack = inventory.player.getItemInHand(hand);
         this.tier = stack.getItem() instanceof PortalGunItem gun ? gun.tier() : PortalGunTier.PROTOTYPE;
         this.initialTarget = initialTarget;
-        this.initialSourcePortalDistance = Math.clamp(initialSourcePortalDistance,
-                PortalGunData.MIN_SOURCE_PORTAL_DISTANCE, PortalGunData.MAX_SOURCE_PORTAL_DISTANCE);
+        this.initialSourcePortalDistance = Math.max(PortalGunData.MIN_SOURCE_PORTAL_DISTANCE,
+                Math.min(initialSourcePortalDistance, PortalGunData.MAX_SOURCE_PORTAL_DISTANCE));
 
         energyData = inventory.player.level().isClientSide
                 ? SplitIntData.client(PortalGunData.energy(stack))

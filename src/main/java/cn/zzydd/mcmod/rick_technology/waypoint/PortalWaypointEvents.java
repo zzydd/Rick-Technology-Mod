@@ -2,11 +2,11 @@ package cn.zzydd.mcmod.rick_technology.waypoint;
 
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
 public final class PortalWaypointEvents {
     @SubscribeEvent
     public static void clonePlayer(PlayerEvent.Clone event) {

@@ -1,24 +1,21 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
-import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
 
 public record SetPortalTargetPayload(InteractionHand hand, int x, int y, int z, ResourceLocation dimension,
-                                     boolean horizontal, int sourcePortalDistance)
-        implements CustomPacketPayload {
-    public static final Type<SetPortalTargetPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "set_portal_target"));
-
-    public static SetPortalTargetPayload decode(RegistryFriendlyByteBuf buffer) {
-        return new SetPortalTargetPayload(InteractionHand.values()[Math.clamp(buffer.readVarInt(), 0, 1)],
+                                     boolean horizontal, int sourcePortalDistance) {
+    public static SetPortalTargetPayload decode(FriendlyByteBuf buffer) {
+        return new SetPortalTargetPayload(InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))],
                 buffer.readInt(), buffer.readInt(), buffer.readInt(), buffer.readResourceLocation(),
                 buffer.readBoolean(), buffer.readVarInt());
     }
 
-    public static void encode(RegistryFriendlyByteBuf buffer, SetPortalTargetPayload payload) {
+    public static void encode(SetPortalTargetPayload payload, FriendlyByteBuf buffer) {
         buffer.writeVarInt(payload.hand.ordinal());
         buffer.writeInt(payload.x);
         buffer.writeInt(payload.y);
@@ -28,5 +25,9 @@ public record SetPortalTargetPayload(InteractionHand hand, int x, int y, int z, 
         buffer.writeVarInt(payload.sourcePortalDistance);
     }
 
-    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    public static void handle(SetPortalTargetPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> ModNetworking.handleSetTarget(payload, context.getSender()));
+        context.setPacketHandled(true);
+    }
 }

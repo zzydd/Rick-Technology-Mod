@@ -7,5 +7,5 @@
     "B": {"item": "minecraft:enchanting_table"},
     "C": {"item": "rick_technology:energy_converter"}
   },
-  "result": {"id": "rick_technology:aether_crystal_generator", "count": 1}
+  "result": {"item": "rick_technology:aether_crystal_generator", "count": 1}
 }

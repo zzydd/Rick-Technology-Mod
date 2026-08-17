@@ -6,10 +6,7 @@
     }
   },
   "display": {
-    "icon": {
-      "count": 1,
-      "id": "rick_technology:aether"
-    },
+    "icon": {"item": "rick_technology:aether"},
     "title": {
       "translate": "advancements.rick_technology.power_of_aether.title"
     },
@@ -25,6 +22,4 @@
     [
       "event"
     ]
-  ],
-  "sends_telemetry_event": false
-}
+  ]}

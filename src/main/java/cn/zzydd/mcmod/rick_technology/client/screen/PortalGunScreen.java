@@ -4,6 +4,7 @@ import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
 import cn.zzydd.mcmod.rick_technology.network.SetPortalTargetPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
 import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -11,8 +12,8 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -94,7 +95,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
     }
 
     private Component dimensionName() {
-        ResourceLocation id = dimensions.get(Math.clamp(dimensionIndex, 0, dimensions.size() - 1));
+        ResourceLocation id = dimensions.get(Mth.clamp(dimensionIndex, 0, dimensions.size() - 1));
         return Component.translatable("gui.rick_technology.dimension_value",
                 Component.translatable("format.rick_technology.white", id.toString()));
     }
@@ -118,7 +119,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
             int sourcePortalDistance = parseSourcePortalDistance();
             draftSourcePortalDistance = sourcePortalDistance;
             ResourceLocation dimension = dimensions.get(dimensionIndex);
-            PacketDistributor.sendToServer(new SetPortalTargetPayload(
+            ModNetworking.channel().sendToServer(new SetPortalTargetPayload(
                     menu.hand(), x, y, z, dimension, terminalHorizontal, sourcePortalDistance));
             setFocused(null);
             confirmButton.setMessage(Component.translatable("gui.rick_technology.submitted"));
@@ -189,7 +190,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
 
     private static void drawBar(GuiGraphics graphics, int x, int y, int width, int height, int value, int max, int color) {
         graphics.fill(x, y, x + width, y + height, 0xFF071015);
-        int fill = max <= 0 ? 0 : (int) ((long) width * Math.clamp(value, 0, max) / max);
+        int fill = max <= 0 ? 0 : (int) ((long) width * Mth.clamp(value, 0, max) / max);
         graphics.fill(x + 1, y + 1, x + Math.max(1, fill - 1), y + height - 1, color);
     }
 
@@ -219,7 +220,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

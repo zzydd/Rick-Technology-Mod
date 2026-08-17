@@ -1,5 +1,5 @@
 {
-  "loader": "neoforge:obj",
+  "loader": "forge:obj",
   "model": "rick_technology:models/item/rick_portal_gun.obj",
   "automatic_culling": false,
   "shade_quads": true,

@@ -6,10 +6,7 @@
     }
   },
   "display": {
-    "icon": {
-      "count": 1,
-      "id": "rick_technology:blue_portal_reagent"
-    },
+    "icon": {"item": "rick_technology:blue_portal_reagent"},
     "title": {
       "translate": "advancements.rick_technology.space_teleportation.title"
     },
@@ -25,6 +22,4 @@
     [
       "event"
     ]
-  ],
-  "sends_telemetry_event": false
-}
+  ]}

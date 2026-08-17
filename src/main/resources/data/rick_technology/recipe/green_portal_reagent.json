@@ -8,5 +8,5 @@
     "C": {"item": "minecraft:emerald"},
     "D": {"item": "minecraft:diamond"}
   },
-  "result": {"id": "rick_technology:green_portal_reagent", "count": 2}
+  "result": {"item": "rick_technology:green_portal_reagent", "count": 2}
 }

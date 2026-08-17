@@ -35,6 +35,11 @@ set APP_HOME=%DIRNAME%
 @rem Resolve any "." and ".." in APP_HOME to make it shorter.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
+@rem Keep the Gradle user home inside the project folder so the 1.20.1 toolchain
+@rem never writes caches or distributions to the system drive. Override by setting
+@rem GRADLE_USER_HOME explicitly before invoking this script.
+if "%GRADLE_USER_HOME%"=="" set GRADLE_USER_HOME=%APP_HOME%\.gradle-home
+
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 

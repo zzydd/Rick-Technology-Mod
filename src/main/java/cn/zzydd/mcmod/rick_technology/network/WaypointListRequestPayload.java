@@ -1,22 +1,23 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
-import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
 
-public record WaypointListRequestPayload(InteractionHand hand) implements CustomPacketPayload {
-    public static final Type<WaypointListRequestPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "waypoint_list_request"));
+import java.util.function.Supplier;
 
-    public static WaypointListRequestPayload decode(RegistryFriendlyByteBuf buffer) {
-        return new WaypointListRequestPayload(InteractionHand.values()[Math.clamp(buffer.readVarInt(), 0, 1)]);
+public record WaypointListRequestPayload(InteractionHand hand) {
+    public static WaypointListRequestPayload decode(FriendlyByteBuf buffer) {
+        return new WaypointListRequestPayload(InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))]);
     }
 
-    public static void encode(RegistryFriendlyByteBuf buffer, WaypointListRequestPayload payload) {
+    public static void encode(WaypointListRequestPayload payload, FriendlyByteBuf buffer) {
         buffer.writeVarInt(payload.hand.ordinal());
     }
 
-    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    public static void handle(WaypointListRequestPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> ModNetworking.handleWaypointListRequest(payload, context.getSender()));
+        context.setPacketHandled(true);
+    }
 }

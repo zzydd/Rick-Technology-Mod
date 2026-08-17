@@ -8,5 +8,5 @@
     "C": {"item": "rick_technology:quantum_locator_chip"},
     "D": {"item": "rick_technology:sub_aether"}
   },
-  "result": {"id": "rick_technology:sub_aether_emitter", "count": 1}
+  "result": {"item": "rick_technology:sub_aether_emitter", "count": 1}
 }

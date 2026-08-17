@@ -4,18 +4,18 @@ import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
 import cn.zzydd.mcmod.rick_technology.network.FirePortalPayload;
 import cn.zzydd.mcmod.rick_technology.network.ClosePortalPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = RickPortalTechnology.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID, value = Dist.CLIENT)
 public final class ClientGameEvents {
     public static final KeyMapping CLOSE_PORTALS = new KeyMapping(
             "key.rick_technology.close_portals", InputConstants.Type.KEYSYM,
@@ -27,14 +27,15 @@ public final class ClientGameEvents {
         if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof PortalGunItem)) return;
         event.setCanceled(true);
         event.setSwingHand(true);
-        PacketDistributor.sendToServer(new FirePortalPayload(InteractionHand.MAIN_HAND));
+        ModNetworking.channel().sendToServer(new FirePortalPayload(InteractionHand.MAIN_HAND));
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         while (CLOSE_PORTALS.consumeClick()) {
             if (Minecraft.getInstance().player != null) {
-                PacketDistributor.sendToServer(new ClosePortalPayload());
+                ModNetworking.channel().sendToServer(new ClosePortalPayload());
             }
         }
     }

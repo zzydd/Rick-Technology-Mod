@@ -7,105 +7,81 @@ import cn.zzydd.mcmod.rick_technology.item.PortalFluidItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.BlockItem;
-import net.neoforged.neoforge.registries.DeferredItem;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.function.Supplier;
 
 public final class ModItems {
-    public static final DeferredRegister.Items ITEMS =
-            DeferredRegister.createItems(RickPortalTechnology.MOD_ID);
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, RickPortalTechnology.MOD_ID);
 
-    public static final DeferredItem<Item> AETHER = ITEMS.registerItem(
-            "aether", Item::new, new Item.Properties().rarity(Rarity.UNCOMMON)
-    );
+    public static final RegistryObject<Item> AETHER = simpleItem("aether", Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SUB_AETHER = simpleItem("sub_aether", Rarity.RARE);
+    public static final RegistryObject<Item> SUPER_AETHER = simpleItem("super_aether", Rarity.EPIC);
+    public static final RegistryObject<Item> RAW_AETHER = simpleItem("raw_aether", Rarity.UNCOMMON);
+    public static final RegistryObject<Item> RAW_SUB_AETHER = simpleItem("raw_sub_aether", Rarity.RARE);
+    public static final RegistryObject<Item> RAW_SUPER_AETHER = simpleItem("raw_super_aether", Rarity.EPIC);
+    public static final RegistryObject<Item> AETHER_CRYSTAL = simpleItem("aether_crystal", Rarity.UNCOMMON);
+    public static final RegistryObject<Item> SUB_AETHER_CRYSTAL = simpleItem("sub_aether_crystal", Rarity.RARE);
+    public static final RegistryObject<Item> SUPER_AETHER_CRYSTAL = simpleItem("super_aether_crystal", Rarity.EPIC);
 
-    public static final DeferredItem<Item> SUB_AETHER = ITEMS.registerItem(
-            "sub_aether", Item::new, new Item.Properties().rarity(Rarity.RARE)
-    );
+    public static final RegistryObject<BlockItem> AETHER_ORE = blockItem("aether_ore", ModBlocks.AETHER_ORE, new Item.Properties());
+    public static final RegistryObject<BlockItem> SUB_AETHER_ORE = blockItem("sub_aether_ore", ModBlocks.SUB_AETHER_ORE, new Item.Properties());
+    public static final RegistryObject<BlockItem> SUPER_AETHER_ORE = blockItem("super_aether_ore", ModBlocks.SUPER_AETHER_ORE,
+            new Item.Properties().rarity(Rarity.EPIC));
 
-    public static final DeferredItem<Item> SUPER_AETHER = ITEMS.registerItem(
-            "super_aether", Item::new, new Item.Properties().rarity(Rarity.EPIC)
-    );
-    public static final DeferredItem<Item> RAW_AETHER = ITEMS.registerSimpleItem(
-            "raw_aether", new Item.Properties().rarity(Rarity.UNCOMMON));
-    public static final DeferredItem<Item> RAW_SUB_AETHER = ITEMS.registerSimpleItem(
-            "raw_sub_aether", new Item.Properties().rarity(Rarity.RARE));
-    public static final DeferredItem<Item> RAW_SUPER_AETHER = ITEMS.registerSimpleItem(
-            "raw_super_aether", new Item.Properties().rarity(Rarity.EPIC));
-    public static final DeferredItem<Item> AETHER_CRYSTAL = ITEMS.registerSimpleItem(
-            "aether_crystal", new Item.Properties().rarity(Rarity.UNCOMMON));
-    public static final DeferredItem<Item> SUB_AETHER_CRYSTAL = ITEMS.registerSimpleItem(
-            "sub_aether_crystal", new Item.Properties().rarity(Rarity.RARE));
-    public static final DeferredItem<Item> SUPER_AETHER_CRYSTAL = ITEMS.registerSimpleItem(
-            "super_aether_crystal", new Item.Properties().rarity(Rarity.EPIC));
+    public static final RegistryObject<Item> ENERGY_CONVERTER = simpleItem("energy_converter", Rarity.UNCOMMON);
+    public static final RegistryObject<Item> QUANTUM_LOCATOR_CHIP = simpleItem("quantum_locator_chip", Rarity.RARE);
+    public static final RegistryObject<Item> SPACE_STABILIZER = simpleItem("space_stabilizer", Rarity.RARE);
+    public static final RegistryObject<Item> PORTAL_CORE = simpleItem("portal_core", Rarity.RARE, 16);
 
-    public static final DeferredItem<BlockItem> AETHER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.AETHER_ORE);
-    public static final DeferredItem<BlockItem> SUB_AETHER_ORE = ITEMS.registerSimpleBlockItem(ModBlocks.SUB_AETHER_ORE);
-    public static final DeferredItem<BlockItem> SUPER_AETHER_ORE = ITEMS.registerSimpleBlockItem(
-            ModBlocks.SUPER_AETHER_ORE, new Item.Properties().rarity(Rarity.EPIC));
+    public static final RegistryObject<PortalFluidItem> BLUE_PORTAL_REAGENT = ITEMS.register(
+            "blue_portal_reagent",
+            () -> new PortalFluidItem(PortalGunTier.PROTOTYPE,
+                    new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<PortalFluidItem> GREEN_PORTAL_REAGENT = ITEMS.register(
+            "green_portal_reagent",
+            () -> new PortalFluidItem(PortalGunTier.RICK,
+                    new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+    public static final RegistryObject<PortalFluidItem> YELLOW_PORTAL_REAGENT = ITEMS.register(
+            "yellow_portal_reagent",
+            () -> new PortalFluidItem(PortalGunTier.EVIL_MORTY,
+                    new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));
 
-    public static final DeferredItem<Item> ENERGY_CONVERTER = ITEMS.registerItem(
-            "energy_converter", Item::new, new Item.Properties().rarity(Rarity.UNCOMMON)
-    );
+    public static final RegistryObject<BlockItem> SUB_AETHER_EMITTER = blockItem("sub_aether_emitter",
+            ModBlocks.SUB_AETHER_EMITTER, new Item.Properties().rarity(Rarity.EPIC));
+    public static final RegistryObject<BlockItem> SUPER_AETHER_EMITTER = blockItem("super_aether_emitter",
+            ModBlocks.SUPER_AETHER_EMITTER, new Item.Properties().rarity(Rarity.EPIC));
+    public static final RegistryObject<BlockItem> AETHER_CRYSTAL_GENERATOR = blockItem("aether_crystal_generator",
+            ModBlocks.AETHER_CRYSTAL_GENERATOR, new Item.Properties().rarity(Rarity.RARE));
 
-    public static final DeferredItem<Item> QUANTUM_LOCATOR_CHIP = ITEMS.registerItem(
-            "quantum_locator_chip", Item::new, new Item.Properties().rarity(Rarity.RARE)
-    );
-
-    public static final DeferredItem<Item> SPACE_STABILIZER = ITEMS.registerItem(
-            "space_stabilizer", Item::new, new Item.Properties().rarity(Rarity.RARE)
-    );
-
-    public static final DeferredItem<Item> PORTAL_CORE = ITEMS.registerItem(
-            "portal_core", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)
-    );
-
-    public static final DeferredItem<PortalFluidItem> BLUE_PORTAL_REAGENT = ITEMS.registerItem(
-            "blue_portal_reagent", properties -> new PortalFluidItem(PortalGunTier.PROTOTYPE, properties),
-            new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
-    );
-
-    public static final DeferredItem<PortalFluidItem> GREEN_PORTAL_REAGENT = ITEMS.registerItem(
-            "green_portal_reagent", properties -> new PortalFluidItem(PortalGunTier.RICK, properties),
-            new Item.Properties().stacksTo(16).rarity(Rarity.RARE)
-    );
-
-    public static final DeferredItem<PortalFluidItem> YELLOW_PORTAL_REAGENT = ITEMS.registerItem(
-            "yellow_portal_reagent", properties -> new PortalFluidItem(PortalGunTier.EVIL_MORTY, properties),
-            new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)
-    );
-
-    public static final DeferredItem<BlockItem> SUB_AETHER_EMITTER = ITEMS.registerSimpleBlockItem(
-            ModBlocks.SUB_AETHER_EMITTER,
-            new Item.Properties().rarity(Rarity.EPIC)
-    );
-
-    public static final DeferredItem<BlockItem> SUPER_AETHER_EMITTER = ITEMS.registerSimpleBlockItem(
-            ModBlocks.SUPER_AETHER_EMITTER,
-            new Item.Properties().rarity(Rarity.EPIC)
-    );
-
-    public static final DeferredItem<BlockItem> AETHER_CRYSTAL_GENERATOR = ITEMS.registerSimpleBlockItem(
-            ModBlocks.AETHER_CRYSTAL_GENERATOR,
-            new Item.Properties().rarity(Rarity.RARE)
-    );
-
-    public static final DeferredItem<PortalGunItem> PROTOTYPE_PORTAL_GUN = ITEMS.registerItem(
+    public static final RegistryObject<PortalGunItem> PROTOTYPE_PORTAL_GUN = ITEMS.register(
             "prototype_portal_gun",
-            properties -> new PortalGunItem(PortalGunTier.PROTOTYPE, properties),
-            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)
-    );
-
-    public static final DeferredItem<PortalGunItem> RICK_PORTAL_GUN = ITEMS.registerItem(
+            () -> new PortalGunItem(PortalGunTier.PROTOTYPE,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<PortalGunItem> RICK_PORTAL_GUN = ITEMS.register(
             "rick_portal_gun",
-            properties -> new PortalGunItem(PortalGunTier.RICK, properties),
-            new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
-    );
-
-    public static final DeferredItem<PortalGunItem> EVIL_MORTY_PORTAL_GUN = ITEMS.registerItem(
+            () -> new PortalGunItem(PortalGunTier.RICK,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<PortalGunItem> EVIL_MORTY_PORTAL_GUN = ITEMS.register(
             "evil_morty_portal_gun",
-            properties -> new PortalGunItem(PortalGunTier.EVIL_MORTY, properties),
-            new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)
-    );
+            () -> new PortalGunItem(PortalGunTier.EVIL_MORTY,
+                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+
+    private static RegistryObject<Item> simpleItem(String name, Rarity rarity) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties().rarity(rarity)));
+    }
+
+    private static RegistryObject<Item> simpleItem(String name, Rarity rarity, int maxStackSize) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties().stacksTo(maxStackSize).rarity(rarity)));
+    }
+
+    private static RegistryObject<BlockItem> blockItem(String name, Supplier<? extends net.minecraft.world.level.block.Block> block,
+                                                       Item.Properties properties) {
+        return ITEMS.register(name, () -> new BlockItem(block.get(), properties));
+    }
 
     private ModItems() {
     }

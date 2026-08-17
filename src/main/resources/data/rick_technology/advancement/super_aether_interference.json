@@ -6,10 +6,7 @@
     }
   },
   "display": {
-    "icon": {
-      "count": 1,
-      "id": "rick_technology:super_aether_emitter"
-    },
+    "icon": {"item": "rick_technology:super_aether_emitter"},
     "title": {
       "translate": "advancements.rick_technology.super_aether_interference.title"
     },
@@ -25,6 +22,4 @@
     [
       "event"
     ]
-  ],
-  "sends_telemetry_event": false
-}
+  ]}

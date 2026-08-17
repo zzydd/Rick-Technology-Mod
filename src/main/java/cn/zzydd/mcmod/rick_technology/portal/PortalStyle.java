@@ -1,6 +1,7 @@
 package cn.zzydd.mcmod.rick_technology.portal;
 
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import net.minecraft.util.Mth;
 
 public enum PortalStyle {
     BLUE(0x59E8F7),
@@ -26,6 +27,6 @@ public enum PortalStyle {
     }
 
     public static PortalStyle byId(int id) {
-        return values()[Math.clamp(id, 0, values().length - 1)];
+        return values()[Mth.clamp(id, 0, values().length - 1)];
     }
 }

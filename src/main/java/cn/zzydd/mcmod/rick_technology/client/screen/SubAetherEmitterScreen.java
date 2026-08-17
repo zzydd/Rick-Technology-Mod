@@ -4,6 +4,7 @@ import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
 import cn.zzydd.mcmod.rick_technology.block.entity.EmitterRedstoneMode;
 import cn.zzydd.mcmod.rick_technology.menu.SubAetherEmitterMenu;
 import cn.zzydd.mcmod.rick_technology.network.SetEmitterRadiusPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
 import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -11,7 +12,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class SubAetherEmitterScreen extends AbstractContainerScreen<SubAetherEmitterMenu> {
     private EditBox radiusInput;
@@ -54,7 +54,7 @@ public final class SubAetherEmitterScreen extends AbstractContainerScreen<SubAet
 
     private void confirm() {
         try {
-            PacketDistributor.sendToServer(new SetEmitterRadiusPayload(
+            ModNetworking.channel().sendToServer(new SetEmitterRadiusPayload(
                     menu.pos(), Integer.parseInt(radiusInput.getValue()), selectedRedstoneMode.ordinal()));
             setFocused(null);
             confirmButton.setMessage(Component.translatable("gui.rick_technology.submitted"));
@@ -111,7 +111,7 @@ public final class SubAetherEmitterScreen extends AbstractContainerScreen<SubAet
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
     }

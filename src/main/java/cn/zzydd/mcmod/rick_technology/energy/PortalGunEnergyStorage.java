@@ -3,7 +3,7 @@ package cn.zzydd.mcmod.rick_technology.energy;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.energy.IEnergyStorage;
 
 public final class PortalGunEnergyStorage implements IEnergyStorage {
     private final ItemStack stack;

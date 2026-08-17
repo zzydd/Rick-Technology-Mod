@@ -2,15 +2,15 @@ package cn.zzydd.mcmod.rick_technology.client.render;
 
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.portal.PortalEntity;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -18,24 +18,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 
 public final class PortalRenderer extends EntityRenderer<PortalEntity> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            RickPortalTechnology.MOD_ID, "textures/entity/portal_vortex.png");
-    private static final RenderType PORTAL_EMISSIVE = RenderType.create(
-            RickPortalTechnology.MOD_ID + "_portal_emissive",
-            DefaultVertexFormat.NEW_ENTITY,
-            VertexFormat.Mode.TRIANGLES,
-            1536,
-            false,
-            true,
-            RenderType.CompositeState.builder()
-                    .setShaderState(RenderStateShard.RENDERTYPE_EYES_SHADER)
-                    .setTextureState(new RenderStateShard.TextureStateShard(TEXTURE, false, false))
-                    .setTransparencyState(RenderStateShard.NO_TRANSPARENCY)
-                    .setCullState(RenderStateShard.NO_CULL)
-                    .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-                    .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
-                    .createCompositeState(false)
-    );
+    private static final ResourceLocation TEXTURE = RickPortalTechnology.id("textures/entity/portal_vortex.png");
+    private static final RenderType PORTAL_EMISSIVE = Shards.portalType();
 
     public PortalRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -100,16 +84,46 @@ public final class PortalRenderer extends EntityRenderer<PortalEntity> {
 
     private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, float z,
                                int red, int green, int blue, int alpha, float u, float v, float normalZ) {
-        consumer.addVertex(pose, x, y, z)
-                .setColor(red, green, blue, alpha)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(pose, 0.0F, 0.0F, normalZ);
+        consumer.vertex(pose.pose(), x, y, z)
+                .color(red, green, blue, alpha)
+                .uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(pose.normal(), 0.0F, 0.0F, normalZ)
+                .endVertex();
     }
 
     @Override
     public ResourceLocation getTextureLocation(PortalEntity entity) {
         return TEXTURE;
+    }
+
+    /**
+     * RenderStateShard keeps its state shard fields protected in 1.20.1. A small
+     * subclass exposes the handful of shards this render type needs.
+     */
+    private static final class Shards extends RenderStateShard {
+        private Shards() {
+            super("rick_technology_portal", () -> {}, () -> {});
+        }
+
+        static RenderType portalType() {
+            return RenderType.create(
+                    RickPortalTechnology.MOD_ID + "_portal_emissive",
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.TRIANGLES,
+                    1536,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(RENDERTYPE_EYES_SHADER)
+                            .setTextureState(new TextureStateShard(TEXTURE, false, false))
+                            .setTransparencyState(NO_TRANSPARENCY)
+                            .setCullState(NO_CULL)
+                            .setDepthTestState(LEQUAL_DEPTH_TEST)
+                            .setWriteMaskState(COLOR_DEPTH_WRITE)
+                            .createCompositeState(false)
+            );
+        }
     }
 }

@@ -6,10 +6,7 @@
     }
   },
   "display": {
-    "icon": {
-      "count": 1,
-      "id": "rick_technology:prototype_portal_gun"
-    },
+    "icon": {"item": "rick_technology:prototype_portal_gun"},
     "title": {
       "translate": "advancements.rick_technology.master_space.title"
     },
@@ -25,6 +22,4 @@
     [
       "event"
     ]
-  ],
-  "sends_telemetry_event": false
-}
+  ]}

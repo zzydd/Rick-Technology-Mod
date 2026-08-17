@@ -2,12 +2,12 @@ package cn.zzydd.mcmod.rick_technology.portal;
 
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
 public final class PortalServerLifecycleEvents {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {

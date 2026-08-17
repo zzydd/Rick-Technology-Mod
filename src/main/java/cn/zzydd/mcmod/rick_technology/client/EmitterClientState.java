@@ -1,7 +1,10 @@
 package cn.zzydd.mcmod.rick_technology.client;
 
 import cn.zzydd.mcmod.rick_technology.client.screen.SubAetherEmitterScreen;
+import cn.zzydd.mcmod.rick_technology.menu.AetherCrystalGeneratorMenu;
+import cn.zzydd.mcmod.rick_technology.menu.SubAetherEmitterMenu;
 import cn.zzydd.mcmod.rick_technology.network.EmitterSettingsAppliedPayload;
+import cn.zzydd.mcmod.rick_technology.network.MenuOpenDataPayload;
 import net.minecraft.client.Minecraft;
 
 public final class EmitterClientState {
@@ -10,6 +13,16 @@ public final class EmitterClientState {
         if (minecraft.screen instanceof SubAetherEmitterScreen screen
                 && screen.getMenu().pos().equals(payload.pos())) {
             screen.acceptServerSettings(payload.radius(), payload.redstoneMode());
+        }
+    }
+
+    public static void receiveMenuOpen(MenuOpenDataPayload payload) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) return;
+        if (minecraft.player.containerMenu instanceof SubAetherEmitterMenu emitter) {
+            emitter.setClientOpenData(payload.pos(), payload.tier(), payload.radius(), payload.redstoneMode());
+        } else if (minecraft.player.containerMenu instanceof AetherCrystalGeneratorMenu generator) {
+            generator.setClientPos(payload.pos());
         }
     }
 

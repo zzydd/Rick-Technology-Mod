@@ -2,7 +2,9 @@ package cn.zzydd.mcmod.rick_technology.portal;
 
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -13,7 +15,7 @@ public final class PortalPlacementService {
         Vec3 eye = player.getEyePosition();
         Vec3 view = player.getViewVector(1.0F);
         Vec3 selectionEnd = eye.add(view.scale(5.0));
-        BlockHitResult hit = player.serverLevel().clip(new ClipContext(
+        BlockHitResult hit = ((ServerLevel) player.level()).clip(new ClipContext(
                 eye, selectionEnd, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         if (hit.getType() == HitResult.Type.BLOCK) {
             Direction normal = hit.getDirection();
@@ -21,7 +23,7 @@ public final class PortalPlacementService {
             return new Placement(center, normal);
         }
         Direction normal = Direction.getNearest(-view.x, -view.y, -view.z);
-        double distance = Math.clamp(sourcePortalDistance,
+        double distance = Mth.clamp(sourcePortalDistance,
                 PortalGunData.MIN_SOURCE_PORTAL_DISTANCE, PortalGunData.MAX_SOURCE_PORTAL_DISTANCE);
         return new Placement(eye.add(view.scale(distance)), normal);
     }

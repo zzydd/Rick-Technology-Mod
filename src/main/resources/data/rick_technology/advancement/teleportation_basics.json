@@ -6,10 +6,7 @@
     }
   },
   "display": {
-    "icon": {
-      "count": 1,
-      "id": "rick_technology:portal_core"
-    },
+    "icon": {"item": "rick_technology:portal_core"},
     "title": {
       "translate": "advancements.rick_technology.teleportation_basics.title"
     },
@@ -25,6 +22,4 @@
     [
       "event"
     ]
-  ],
-  "sends_telemetry_event": false
-}
+  ]}

@@ -9,5 +9,5 @@
     "D": {"item": "minecraft:quartz"},
     "E": {"item": "minecraft:glass"}
   },
-  "result": {"id": "rick_technology:prototype_portal_gun", "count": 1}
+  "result": {"item": "rick_technology:prototype_portal_gun", "count": 1}
 }

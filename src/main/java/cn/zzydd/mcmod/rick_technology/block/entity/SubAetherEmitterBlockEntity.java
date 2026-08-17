@@ -3,10 +3,13 @@ package cn.zzydd.mcmod.rick_technology.block.entity;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.menu.SubAetherEmitterMenu;
 import cn.zzydd.mcmod.rick_technology.registry.ModBlockEntities;
+import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
+import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -14,10 +17,11 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
-import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
-import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
 
 public final class SubAetherEmitterBlockEntity extends BlockEntity implements MenuProvider, IEnergyStorage {
     private int energy;
@@ -62,7 +66,7 @@ public final class SubAetherEmitterBlockEntity extends BlockEntity implements Me
     public int energyCost() { return tier().energyCost(radius); }
 
     public void setRadius(int radius) {
-        this.radius = Math.clamp(radius, tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));
+        this.radius = Mth.clamp(radius, tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));
         interferenceScanRequired = true;
         setChanged();
     }
@@ -103,10 +107,18 @@ public final class SubAetherEmitterBlockEntity extends BlockEntity implements Me
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy = Math.clamp(tag.getInt("Energy"), 0, tier().capacity());
-        radius = Math.clamp(tag.getInt("Radius"), tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        if (capability == ForgeCapabilities.ENERGY) {
+            return ForgeCapabilities.ENERGY.orEmpty(capability, LazyOptional.of(() -> (IEnergyStorage) this));
+        }
+        return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        energy = Mth.clamp(tag.getInt("Energy"), 0, tier().capacity());
+        radius = Mth.clamp(tag.getInt("Radius"), tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));
         if (!tag.contains("Radius")) radius = tier().defaultRadius();
         active = false;
         interferenceScanRequired = true;
@@ -114,8 +126,8 @@ public final class SubAetherEmitterBlockEntity extends BlockEntity implements Me
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("Energy", energy);
         tag.putInt("Radius", radius);
         tag.putInt("RedstoneMode", redstoneMode.ordinal());

@@ -8,5 +8,5 @@
     "C": {"item": "minecraft:emerald"},
     "D": {"item": "minecraft:gold_ingot"}
   },
-  "result": {"id": "rick_technology:yellow_portal_reagent", "count": 1}
+  "result": {"item": "rick_technology:yellow_portal_reagent", "count": 1}
 }

@@ -13,10 +13,7 @@
     }
   },
   "display": {
-    "icon": {
-      "count": 1,
-      "id": "rick_technology:raw_aether"
-    },
+    "icon": {"item": "rick_technology:raw_aether"},
     "title": {
       "translate": "advancements.rick_technology.mysterious_ore.title"
     },
@@ -32,6 +29,4 @@
     [
       "has_raw_aether"
     ]
-  ],
-  "sends_telemetry_event": false
-}
+  ]}

@@ -3,7 +3,7 @@ package cn.zzydd.mcmod.rick_technology.portal;
 import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
-import cn.zzydd.mcmod.rick_technology.registry.ModAttachments;
+import cn.zzydd.mcmod.rick_technology.util.EntityPortalData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -12,7 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,27 +55,39 @@ public final class PortalTeleportService {
         float pitch = (float)(Math.asin(Mth.clamp(-transformedLook.y, -1.0, 1.0)) * Mth.RAD_TO_DEG);
         Vec3 destination = centerToPosition(entity, exit.center());
 
-        ServerLevel sourceLevel = (ServerLevel)source.level();
+        ServerLevel sourceLevel = (ServerLevel) source.level();
         playTeleportSound(sourceLevel, source.position());
-        Entity moved = entity.changeDimension(new DimensionTransition(
-                targetLevel, destination, transformedVelocity, yaw, pitch,
-                teleported -> {
-                    teleported.setData(ModAttachments.PORTAL_EXIT_LOCK, target.getUUID());
-                    teleported.setDeltaMovement(transformedVelocity);
-                    teleported.setYRot(yaw);
-                    teleported.setXRot(pitch);
-                    teleported.setYHeadRot(yaw);
-                    teleported.fallDistance = 0.0F;
-                }
-        ));
-        if (moved == null) return TraversalResult.BLOCKED;
-        if (target.style() == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder()
-                && !targetLevel.getWorldBorder().isWithinBounds(moved.getBoundingBox())) {
-            moved.setData(ModAttachments.YELLOW_BORDER_PASS_DIMENSION,
-                    targetLevel.dimension().location());
-            if (moved instanceof ServerPlayer player) {
-                ModAdvancements.grant(player, ModAdvancements.BREAK_FINITE_CURVE);
+        Entity moved = entity.changeDimension(targetLevel, new net.minecraftforge.common.util.ITeleporter() {
+            @Override
+            public PortalInfo getPortalInfo(Entity teleported, ServerLevel destLevel,
+                                            java.util.function.Function<ServerLevel, PortalInfo> defaultPortalInfo) {
+                return new PortalInfo(destination, transformedVelocity, yaw, pitch);
             }
+
+            @Override
+            public Entity placeEntity(Entity teleported, ServerLevel currentLevel, ServerLevel destLevel,
+                                      float teleportYaw,
+                                      java.util.function.Function<Boolean, Entity> defaultEntity) {
+                Entity placed = defaultEntity.apply(false);
+                placed.setDeltaMovement(transformedVelocity);
+                placed.setYRot(yaw);
+                placed.setXRot(pitch);
+                placed.setYHeadRot(yaw);
+                placed.fallDistance = 0.0F;
+                placed.setPortalCooldown(20);
+                EntityPortalData.setExitLock(placed, target.getUUID());
+                if (target.style() == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder()
+                        && !destLevel.getWorldBorder().isWithinBounds(placed.getBoundingBox())) {
+                    EntityPortalData.setYellowBorderPassDimension(placed, destLevel.dimension().location());
+                }
+                return placed;
+            }
+        });
+        if (moved == null) return TraversalResult.BLOCKED;
+        if (moved instanceof ServerPlayer player
+                && target.style() == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder()
+                && !targetLevel.getWorldBorder().isWithinBounds(moved.getBoundingBox())) {
+            ModAdvancements.grant(player, ModAdvancements.BREAK_FINITE_CURVE);
         }
         if (moved instanceof ServerPlayer player) {
             recordTerminalVelocityStep(player, source, target, player.server.overworld().getGameTime());

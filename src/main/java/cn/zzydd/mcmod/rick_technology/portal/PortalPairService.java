@@ -20,7 +20,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,7 +45,7 @@ public final class PortalPairService {
         MinecraftServer server = player.server;
         RuntimeState runtime = state(server);
         if (!runtime.active) return OpenResult.FAILED;
-        ServerLevel sourceLevel = player.serverLevel();
+        ServerLevel sourceLevel = (ServerLevel) player.level();
         ResourceKey<Level> targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());
         ServerLevel targetLevel = server.getLevel(targetKey);
         if (targetLevel == null || !ServerConfig.allowsPortalDimensions(sourceLevel.dimension(), targetKey)) {
@@ -88,7 +88,7 @@ public final class PortalPairService {
                         boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;
                         boolean validStack = validPlayer && player.getItemInHand(hand) == gunStack
                                 && gunStack.getItem() == gun;
-                        boolean unchangedRequest = validStack && player.serverLevel() == sourceLevel
+                        boolean unchangedRequest = validStack && player.level() == sourceLevel
                                 && target.equals(PortalGunData.target(
                                 gunStack, player.level().dimension().location()));
                         boolean enoughResources = validStack
@@ -226,7 +226,7 @@ public final class PortalPairService {
             return false;
         }
 
-        // onAddedToLevel registers each new endpoint immediately. When the
+        // onAddedToWorld registers each new endpoint immediately. When the
         // player did not already have a pair, that registration also installs
         // this new pair as the active one. Calling closeOwned here would then
         // close the pair we just created. Preserve the old id before spawning
@@ -266,7 +266,7 @@ public final class PortalPairService {
 
     private static boolean canFireFrom(ServerPlayer player, PortalStyle style) {
         return (style == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder())
-                || player.serverLevel().getWorldBorder().isWithinBounds(player.blockPosition());
+                || ((ServerLevel) player.level()).getWorldBorder().isWithinBounds(player.blockPosition());
     }
 
     private static Set<ChunkPos> requiredChunks(PortalPlacementService.Placement placement) {
@@ -372,6 +372,14 @@ public final class PortalPairService {
         if (runtime == null || !runtime.active) return false;
         Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());
         return dimensionIndex != null && !dimensionIndex.isEmpty();
+    }
+
+    /** Chunk keys that currently contain at least one portal endpoint in the given level. */
+    public static Set<Long> loadedPortalChunkKeys(ServerLevel level) {
+        RuntimeState runtime = STATES.get(level.getServer());
+        if (runtime == null || !runtime.active) return Set.of();
+        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());
+        return dimensionIndex == null ? Set.of() : Set.copyOf(dimensionIndex.keySet());
     }
 
     public static boolean isPreparing(ServerPlayer player) {

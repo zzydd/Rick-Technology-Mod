@@ -1,23 +1,25 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
-import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
 
-public record ClosePortalPayload() implements CustomPacketPayload {
-    public static final Type<ClosePortalPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "close_portal"));
+import java.util.function.Supplier;
 
-    public static ClosePortalPayload decode(RegistryFriendlyByteBuf buffer) {
+public record ClosePortalPayload() {
+    public static ClosePortalPayload decode(FriendlyByteBuf buffer) {
         return new ClosePortalPayload();
     }
 
-    public static void encode(RegistryFriendlyByteBuf buffer, ClosePortalPayload payload) {
+    public static void encode(ClosePortalPayload payload, FriendlyByteBuf buffer) {
     }
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static void handle(ClosePortalPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> {
+            if (context.getSender() != null) {
+                cn.zzydd.mcmod.rick_technology.portal.PortalPairService.closeOwned(context.getSender(), context.getSender());
+            }
+        });
+        context.setPacketHandled(true);
     }
 }

@@ -4,24 +4,24 @@ import cn.zzydd.mcmod.rick_technology.block.entity.EmitterTier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.List;
 
 public final class ServerConfig {
-    public static final ModConfigSpec SPEC;
-    private static final ModConfigSpec.IntValue MAX_PORTAL_OPEN_SECONDS;
-    private static final ModConfigSpec.IntValue MAX_WAYPOINTS_PER_PLAYER;
-    private static final ModConfigSpec.EnumValue<PortalClosingDamageMode> PORTAL_CLOSING_DAMAGE_MODE;
-    private static final ModConfigSpec.BooleanValue EVIL_MORTY_BYPASSES_WORLD_BORDER;
-    private static final ModConfigSpec.BooleanValue PROTOTYPE_OVERLOAD_BREAKS_BLOCKS;
-    private static final ModConfigSpec.BooleanValue ALLOW_CROSS_DIMENSION_PORTALS;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> PORTAL_DIMENSION_BLACKLIST;
-    private static final ModConfigSpec.IntValue MAX_SUB_AETHER_EMITTER_RADIUS;
-    private static final ModConfigSpec.IntValue MAX_SUPER_AETHER_EMITTER_RADIUS;
+    public static final ForgeConfigSpec SPEC;
+    private static final ForgeConfigSpec.IntValue MAX_PORTAL_OPEN_SECONDS;
+    private static final ForgeConfigSpec.IntValue MAX_WAYPOINTS_PER_PLAYER;
+    private static final ForgeConfigSpec.EnumValue<PortalClosingDamageMode> PORTAL_CLOSING_DAMAGE_MODE;
+    private static final ForgeConfigSpec.BooleanValue EVIL_MORTY_BYPASSES_WORLD_BORDER;
+    private static final ForgeConfigSpec.BooleanValue PROTOTYPE_OVERLOAD_BREAKS_BLOCKS;
+    private static final ForgeConfigSpec.BooleanValue ALLOW_CROSS_DIMENSION_PORTALS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> PORTAL_DIMENSION_BLACKLIST;
+    private static final ForgeConfigSpec.IntValue MAX_SUB_AETHER_EMITTER_RADIUS;
+    private static final ForgeConfigSpec.IntValue MAX_SUPER_AETHER_EMITTER_RADIUS;
 
     static {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         MAX_PORTAL_OPEN_SECONDS = builder
                 .comment("Maximum time in seconds that a portal pair may remain open.")
                 .defineInRange("maxPortalOpenSeconds", 30, 1, 3600);
@@ -43,7 +43,6 @@ public final class ServerConfig {
         PORTAL_DIMENSION_BLACKLIST = builder
                 .comment("Dimension IDs in which portal endpoints are forbidden, for example minecraft:the_end.")
                 .defineListAllowEmpty("portalDimensionBlacklist", () -> List.<String>of(),
-                        () -> "minecraft:overworld",
                         value -> value instanceof String id && ResourceLocation.tryParse(id) != null);
         MAX_SUB_AETHER_EMITTER_RADIUS = builder
                 .comment("Maximum configurable radius of a Sub-Aether Emitter.")

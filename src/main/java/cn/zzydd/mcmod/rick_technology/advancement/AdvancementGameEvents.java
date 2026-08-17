@@ -5,12 +5,12 @@ import cn.zzydd.mcmod.rick_technology.registry.ModItems;
 import cn.zzydd.mcmod.rick_technology.registry.ModBlocks;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
 public final class AdvancementGameEvents {
     @SubscribeEvent
     public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {

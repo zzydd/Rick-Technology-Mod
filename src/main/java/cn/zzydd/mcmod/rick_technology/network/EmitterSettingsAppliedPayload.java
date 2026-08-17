@@ -1,28 +1,25 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
-import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
 
-public record EmitterSettingsAppliedPayload(BlockPos pos, int radius, int redstoneMode)
-        implements CustomPacketPayload {
-    public static final Type<EmitterSettingsAppliedPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "emitter_settings_applied"));
+import java.util.function.Supplier;
 
-    public static EmitterSettingsAppliedPayload decode(RegistryFriendlyByteBuf buffer) {
+public record EmitterSettingsAppliedPayload(BlockPos pos, int radius, int redstoneMode) {
+    public static EmitterSettingsAppliedPayload decode(FriendlyByteBuf buffer) {
         return new EmitterSettingsAppliedPayload(buffer.readBlockPos(), buffer.readVarInt(), buffer.readVarInt());
     }
 
-    public static void encode(RegistryFriendlyByteBuf buffer, EmitterSettingsAppliedPayload payload) {
+    public static void encode(EmitterSettingsAppliedPayload payload, FriendlyByteBuf buffer) {
         buffer.writeBlockPos(payload.pos());
         buffer.writeVarInt(payload.radius());
         buffer.writeVarInt(payload.redstoneMode());
     }
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static void handle(EmitterSettingsAppliedPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> cn.zzydd.mcmod.rick_technology.client.EmitterClientState.receive(payload));
+        context.setPacketHandled(true);
     }
 }

@@ -1,5 +1,6 @@
 package cn.zzydd.mcmod.rick_technology.block.entity;
 
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.core.BlockPos;
 
@@ -22,6 +23,6 @@ public enum EmitterRedstoneMode {
     }
 
     public static EmitterRedstoneMode byId(int id) {
-        return values()[Math.clamp(id, 0, values().length - 1)];
+        return values()[Mth.clamp(id, 0, values().length - 1)];
     }
 }

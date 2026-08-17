@@ -1,20 +1,23 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
-import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
 
-public record FirePortalPayload(InteractionHand hand) implements CustomPacketPayload {
-    public static final Type<FirePortalPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "fire_portal"));
+import java.util.function.Supplier;
 
-    public static FirePortalPayload decode(RegistryFriendlyByteBuf buffer) {
-        return new FirePortalPayload(InteractionHand.values()[Math.clamp(buffer.readVarInt(), 0, 1)]);
+public record FirePortalPayload(InteractionHand hand) {
+    public static FirePortalPayload decode(FriendlyByteBuf buffer) {
+        return new FirePortalPayload(InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))]);
     }
-    public static void encode(RegistryFriendlyByteBuf buffer, FirePortalPayload payload) {
+
+    public static void encode(FirePortalPayload payload, FriendlyByteBuf buffer) {
         buffer.writeVarInt(payload.hand.ordinal());
     }
-    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+    public static void handle(FirePortalPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> ModNetworking.handleFire(payload, context.getSender()));
+        context.setPacketHandled(true);
+    }
 }

@@ -54,7 +54,7 @@ public final class ClearConfirmScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics) {
         // This screen renders the same clear dim layer and panel style as the waypoint screens.
     }
 

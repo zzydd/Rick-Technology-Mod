@@ -9,5 +9,5 @@
     "D": {"item": "rick_technology:portal_core"},
     "E": {"item": "rick_technology:energy_converter"}
   },
-  "result": {"id": "rick_technology:rick_portal_gun", "count": 1}
+  "result": {"item": "rick_technology:rick_portal_gun", "count": 1}
 }

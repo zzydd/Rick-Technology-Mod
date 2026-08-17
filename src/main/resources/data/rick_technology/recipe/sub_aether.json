@@ -10,5 +10,5 @@
     "E": {"item": "rick_technology:sub_aether_crystal"},
     "F": {"item": "minecraft:netherite_ingot"}
   },
-  "result": {"id": "rick_technology:sub_aether", "count": 1}
+  "result": {"item": "rick_technology:sub_aether", "count": 1}
 }

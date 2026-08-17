@@ -9,5 +9,5 @@
     "D": {"item": "rick_technology:portal_core"},
     "E": {"item": "rick_technology:sub_aether"}
   },
-  "result": {"id": "rick_technology:evil_morty_portal_gun", "count": 1}
+  "result": {"item": "rick_technology:evil_morty_portal_gun", "count": 1}
 }

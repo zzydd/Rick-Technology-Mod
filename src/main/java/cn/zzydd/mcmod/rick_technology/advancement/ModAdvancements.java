@@ -1,7 +1,7 @@
 package cn.zzydd.mcmod.rick_technology.advancement;
 
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,8 +25,8 @@ public final class ModAdvancements {
     public static final String SUPER_AETHER_INTERFERENCE = "super_aether_interference";
 
     public static void grant(ServerPlayer player, String path) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, path);
-        AdvancementHolder advancement = player.server.getAdvancements().get(id);
+        ResourceLocation id = RickPortalTechnology.id(path);
+        Advancement advancement = player.server.getAdvancements().getAdvancement(id);
         if (advancement == null) {
             RickPortalTechnology.LOGGER.warn("Cannot grant missing advancement {}", id);
             return;

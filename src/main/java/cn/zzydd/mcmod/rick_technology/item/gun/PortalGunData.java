@@ -1,64 +1,76 @@
 package cn.zzydd.mcmod.rick_technology.item.gun;
 
-import cn.zzydd.mcmod.rick_technology.registry.ModDataComponents;
+import cn.zzydd.mcmod.rick_technology.util.NbtKeys;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * ItemStack state for the portal guns. The 1.21.1 build stored this in Data
+ * Components; Forge 1.20.1 has no component system, so the same values live in
+ * the stack NBT under the mod namespace. Reads never create a tag compound on
+ * a stack that has none.
+ */
 public final class PortalGunData {
     public static final int DEFAULT_SOURCE_PORTAL_DISTANCE = 5;
     public static final int MIN_SOURCE_PORTAL_DISTANCE = 1;
     public static final int MAX_SOURCE_PORTAL_DISTANCE = 32;
 
     public static int energy(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.ENERGY.get(), 0);
+        return tag(stack).getInt(NbtKeys.GUN_ENERGY);
     }
 
     public static void setEnergy(ItemStack stack, int value, PortalGunTier tier) {
-        stack.set(ModDataComponents.ENERGY.get(), Math.clamp(value, 0, tier.defaultEnergyCapacity()));
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_ENERGY, Math.max(0, Math.min(value, tier.defaultEnergyCapacity())));
     }
 
     public static int fluid(ItemStack stack) {
-        return stack.getOrDefault(ModDataComponents.PORTAL_FLUID.get(), 0);
+        return tag(stack).getInt(NbtKeys.GUN_PORTAL_FLUID);
     }
 
     public static void setFluid(ItemStack stack, int value, PortalGunTier tier) {
-        stack.set(ModDataComponents.PORTAL_FLUID.get(), Math.clamp(value, 0, tier.defaultFuelCapacity()));
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_PORTAL_FLUID, Math.max(0, Math.min(value, tier.defaultFuelCapacity())));
     }
 
     public static boolean hasTarget(ItemStack stack) {
-        return stack.has(ModDataComponents.TARGET_DIMENSION.get());
+        CompoundTag tag = tag(stack);
+        return tag.contains(NbtKeys.GUN_TARGET_DIMENSION) && !tag.getString(NbtKeys.GUN_TARGET_DIMENSION).isEmpty();
     }
 
     public static Target target(ItemStack stack, ResourceLocation fallbackDimension) {
-        ResourceLocation dimension = ResourceLocation.tryParse(
-                stack.getOrDefault(ModDataComponents.TARGET_DIMENSION.get(), fallbackDimension.toString()));
-        if (dimension == null) dimension = fallbackDimension;
+        CompoundTag tag = tag(stack);
+        ResourceLocation dimension = ResourceLocation.tryParse(tag.getString(NbtKeys.GUN_TARGET_DIMENSION));
+        if (dimension == null || dimension.getPath().isEmpty()) dimension = fallbackDimension;
         return new Target(
-                stack.getOrDefault(ModDataComponents.TARGET_X.get(), 0),
-                stack.getOrDefault(ModDataComponents.TARGET_Y.get(), 64),
-                stack.getOrDefault(ModDataComponents.TARGET_Z.get(), 0),
+                tag.getInt(NbtKeys.GUN_TARGET_X),
+                tag.contains(NbtKeys.GUN_TARGET_Y) ? tag.getInt(NbtKeys.GUN_TARGET_Y) : 64,
+                tag.getInt(NbtKeys.GUN_TARGET_Z),
                 dimension,
-                stack.getOrDefault(ModDataComponents.TERMINAL_HORIZONTAL.get(), 0) != 0
+                tag.getInt(NbtKeys.GUN_TERMINAL_HORIZONTAL) != 0
         );
     }
 
     public static void setTarget(ItemStack stack, Target target) {
-        stack.set(ModDataComponents.TARGET_X.get(), target.x());
-        stack.set(ModDataComponents.TARGET_Y.get(), target.y());
-        stack.set(ModDataComponents.TARGET_Z.get(), target.z());
-        stack.set(ModDataComponents.TARGET_DIMENSION.get(), target.dimension().toString());
-        stack.set(ModDataComponents.TERMINAL_HORIZONTAL.get(), target.horizontal() ? 1 : 0);
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_TARGET_X, target.x());
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_TARGET_Y, target.y());
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_TARGET_Z, target.z());
+        stack.getOrCreateTag().putString(NbtKeys.GUN_TARGET_DIMENSION, target.dimension().toString());
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_TERMINAL_HORIZONTAL, target.horizontal() ? 1 : 0);
     }
 
     public static int sourcePortalDistance(ItemStack stack) {
-        return Math.clamp(stack.getOrDefault(ModDataComponents.SOURCE_PORTAL_DISTANCE.get(),
-                        DEFAULT_SOURCE_PORTAL_DISTANCE),
-                MIN_SOURCE_PORTAL_DISTANCE, MAX_SOURCE_PORTAL_DISTANCE);
+        int distance = tag(stack).getInt(NbtKeys.GUN_SOURCE_PORTAL_DISTANCE);
+        if (distance < MIN_SOURCE_PORTAL_DISTANCE) distance = DEFAULT_SOURCE_PORTAL_DISTANCE;
+        return Math.min(distance, MAX_SOURCE_PORTAL_DISTANCE);
     }
 
     public static void setSourcePortalDistance(ItemStack stack, int distance) {
-        stack.set(ModDataComponents.SOURCE_PORTAL_DISTANCE.get(), Math.clamp(distance,
-                MIN_SOURCE_PORTAL_DISTANCE, MAX_SOURCE_PORTAL_DISTANCE));
+        stack.getOrCreateTag().putInt(NbtKeys.GUN_SOURCE_PORTAL_DISTANCE,
+                Math.max(MIN_SOURCE_PORTAL_DISTANCE, Math.min(distance, MAX_SOURCE_PORTAL_DISTANCE)));
+    }
+
+    private static CompoundTag tag(ItemStack stack) {
+        return stack.getTag() != null ? stack.getTag() : new CompoundTag();
     }
 
     public record Target(int x, int y, int z, ResourceLocation dimension, boolean horizontal) {

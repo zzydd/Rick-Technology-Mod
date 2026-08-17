@@ -1,23 +1,19 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
-import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
-public record WaypointListPayload(InteractionHand hand, int maximum, List<PortalWaypoint> waypoints) implements CustomPacketPayload {
-    public static final Type<WaypointListPayload> TYPE = new Type<>(
-            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "waypoint_list"));
-
-    public static WaypointListPayload decode(RegistryFriendlyByteBuf buffer) {
-        InteractionHand hand = InteractionHand.values()[Math.clamp(buffer.readVarInt(), 0, 1)];
-        int maximum = Math.clamp(buffer.readVarInt(), 1, 1000);
-        int count = Math.clamp(buffer.readVarInt(), 0, 1000);
+public record WaypointListPayload(InteractionHand hand, int maximum, List<PortalWaypoint> waypoints) {
+    public static WaypointListPayload decode(FriendlyByteBuf buffer) {
+        InteractionHand hand = InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))];
+        int maximum = Math.max(1, Math.min(buffer.readVarInt(), 1000));
+        int count = Math.max(0, Math.min(buffer.readVarInt(), 1000));
         List<PortalWaypoint> entries = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             entries.add(new PortalWaypoint(buffer.readUUID(), buffer.readUtf(32), buffer.readInt(), buffer.readInt(),
@@ -27,7 +23,7 @@ public record WaypointListPayload(InteractionHand hand, int maximum, List<Portal
         return new WaypointListPayload(hand, maximum, List.copyOf(entries));
     }
 
-    public static void encode(RegistryFriendlyByteBuf buffer, WaypointListPayload payload) {
+    public static void encode(WaypointListPayload payload, FriendlyByteBuf buffer) {
         buffer.writeVarInt(payload.hand.ordinal());
         buffer.writeVarInt(payload.maximum);
         buffer.writeVarInt(payload.waypoints.size());
@@ -42,5 +38,9 @@ public record WaypointListPayload(InteractionHand hand, int maximum, List<Portal
         }
     }
 
-    @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    public static void handle(WaypointListPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
+        NetworkEvent.Context context = contextSupplier.get();
+        context.enqueueWork(() -> cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointClientState.receive(payload));
+        context.setPacketHandled(true);
+    }
 }

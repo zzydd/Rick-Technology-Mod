@@ -2,9 +2,9 @@ package cn.zzydd.mcmod.rick_technology.block;
 
 import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
 import cn.zzydd.mcmod.rick_technology.registry.ModBlockEntities;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -19,13 +19,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 public final class SubAetherEmitterBlock extends Block implements EntityBlock {
-    public static final MapCodec<SubAetherEmitterBlock> CODEC = simpleCodec(SubAetherEmitterBlock::new);
-
     public SubAetherEmitterBlock(Properties properties) {
         super(properties);
     }
 
-    @Override protected MapCodec<? extends Block> codec() { return CODEC; }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
     @Nullable
@@ -43,15 +40,16 @@ public final class SubAetherEmitterBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hitResult) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof SubAetherEmitterBlockEntity emitter) {
-            serverPlayer.openMenu(emitter, buffer -> {
-                buffer.writeBlockPos(pos);
-                buffer.writeVarInt(emitter.radius());
-                buffer.writeVarInt(emitter.redstoneMode().ordinal());
-                buffer.writeVarInt(emitter.tier().ordinal());
-            });
+            serverPlayer.openMenu(emitter);
+            cn.zzydd.mcmod.rick_technology.network.ModNetworking.channel().send(
+                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> serverPlayer),
+                    new cn.zzydd.mcmod.rick_technology.network.MenuOpenDataPayload(
+                            hand.ordinal(), pos, emitter.tier().ordinal(), emitter.radius(),
+                            emitter.redstoneMode().ordinal()));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

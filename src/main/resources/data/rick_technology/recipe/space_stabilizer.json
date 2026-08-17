@@ -9,5 +9,5 @@
     "D": {"item": "minecraft:beacon"},
     "E": {"item": "rick_technology:aether"}
   },
-  "result": {"id": "rick_technology:space_stabilizer", "count": 1}
+  "result": {"item": "rick_technology:space_stabilizer", "count": 1}
 }

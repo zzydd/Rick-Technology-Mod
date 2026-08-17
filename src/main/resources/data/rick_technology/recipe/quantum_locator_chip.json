@@ -9,5 +9,5 @@
     "D": {"item": "rick_technology:aether"},
     "E": {"item": "minecraft:recovery_compass"}
   },
-  "result": {"id": "rick_technology:quantum_locator_chip", "count": 1}
+  "result": {"item": "rick_technology:quantum_locator_chip", "count": 1}
 }

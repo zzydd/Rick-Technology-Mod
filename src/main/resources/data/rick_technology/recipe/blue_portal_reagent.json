@@ -13,5 +13,5 @@
     "C": {"item": "minecraft:diamond"},
     "D": {"item": "minecraft:lapis_lazuli"}
   },
-  "result": {"id": "rick_technology:blue_portal_reagent", "count": 4}
+  "result": {"item": "rick_technology:blue_portal_reagent", "count": 4}
 }

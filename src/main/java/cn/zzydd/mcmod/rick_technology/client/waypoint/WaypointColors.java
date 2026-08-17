@@ -10,7 +10,7 @@ public final class WaypointColors {
             0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF
     };
 
-    public static int argb(int index) { return COLORS[Math.clamp(index, 0, COLORS.length - 1)]; }
+    public static int argb(int index) { return COLORS[Math.max(0, Math.min(index, COLORS.length - 1))]; }
 
     public static int defaultFor(PortalGunTier tier) {
         return switch (tier) {

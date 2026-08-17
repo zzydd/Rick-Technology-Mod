@@ -11,19 +11,26 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
+
+import java.util.function.IntSupplier;
 
 public final class AetherCrystalGeneratorMenu extends AbstractContainerMenu {
     private static final int MACHINE_SLOTS = 2;
-    private final BlockPos pos;
+    private BlockPos pos;
     private final SplitIntData energyData;
     private final SplitIntData burnRemainingData;
     private final SplitIntData burnTotalData;
     private final DataSlot activeData;
 
     public AetherCrystalGeneratorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, buffer.readBlockPos(), null);
+        // Forge 1.20.1 menus get an empty buffer; the position arrives via MenuOpenDataPayload.
+        this(id, inventory, BlockPos.ZERO, null);
+    }
+
+    public void setClientPos(BlockPos pos) {
+        this.pos = pos;
     }
 
     public AetherCrystalGeneratorMenu(int id, Inventory inventory, AetherCrystalGeneratorBlockEntity generator) {
@@ -61,7 +68,7 @@ public final class AetherCrystalGeneratorMenu extends AbstractContainerMenu {
     }
 
     private static SplitIntData splitData(AetherCrystalGeneratorBlockEntity generator,
-                                          java.util.function.IntSupplier value) {
+                                          IntSupplier value) {
         return generator == null ? SplitIntData.client(0) : SplitIntData.server(value);
     }
 

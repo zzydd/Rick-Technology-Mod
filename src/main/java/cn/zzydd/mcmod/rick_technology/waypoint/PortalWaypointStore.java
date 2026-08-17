@@ -1,11 +1,11 @@
 package cn.zzydd.mcmod.rick_technology.waypoint;
 
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +25,7 @@ public final class PortalWaypointStore {
             if (!entry.hasUUID("id") || dimension == null) continue;
             result.add(new PortalWaypoint(entry.getUUID("id"), entry.getString("name"),
                     entry.getInt("x"), entry.getInt("y"), entry.getInt("z"), dimension,
-                    entry.getBoolean("horizontal"), Math.clamp(entry.getInt("color"), 0, 15),
+                    entry.getBoolean("horizontal"), Math.max(0, Math.min(entry.getInt("color"), 15)),
                     entry.getLong("created_at")));
         }
         return result;
@@ -36,7 +36,7 @@ public final class PortalWaypointStore {
         List<PortalWaypoint> entries = get(player);
         if (entries.size() >= ServerConfig.maxWaypointsPerPlayer() || !validName(name)) return false;
         entries.add(new PortalWaypoint(UUID.randomUUID(), name.trim(), x, y, z, dimension,
-                horizontal, Math.clamp(color, 0, 15), System.currentTimeMillis()));
+                horizontal, Math.max(0, Math.min(color, 15)), System.currentTimeMillis()));
         save(player, entries);
         return true;
     }
@@ -49,7 +49,7 @@ public final class PortalWaypointStore {
             PortalWaypoint old = entries.get(i);
             if (!old.id().equals(id)) continue;
             entries.set(i, new PortalWaypoint(old.id(), name.trim(), x, y, z, dimension,
-                    horizontal, Math.clamp(color, 0, 15), old.createdAt()));
+                    horizontal, Math.max(0, Math.min(color, 15)), old.createdAt()));
             save(player, entries);
             return true;
         }

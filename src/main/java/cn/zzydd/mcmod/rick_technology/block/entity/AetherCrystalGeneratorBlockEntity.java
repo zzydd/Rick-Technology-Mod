@@ -7,10 +7,11 @@ import cn.zzydd.mcmod.rick_technology.registry.ModBlockEntities;
 import cn.zzydd.mcmod.rick_technology.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -18,18 +19,16 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
-import net.neoforged.neoforge.energy.IEnergyStorage;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
-import java.util.EnumMap;
-import java.util.Map;
 
 public final class AetherCrystalGeneratorBlockEntity extends BlockEntity implements MenuProvider, IEnergyStorage {
     public static final int CAPACITY = 2_000_000;
@@ -63,8 +62,6 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     private long outputTick = Long.MIN_VALUE;
     private int gunOutputThisTick;
     private int externalOutputThisTick;
-    private final Map<Direction, BlockCapabilityCache<IEnergyStorage, Direction>> neighborEnergyCaches =
-            new EnumMap<>(Direction.class);
     @Nullable
     private UUID lastUserId;
 
@@ -129,7 +126,7 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
 
     private void chargeGun() {
         ItemStack stack = items.getStackInSlot(CHARGE_SLOT);
-        IEnergyStorage storage = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        IEnergyStorage storage = stack.getCapability(ForgeCapabilities.ENERGY).orElse(null);
         if (storage == null) return;
         int available = Math.min(energy, GENERATION_RATE - gunOutputThisTick);
         int sent = storage.receiveEnergy(available, false);
@@ -142,32 +139,15 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
 
     private void pushToNeighbors() {
         if (!(level instanceof ServerLevel serverLevel)) return;
-        ensureNeighborEnergyCaches(serverLevel);
         for (Direction direction : Direction.values()) {
             int available = availableExternalOutput();
             if (available <= 0) break;
-            IEnergyStorage target = neighborEnergyCaches.get(direction).getCapability();
+            BlockEntity neighbor = serverLevel.getBlockEntity(worldPosition.relative(direction));
+            if (neighbor == null) continue;
+            IEnergyStorage target = neighbor.getCapability(ForgeCapabilities.ENERGY, direction.getOpposite())
+                    .orElse(null);
             if (target != null && target.canReceive()) consumeExternalOutput(target.receiveEnergy(available, false));
         }
-    }
-
-    private void ensureNeighborEnergyCaches(ServerLevel serverLevel) {
-        if (!neighborEnergyCaches.isEmpty()) return;
-        for (Direction direction : Direction.values()) {
-            neighborEnergyCaches.put(direction, BlockCapabilityCache.create(
-                    Capabilities.EnergyStorage.BLOCK,
-                    serverLevel,
-                    worldPosition.relative(direction),
-                    direction.getOpposite(),
-                    () -> !isRemoved(),
-                    () -> {}));
-        }
-    }
-
-    @Override
-    public void onLoad() {
-        super.onLoad();
-        if (level instanceof ServerLevel serverLevel) ensureNeighborEnergyCaches(serverLevel);
     }
 
     private int availableExternalOutput() {
@@ -196,8 +176,8 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     public boolean active() { return active; }
 
     public void restoreStoredState(int storedEnergy, int fuelEnergy) {
-        energy = Math.clamp(storedEnergy, 0, CAPACITY);
-        fuelEnergyRemaining = Math.clamp(fuelEnergy, 0, MAX_FUEL_ENERGY);
+        energy = Mth.clamp(storedEnergy, 0, CAPACITY);
+        fuelEnergyRemaining = Mth.clamp(fuelEnergy, 0, MAX_FUEL_ENERGY);
         fuelLoadCooldown = 0;
         setChanged();
     }
@@ -224,27 +204,35 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        energy = Math.clamp(tag.getInt("Energy"), 0, CAPACITY);
-        if (tag.contains("FuelEnergy")) {
-            fuelEnergyRemaining = Math.clamp(tag.getInt("FuelEnergy"), 0, MAX_FUEL_ENERGY);
-        } else {
-            // Preserve generators placed during the initial test build, where fuel was stored as ticks.
-            fuelEnergyRemaining = (int) Math.clamp(
-                    (long) Math.max(0, tag.getInt("BurnTime")) * GENERATION_RATE, 0L, (long) MAX_FUEL_ENERGY);
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        if (capability == ForgeCapabilities.ENERGY) {
+            return ForgeCapabilities.ENERGY.orEmpty(capability, LazyOptional.of(() -> (IEnergyStorage) this));
         }
-        fuelLoadCooldown = Math.clamp(tag.getInt("FuelLoadCooldown"), 0, FUEL_LOAD_INTERVAL);
-        items.deserializeNBT(registries, tag.getCompound("Inventory"));
+        return super.getCapability(capability, side);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        energy = Mth.clamp(tag.getInt("Energy"), 0, CAPACITY);
+        if (tag.contains("FuelEnergy")) {
+            fuelEnergyRemaining = Mth.clamp(tag.getInt("FuelEnergy"), 0, MAX_FUEL_ENERGY);
+        } else {
+            // Preserve generators placed during the initial test build, where fuel was stored as ticks.
+            fuelEnergyRemaining = (int) Math.min(
+                    (long) Math.max(0, tag.getInt("BurnTime")) * GENERATION_RATE, (long) MAX_FUEL_ENERGY);
+        }
+        fuelLoadCooldown = Mth.clamp(tag.getInt("FuelLoadCooldown"), 0, FUEL_LOAD_INTERVAL);
+        items.deserializeNBT(tag.getCompound("Inventory"));
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
         tag.putInt("Energy", energy);
         tag.putInt("FuelEnergy", fuelEnergyRemaining);
         tag.putInt("FuelLoadCooldown", fuelLoadCooldown);
-        tag.put("Inventory", items.serializeNBT(registries));
+        tag.put("Inventory", items.serializeNBT());
     }
 
     @Override public int receiveEnergy(int maxReceive, boolean simulate) { return 0; }

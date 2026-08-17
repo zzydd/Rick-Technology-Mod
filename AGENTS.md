@@ -32,6 +32,26 @@
 - 用户已确认 `runData`、`client`、`server` 均可正常运行。
 - 当前工程基线可用于正式开发。
 
+## Forge 1.20.1 迁移（2026-08-17）
+
+- 本工程已从 NeoForge 1.21.1 完整迁移为 **Forge 1.20.1**：Forge `47.4.22`、ForgeGradle `[6.0,6.2)`、Gradle Wrapper `8.8`、Java 17（Temurin 17.0.20，位于项目内 `.tools/jdk-17`）。
+- 工具链全部位于项目文件夹内：`GRADLE_USER_HOME` 重定向到 `.gradle-home/`（由 `gradlew`/`gradlew.bat` 默认设置，IDE 需手动指向该目录）；`org.gradle.java.home` 指向 `.tools/jdk-17`；不安装任何内容到系统环境或 C 盘。首次运行 `gradlew` 会下载 Gradle 8.8 与 Minecraft 1.20.1 依赖，请保持网络可用。
+- 迁移要点（与 1.21.1 的差异）：
+  - 注册层使用 Forge 基础 `DeferredRegister` + `RegistryObject`（1.20.1 无 `DeferredRegister.Items/Blocks` 便捷类）。
+  - 物品/方块状态从 Data Components 改为 ItemStack NBT，键名见 `util/NbtKeys`；Data Attachments 改为实体持久 NBT（`util/EntityPortalData`）。
+  - 网络从 Custom Payloads 改为 SimpleChannel（`network/ModNetworking`，9 个报文）。1.20.1 菜单无法携带额外数据，方块实体菜单的位置/档位改由 S2C `MenuOpenDataPayload` 在打开后回填；传送枪菜单从手持物品 NBT 读取。
+  - 能量能力使用 `ForgeCapabilities.ENERGY`（`net.minecraftforge.common.capabilities`）；物品经 `AttachCapabilitiesEvent` 挂接，方块实体直接覆写 `getCapability`。
+  - 区块票据从 NeoForge `TicketController` 改为 `ForgeChunkManager.forceChunk`（`portal/ModChunkTickets` + `PortalTicketLedger`，保留账本与 200 tick 孤儿票据清理）。
+  - 跨维传送使用 1.20.1 `Entity#changeDimension(ServerLevel, ITeleporter)` + `PortalInfo`（`portal/PortalTeleportService`）。
+  - 夹断伤害继续使用 1.20.1 即存在的 `minecraft/tags/damage_type/bypasses_*` 标签（六个文件保留）。
+  - 1.20.1 无通用实体 tick 事件：传送交互改为 `TickEvent.LevelTickEvent` 末相位按"含端点的区块"扫描实体（`portal/PortalGameEvents`）。
+  - 渲染器改用 1.20.1 旧式 `VertexConsumer`（`vertex(Matrix4f,…)…endVertex()`），自定义 RenderType 经 `RenderStateShard` 子类访问受保护状态。
+  - 资源：OBJ 模型 `forge:obj`、biome modifier `forge:add_features`（生物群系标签用 `#minecraft:is_overworld`，Forge 1.20.1 不自带 `forge:is_overworld`）、矿石标签移到 `data/forge/tags/`、`scattered_ore` 改回 `minecraft:ore`、配方/进度 JSON 改用 1.20.1 字段、`neoforge:inserting` 组件化词条改回平铺 `§` 字符串。
+  - 超以太矿石"仅下界合金及以上可采"用 `PlayerEvent.HarvestCheck` 事件实现（`block/OreHarvestEvents`），1.20.1 无 `incorrect_for_diamond_tool` 标签。
+  - 超以太矿石矿脉 `size` 由 1.21.1 的 `2` 调整为 `3`：1.20.1 的 `minecraft:ore` 特性在 `size: 2` 时实测不放置任何方块（1.21.1 的 `scattered_ore` 无此问题）。其余生成参数（稀有度 12、Y=-64..-48、空气暴露丢弃率 1.0）保持不变；实测 469 区块生成超以太矿 11 块，比 1.21.1 基线（64 区块 1 块）更密。
+  - 遗留的 1.21.1 运行目录（`测试客户端/`、`测试服务端/`、`成品/`）已加入 `.gitignore` 并保留在本地，不再参与构建。
+- 验收状态：`gradlew build`（含 reobfJar）通过；`runServer` 专用服务器可正常启动并完成世界生成，日志无本 Mod 错误；世界生成自检显示 53 个主世界生物群系注入全部三种矿石特征，区块扫描确认三种矿石实际生成；`genIntellijRuns` 已生成 4 个 IDEA 运行配置；开发客户端验证见后续条目。
+
 ## 核心产品方向
 
 - 制作小型、可发布级别的科技 Mod。

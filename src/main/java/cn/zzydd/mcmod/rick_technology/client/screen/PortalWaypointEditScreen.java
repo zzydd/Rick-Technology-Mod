@@ -2,6 +2,7 @@ package cn.zzydd.mcmod.rick_technology.client.screen;
 
 import cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointColors;
 import cn.zzydd.mcmod.rick_technology.network.WaypointMutationPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
 import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -10,7 +11,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
@@ -125,7 +125,7 @@ public final class PortalWaypointEditScreen extends Screen {
         try {
             String name = nameInput.getValue().trim();
             if (name.isEmpty()) throw new IllegalArgumentException();
-            PacketDistributor.sendToServer(new WaypointMutationPayload(
+            ModNetworking.channel().sendToServer(new WaypointMutationPayload(
                     creating ? WaypointMutationPayload.Action.CREATE : WaypointMutationPayload.Action.UPDATE,
                     hand, original.id(), name, Integer.parseInt(xInput.getValue()),
                     Integer.parseInt(yInput.getValue()), Integer.parseInt(zInput.getValue()),
@@ -183,7 +183,7 @@ public final class PortalWaypointEditScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics) {
         // The panel draws its own clear dim layer before Screen.render() is called.
         // Keeping this empty prevents Screen.render() from applying the vanilla blur a second time.
     }

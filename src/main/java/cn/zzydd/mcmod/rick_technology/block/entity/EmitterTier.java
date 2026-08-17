@@ -1,5 +1,7 @@
 package cn.zzydd.mcmod.rick_technology.block.entity;
 
+import net.minecraft.util.Mth;
+
 public enum EmitterTier {
     SUB_AETHER(2_000_000, 10_000, 1_000, 8, 64, false),
     SUPER_AETHER(100_000_000, 1_000_000, 5_000, 8, 128, true);
@@ -35,6 +37,6 @@ public enum EmitterTier {
     }
 
     public static EmitterTier byId(int id) {
-        return values()[Math.clamp(id, 0, values().length - 1)];
+        return values()[Mth.clamp(id, 0, values().length - 1)];
     }
 }

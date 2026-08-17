@@ -9,5 +9,5 @@
     "D": {"item": "minecraft:warped_fungus"},
     "E": {"item": "rick_technology:aether_crystal"}
   },
-  "result": {"id": "rick_technology:aether", "count": 1}
+  "result": {"item": "rick_technology:aether", "count": 1}
 }

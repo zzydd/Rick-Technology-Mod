@@ -80,12 +80,12 @@ public final class PortalEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STYLE, PortalStyle.GREEN.ordinal());
-        builder.define(NORMAL, Direction.SOUTH);
-        builder.define(PHASE, PHASE_OPENING);
-        builder.define(PHASE_TICKS, 0);
-        builder.define(TRANSMISSION_ENABLED, false);
+    protected void defineSynchedData() {
+        entityData.define(STYLE, PortalStyle.GREEN.ordinal());
+        entityData.define(NORMAL, Direction.SOUTH);
+        entityData.define(PHASE, PHASE_OPENING);
+        entityData.define(PHASE_TICKS, 0);
+        entityData.define(TRANSMISSION_ENABLED, false);
     }
 
     @Override
@@ -103,9 +103,9 @@ public final class PortalEntity extends Entity {
             return;
         }
 
-        // NeoForge persists portal tickets, but the entity NBT and the saved
-        // ticket set can get out of sync after a dimension/world reload. On the
-        // first live server tick, replace the saved entries with the exact
+        // Forge 1.20.1 has no TicketController; persistent ForgeChunkManager
+        // tickets are re-validated on the first live server tick after a
+        // dimension/world reload, replacing the saved entries with the exact
         // footprint this portal currently needs.
         if (!ticketValidated) {
             if (phase() == PHASE_CLOSING) ticketValidated = true;
@@ -321,11 +321,11 @@ public final class PortalEntity extends Entity {
                 ? clientVisualTicks + partialTick
                 : phaseTicks() + partialTick;
         if (phase() == PHASE_OPENING) {
-            float progress = Math.clamp(ticks / OPENING_TICKS, 0.0F, 1.0F);
+            float progress = Mth.clamp(ticks / OPENING_TICKS, 0.0F, 1.0F);
             return progress * progress * (3.0F - 2.0F * progress);
         }
         if (phase() == PHASE_CLOSING) {
-            float progress = Math.clamp(ticks / CLOSING_TICKS, 0.0F, 1.0F);
+            float progress = Mth.clamp(ticks / CLOSING_TICKS, 0.0F, 1.0F);
             return 1.0F - progress * progress;
         }
         return 1.0F + (float)Math.sin((tickCount + partialTick) * 0.12F) * 0.006F;
@@ -385,14 +385,14 @@ public final class PortalEntity extends Entity {
         // Removing first makes this operation idempotent and repairs a stale
         // persisted ticket instead of mistaking "already present" for failure.
         for (ChunkPos chunk : chunks) {
-            ModChunkTickets.PORTALS.forceChunk(serverLevel, this, chunk.x, chunk.z, false, true);
+            ModChunkTickets.forceChunk(serverLevel, this, chunk.x, chunk.z, false);
         }
 
         Set<ChunkPos> acquired = new LinkedHashSet<>();
         for (ChunkPos chunk : chunks) {
-            if (!ModChunkTickets.PORTALS.forceChunk(serverLevel, this, chunk.x, chunk.z, true, true)) {
+            if (!ModChunkTickets.forceChunk(serverLevel, this, chunk.x, chunk.z, true)) {
                 for (ChunkPos rollback : acquired) {
-                    ModChunkTickets.PORTALS.forceChunk(serverLevel, this, rollback.x, rollback.z, false, true);
+                    ModChunkTickets.forceChunk(serverLevel, this, rollback.x, rollback.z, false);
                 }
                 ticketHeld = false;
                 ticketValidated = true;
@@ -450,8 +450,8 @@ public final class PortalEntity extends Entity {
     }
 
     @Override
-    public void onAddedToLevel() {
-        super.onAddedToLevel();
+    public void onAddedToWorld() {
+        super.onAddedToWorld();
         if (level() instanceof ServerLevel serverLevel) {
             ModChunkTickets.confirmPortalLoaded(serverLevel, getUUID());
             PortalPairService.registerLoaded(this);
@@ -459,16 +459,16 @@ public final class PortalEntity extends Entity {
     }
 
     @Override
-    public void onRemovedFromLevel() {
+    public void onRemovedFromWorld() {
         if (!level().isClientSide) PortalPairService.unregister(this);
-        super.onRemovedFromLevel();
+        super.onRemovedFromWorld();
     }
 
     public void releaseTicket() {
         if (!(level() instanceof ServerLevel serverLevel)) return;
         if (ticketHeld) {
             for (ChunkPos chunk : ticketChunks()) {
-                ModChunkTickets.PORTALS.forceChunk(serverLevel, this, chunk.x, chunk.z, false, true);
+                ModChunkTickets.forceChunk(serverLevel, this, chunk.x, chunk.z, false);
             }
         }
         PortalTicketLedger.get(serverLevel).remove(getUUID());
@@ -498,9 +498,9 @@ public final class PortalEntity extends Entity {
         if (tag.hasUUID("Partner")) partnerId = tag.getUUID("Partner");
         ResourceLocation parsed = ResourceLocation.tryParse(tag.getString("PartnerDimension"));
         if (parsed != null) partnerDimension = parsed;
-        entityData.set(STYLE, Math.clamp(tag.getInt("Style"), 0, PortalStyle.values().length - 1));
+        entityData.set(STYLE, Mth.clamp(tag.getInt("Style"), 0, PortalStyle.values().length - 1));
         entityData.set(NORMAL, Direction.from3DDataValue(tag.getInt("Normal")));
-        entityData.set(PHASE, Math.clamp(tag.getInt("Phase"), PHASE_OPENING, PHASE_CLOSING));
+        entityData.set(PHASE, Mth.clamp(tag.getInt("Phase"), PHASE_OPENING, PHASE_CLOSING));
         entityData.set(PHASE_TICKS, Math.max(0, tag.getInt("PhaseTicks")));
         lifetimeTicks = Math.max(0, tag.getInt("Lifetime"));
         ticketHeld = tag.getBoolean("TicketHeld");

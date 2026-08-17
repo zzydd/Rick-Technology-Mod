@@ -1,15 +1,16 @@
 package cn.zzydd.mcmod.rick_technology;
 
-import cn.zzydd.mcmod.rick_technology.registry.ModRegistries;
-import cn.zzydd.mcmod.rick_technology.registry.ModCapabilities;
-import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
-import cn.zzydd.mcmod.rick_technology.portal.ModChunkTickets;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.portal.ModChunkTickets;
+import cn.zzydd.mcmod.rick_technology.registry.ModCapabilities;
+import cn.zzydd.mcmod.rick_technology.registry.ModRegistries;
 import com.mojang.logging.LogUtils;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.slf4j.Logger;
 
 @Mod(RickPortalTechnology.MOD_ID)
@@ -17,12 +18,20 @@ public final class RickPortalTechnology {
     public static final String MOD_ID = "rick_technology";
     public static final Logger LOGGER = LogUtils.getLogger();
 
-    public RickPortalTechnology(IEventBus modBus, ModContainer modContainer) {
+    @SuppressWarnings("removal")
+    public RickPortalTechnology() {
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         ModRegistries.register(modBus);
-        modBus.addListener(ModCapabilities::register);
-        modBus.addListener(ModNetworking::register);
-        modBus.addListener(ModChunkTickets::register);
-        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        ModCapabilities.register();
+        ModChunkTickets.register();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
         LOGGER.info("Initializing Rick Technology");
+    }
+
+    /** Non-deprecated 1.20.1 helper for building mod-namespace resource locations. */
+    public static ResourceLocation id(String path) {
+        ResourceLocation id = ResourceLocation.tryBuild(MOD_ID, path);
+        if (id == null) throw new IllegalArgumentException("Invalid mod resource path: " + path);
+        return id;
     }
 }

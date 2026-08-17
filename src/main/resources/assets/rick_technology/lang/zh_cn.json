@@ -98,48 +98,12 @@
   "message.rick_technology.wrong_refill_pair": "§6请在副手持对应型号的传送枪",
   "message.rick_technology.refill_too_full": "§6余量超过 %s 次，无需加注",
   "message.rick_technology.refill_success": "§a传送液加注完成，可使用 %s§a 次",
-  "tooltip.rick_technology.energy": [
-    {"text": "电量：", "color": "white"},
-    {"type": "neoforge:inserting", "index": 0, "color": "green"},
-    {"text": " / ", "color": "white"},
-    {"type": "neoforge:inserting", "index": 1, "color": "green"},
-    {"text": " FE", "color": "white"}
-  ],
-  "tooltip.rick_technology.generator_energy": [
-    {"text": "电量储备：", "color": "white"},
-    {"type": "neoforge:inserting", "index": 0, "color": "green"},
-    {"text": " / ", "color": "white"},
-    {"type": "neoforge:inserting", "index": 1, "color": "green"},
-    {"text": " FE", "color": "white"}
-  ],
-  "tooltip.rick_technology.generator_fuel": [
-    {"text": "燃料储备：", "color": "white"},
-    {"type": "neoforge:inserting", "index": 0, "color": "aqua"},
-    {"text": " / ", "color": "white"},
-    {"type": "neoforge:inserting", "index": 1, "color": "aqua"},
-    {"text": " FE", "color": "white"}
-  ],
-  "tooltip.rick_technology.portal_uses.prototype_portal_gun": [
-    {"text": "次数：", "color": "white"},
-    {"type": "neoforge:inserting", "index": 0, "color": "aqua"},
-    {"text": " / ", "color": "white"},
-    {"type": "neoforge:inserting", "index": 1, "color": "aqua"},
-    {"text": " 次", "color": "white"}
-  ],
-  "tooltip.rick_technology.portal_uses.rick_portal_gun": [
-    {"text": "次数：", "color": "white"},
-    {"type": "neoforge:inserting", "index": 0, "color": "aqua"},
-    {"text": " / ", "color": "white"},
-    {"type": "neoforge:inserting", "index": 1, "color": "aqua"},
-    {"text": " 次", "color": "white"}
-  ],
-  "tooltip.rick_technology.portal_uses.evil_morty_portal_gun": [
-    {"text": "次数：", "color": "white"},
-    {"type": "neoforge:inserting", "index": 0, "color": "gold"},
-    {"text": " / ", "color": "white"},
-    {"type": "neoforge:inserting", "index": 1, "color": "gold"},
-    {"text": " 次", "color": "white"}
-  ],
+    "tooltip.rick_technology.energy": "§f电量：§a%s§f / §a%s§f FE",
+    "tooltip.rick_technology.generator_energy": "§f电量储备：§a%s§f / §a%s§f FE",
+    "tooltip.rick_technology.generator_fuel": "§f燃料储备：§b%s§f / §b%s§f FE",
+    "tooltip.rick_technology.portal_uses.prototype_portal_gun": "§f次数：§b%s§f / §b%s§f 次",
+    "tooltip.rick_technology.portal_uses.rick_portal_gun": "§f次数：§b%s§f / §b%s§f 次",
+    "tooltip.rick_technology.portal_uses.evil_morty_portal_gun": "§f次数：§6%s§f / §6%s§f 次",
   "gui.rick_technology.waypoints": "§f坐标点",
   "gui.rick_technology.waypoint_create": "§f创建坐标",
   "gui.rick_technology.waypoint_search": "搜索名称",

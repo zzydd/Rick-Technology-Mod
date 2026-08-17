@@ -1,0 +1,66 @@
+# This is the Forge 1.20.1 mods.toml for Rick Technology.
+# It is expanded from gradle.properties by the processResources task.
+modLoader="javafml" #mandatory
+# A version range to match for said mod loader - for regular FML @Mod it will be the forge version
+loaderVersion="${loader_version_range}" #mandatory
+# The license for you mod. This is mandatory metadata and allows for easier comprehension of your redistributive properties.
+license="${mod_license}"
+# A list of mods - how many allowed here is determined by the individual mod loader
+[[mods]] #mandatory
+
+# The modid of the mod
+modId="${mod_id}" #mandatory
+
+# The version number of the mod
+version="${mod_version}" #mandatory
+
+# A display name for the mod
+displayName="${mod_name}" #mandatory
+
+# The authors of the mod, displayed in the mod UI (optional)
+authors="${mod_authors}"
+
+# The description text for the mod (multi line!) (#mandatory)
+description='''
+§b§l瑞克科技 §f§l| §b§lRick Technology
+
+§e§l感谢您下载并游玩本模组！
+§f本模组是参考动画《Rick and Morty》
+相关设定制作的非官方同人科技模组。
+目前还原了动画中的传送枪，将来会尝试加入更多内容。
+
+§6§l免责声明
+§f本模组是由爱好者制作的非官方、非商业同人作品。
+与瑞莫动画的创作者、发行方、及其他相关权利方不存在任何隶属、授权、赞助或合作关系。
+相关名称、角色、概念及商标的权利归其各自权利人所有。本模组未使用或分发影视作品中的模型贴图等原始素材。
+
+§f本模组原创代码及自制资源采用
+§cAll Rights Reserved.
+§f未经作者许可，禁止任何形式的 传播 分发 编辑 逆向
+
+§bZZYDD §a2026.08
+§f作者主页：https://space.bilibili.com/543085311
+§f模组介绍：https://www.bilibili.com/video/BV1LKb86QE5Z
+'''
+
+# A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
+[[dependencies.${mod_id}]] #optional
+    # the modid of the dependency
+    modId="forge" #mandatory
+    # Does this dependency have to exist - if not, ordering below must be specified
+    mandatory=true #mandatory
+    # The version range of the dependency
+    versionRange="${forge_version_range}" #mandatory
+    # An ordering relationship for the dependency
+    ordering="NONE"
+    # Side this dependency is applied on - BOTH, CLIENT, or SERVER
+    side="BOTH"
+
+# Here's another dependency
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    # This version range declares a minimum of the current minecraft version up to but not including the next major version
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

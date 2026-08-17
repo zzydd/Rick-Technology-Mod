@@ -7,56 +7,54 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
-import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class ModBlocks {
-    public static final DeferredRegister.Blocks BLOCKS =
-            DeferredRegister.createBlocks(RickPortalTechnology.MOD_ID);
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, RickPortalTechnology.MOD_ID);
 
-    public static final DeferredBlock<SubAetherEmitterBlock> SUB_AETHER_EMITTER = BLOCKS.registerBlock(
+    public static final RegistryObject<SubAetherEmitterBlock> SUB_AETHER_EMITTER = BLOCKS.register(
             "sub_aether_emitter",
-            SubAetherEmitterBlock::new,
-            BlockBehaviour.Properties.of()
+            () -> new SubAetherEmitterBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(5.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)
-                    .lightLevel(state -> 5)
+                    .lightLevel(state -> 5))
     );
 
-    public static final DeferredBlock<SubAetherEmitterBlock> SUPER_AETHER_EMITTER = BLOCKS.registerBlock(
+    public static final RegistryObject<SubAetherEmitterBlock> SUPER_AETHER_EMITTER = BLOCKS.register(
             "super_aether_emitter",
-            SubAetherEmitterBlock::new,
-            BlockBehaviour.Properties.of()
+            () -> new SubAetherEmitterBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_MAGENTA)
                     .strength(6.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)
-                    .lightLevel(state -> 8)
+                    .lightLevel(state -> 8))
     );
 
-    public static final DeferredBlock<AetherCrystalGeneratorBlock> AETHER_CRYSTAL_GENERATOR = BLOCKS.registerBlock(
+    public static final RegistryObject<AetherCrystalGeneratorBlock> AETHER_CRYSTAL_GENERATOR = BLOCKS.register(
             "aether_crystal_generator",
-            AetherCrystalGeneratorBlock::new,
-            BlockBehaviour.Properties.of()
+            () -> new AetherCrystalGeneratorBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_CYAN)
                     .strength(5.0F, 1200.0F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.METAL)
-                    .lightLevel(state -> 4)
+                    .lightLevel(state -> 4))
     );
 
-    public static final DeferredBlock<Block> AETHER_ORE = ore("aether_ore", MapColor.DEEPSLATE, 40.0F);
-    public static final DeferredBlock<Block> SUB_AETHER_ORE = ore("sub_aether_ore", MapColor.DEEPSLATE, 50.0F);
-    public static final DeferredBlock<Block> SUPER_AETHER_ORE = ore("super_aether_ore", MapColor.DEEPSLATE, 80.0F);
+    public static final RegistryObject<Block> AETHER_ORE = ore("aether_ore", MapColor.DEEPSLATE, 40.0F);
+    public static final RegistryObject<Block> SUB_AETHER_ORE = ore("sub_aether_ore", MapColor.DEEPSLATE, 50.0F);
+    public static final RegistryObject<Block> SUPER_AETHER_ORE = ore("super_aether_ore", MapColor.DEEPSLATE, 80.0F);
 
-    private static DeferredBlock<Block> ore(String name, MapColor color, float destroyTime) {
-        return BLOCKS.registerSimpleBlock(name, BlockBehaviour.Properties.of()
+    private static RegistryObject<Block> ore(String name, MapColor color, float destroyTime) {
+        return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.of()
                 .mapColor(color)
                 .strength(destroyTime, 1200.0F)
                 .requiresCorrectToolForDrops()
-                .sound(SoundType.DEEPSLATE));
+                .sound(SoundType.DEEPSLATE)));
     }
 
     private ModBlocks() {

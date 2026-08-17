@@ -8,5 +8,5 @@
     "C": {"item": "rick_technology:super_aether_crystal"},
     "D": {"item": "minecraft:netherite_block"}
   },
-  "result": {"id": "rick_technology:super_aether", "count": 1}
+  "result": {"item": "rick_technology:super_aether", "count": 1}
 }

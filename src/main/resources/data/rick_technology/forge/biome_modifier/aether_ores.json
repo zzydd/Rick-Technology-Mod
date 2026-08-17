@@ -1,6 +1,6 @@
 {
-  "type": "neoforge:add_features",
-  "biomes": "#c:is_overworld",
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_overworld",
   "features": [
     "rick_technology:aether_ore",
     "rick_technology:sub_aether_ore",

@@ -9,5 +9,5 @@
     "D": {"item": "minecraft:iron_block"},
     "E": {"item": "minecraft:lapis_block"}
   },
-  "result": {"id": "rick_technology:energy_converter", "count": 1}
+  "result": {"item": "rick_technology:energy_converter", "count": 1}
 }

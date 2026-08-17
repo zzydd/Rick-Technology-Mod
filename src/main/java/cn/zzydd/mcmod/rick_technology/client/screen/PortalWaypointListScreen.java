@@ -4,6 +4,7 @@ import cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointColors;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import cn.zzydd.mcmod.rick_technology.network.WaypointListRequestPayload;
 import cn.zzydd.mcmod.rick_technology.network.WaypointMutationPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
 import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -13,7 +14,6 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -67,7 +67,7 @@ public final class PortalWaypointListScreen extends Screen {
             if (sortByTime) descending = !descending; else { sortByTime = true; descending = true; }
             updateSortButtons();
         }).bounds(left + 234, top + 30, 56, 20).build());
-        PacketDistributor.sendToServer(new WaypointListRequestPayload(hand));
+        ModNetworking.channel().sendToServer(new WaypointListRequestPayload(hand));
     }
 
     public void acceptWaypoints(int maximum, List<PortalWaypoint> entries) {
@@ -85,7 +85,7 @@ public final class PortalWaypointListScreen extends Screen {
         return Component.translatable("gui.rick_technology.sort_time", sortByTime ? arrow() : "");
     }
 
-    private String arrow() { return descending ? "▼" : "▲"; }
+    private String arrow() { return descending ? "\u25BC" : "\u25B2"; }
 
     private void updateSortButtons() {
         nameSortButton.setMessage(nameSortText());
@@ -147,7 +147,7 @@ public final class PortalWaypointListScreen extends Screen {
                 playButtonSound();
                 minecraft.setScreen(new ClearConfirmScreen(confirmed -> {
                     minecraft.setScreen(this);
-                    if (confirmed) PacketDistributor.sendToServer(new WaypointMutationPayload(
+                    if (confirmed) ModNetworking.channel().sendToServer(new WaypointMutationPayload(
                             WaypointMutationPayload.Action.DELETE, hand, entry.id(), "", 0, 0, 0,
                             entry.dimension(), false, 0));
                 }, Component.translatable("gui.rick_technology.waypoint_delete_title"),
@@ -159,13 +159,13 @@ public final class PortalWaypointListScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        scroll -= (int)Math.signum(scrollY);
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        scroll -= (int)Math.signum(delta);
         clampScroll();
         return true;
     }
 
-    private void clampScroll() { scroll = Math.clamp(scroll, 0, Math.max(0, visibleEntries().size() - 6)); }
+    private void clampScroll() { scroll = Math.max(0, Math.min(scroll, Math.max(0, visibleEntries().size() - 6))); }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -204,7 +204,7 @@ public final class PortalWaypointListScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics) {
         // The panel draws its own clear dim layer before Screen.render() is called.
         // Keeping this empty prevents Screen.render() from applying the vanilla blur a second time.
     }

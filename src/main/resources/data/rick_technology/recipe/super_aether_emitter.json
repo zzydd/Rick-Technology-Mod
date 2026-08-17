@@ -9,5 +9,5 @@
     "D": {"item": "rick_technology:super_aether"},
     "E": {"item": "rick_technology:sub_aether_emitter"}
   },
-  "result": {"id": "rick_technology:super_aether_emitter", "count": 1}
+  "result": {"item": "rick_technology:super_aether_emitter", "count": 1}
 }

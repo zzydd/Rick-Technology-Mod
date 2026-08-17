@@ -1,5 +1,6 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
 import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
 import cn.zzydd.mcmod.rick_technology.block.entity.EmitterRedstoneMode;
@@ -13,42 +14,57 @@ import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
 import cn.zzydd.mcmod.rick_technology.portal.ModDamageTypes;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypointStore;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetworking {
-    public static void register(RegisterPayloadHandlersEvent event) {
-        var registrar = event.registrar("1");
-        registrar.playToServer(SetPortalTargetPayload.TYPE,
-                StreamCodec.of(SetPortalTargetPayload::encode, SetPortalTargetPayload::decode), ModNetworking::setTarget);
-        registrar.playToServer(FirePortalPayload.TYPE,
-                StreamCodec.of(FirePortalPayload::encode, FirePortalPayload::decode), ModNetworking::fire);
-        registrar.playToServer(SetEmitterRadiusPayload.TYPE,
-                StreamCodec.of(SetEmitterRadiusPayload::encode, SetEmitterRadiusPayload::decode), ModNetworking::setEmitterRadius);
-        registrar.playToServer(ClosePortalPayload.TYPE,
-                StreamCodec.of(ClosePortalPayload::encode, ClosePortalPayload::decode), ModNetworking::closePortal);
-        registrar.playToServer(WaypointListRequestPayload.TYPE,
-                StreamCodec.of(WaypointListRequestPayload::encode, WaypointListRequestPayload::decode), ModNetworking::requestWaypoints);
-        registrar.playToServer(WaypointMutationPayload.TYPE,
-                StreamCodec.of(WaypointMutationPayload::encode, WaypointMutationPayload::decode), ModNetworking::mutateWaypoint);
-        registrar.playToClient(WaypointListPayload.TYPE,
-                StreamCodec.of(WaypointListPayload::encode, WaypointListPayload::decode), ModNetworking::receiveWaypoints);
-        registrar.playToClient(EmitterSettingsAppliedPayload.TYPE,
-                StreamCodec.of(EmitterSettingsAppliedPayload::encode, EmitterSettingsAppliedPayload::decode),
-                ModNetworking::receiveEmitterSettings);
+    private static final String PROTOCOL_VERSION = "1";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            RickPortalTechnology.id("main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals);
+
+    static {
+        int id = 0;
+        CHANNEL.registerMessage(id++, SetPortalTargetPayload.class, SetPortalTargetPayload::encode,
+                SetPortalTargetPayload::decode, SetPortalTargetPayload::handle);
+        CHANNEL.registerMessage(id++, FirePortalPayload.class, FirePortalPayload::encode,
+                FirePortalPayload::decode, FirePortalPayload::handle);
+        CHANNEL.registerMessage(id++, SetEmitterRadiusPayload.class, SetEmitterRadiusPayload::encode,
+                SetEmitterRadiusPayload::decode, SetEmitterRadiusPayload::handle);
+        CHANNEL.registerMessage(id++, ClosePortalPayload.class, ClosePortalPayload::encode,
+                ClosePortalPayload::decode, ClosePortalPayload::handle);
+        CHANNEL.registerMessage(id++, WaypointListRequestPayload.class, WaypointListRequestPayload::encode,
+                WaypointListRequestPayload::decode, WaypointListRequestPayload::handle);
+        CHANNEL.registerMessage(id++, WaypointMutationPayload.class, WaypointMutationPayload::encode,
+                WaypointMutationPayload::decode, WaypointMutationPayload::handle);
+        CHANNEL.registerMessage(id++, WaypointListPayload.class, WaypointListPayload::encode,
+                WaypointListPayload::decode, WaypointListPayload::handle);
+        CHANNEL.registerMessage(id++, EmitterSettingsAppliedPayload.class, EmitterSettingsAppliedPayload::encode,
+                EmitterSettingsAppliedPayload::decode, EmitterSettingsAppliedPayload::handle);
+        CHANNEL.registerMessage(id++, MenuOpenDataPayload.class, MenuOpenDataPayload::encode,
+                MenuOpenDataPayload::decode, MenuOpenDataPayload::handle);
     }
 
-    private static void setTarget(SetPortalTargetPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player) || !(player.containerMenu instanceof PortalGunMenu menu)
+    public static SimpleChannel channel() {
+        return CHANNEL;
+    }
+
+    public static void handleSetTarget(SetPortalTargetPayload payload, ServerPlayer player) {
+        if (player == null || !(player.containerMenu instanceof PortalGunMenu menu)
                 || menu.hand() != payload.hand()) return;
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun)) return;
@@ -62,18 +78,18 @@ public final class ModNetworking {
         player.displayClientMessage(Component.translatable("message.rick_technology.target_saved"), true);
     }
 
-    private static void requestWaypoints(WaypointListRequestPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && validWaypointMenu(player, payload.hand())) {
+    public static void handleWaypointListRequest(WaypointListRequestPayload payload, ServerPlayer player) {
+        if (player != null && validWaypointMenu(player, payload.hand())) {
             sendWaypoints(player, payload.hand());
         }
     }
 
-    private static void mutateWaypoint(WaypointMutationPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player) || !validWaypointMenu(player, payload.hand())) return;
+    public static void handleWaypointMutation(WaypointMutationPayload payload, ServerPlayer player) {
+        if (player == null || !validWaypointMenu(player, payload.hand())) return;
         if (payload.action() != WaypointMutationPayload.Action.DELETE) {
             var dimensionKey = ResourceKey.create(Registries.DIMENSION, payload.dimension());
             if (player.server.getLevel(dimensionKey) == null
-                    || !Level.isInSpawnableBounds(new net.minecraft.core.BlockPos(
+                    || !Level.isInSpawnableBounds(new BlockPos(
                     payload.x(), payload.y(), payload.z()))) return;
         }
         switch (payload.action()) {
@@ -86,26 +102,18 @@ public final class ModNetworking {
         sendWaypoints(player, payload.hand());
     }
 
-    private static boolean validWaypointMenu(ServerPlayer player, net.minecraft.world.InteractionHand hand) {
+    private static boolean validWaypointMenu(ServerPlayer player, InteractionHand hand) {
         return player.containerMenu instanceof PortalGunMenu menu && menu.hand() == hand
                 && player.getItemInHand(hand).getItem() instanceof PortalGunItem;
     }
 
-    private static void sendWaypoints(ServerPlayer player, net.minecraft.world.InteractionHand hand) {
-        PacketDistributor.sendToPlayer(player, new WaypointListPayload(
+    private static void sendWaypoints(ServerPlayer player, InteractionHand hand) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WaypointListPayload(
                 hand, ServerConfig.maxWaypointsPerPlayer(), PortalWaypointStore.get(player)));
     }
 
-    private static void receiveWaypoints(WaypointListPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointClientState.receive(payload));
-    }
-
-    private static void receiveEmitterSettings(EmitterSettingsAppliedPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> cn.zzydd.mcmod.rick_technology.client.EmitterClientState.receive(payload));
-    }
-
-    private static void fire(FirePortalPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)) return;
+    public static void handleFire(FirePortalPayload payload, ServerPlayer player) {
+        if (player == null) return;
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun) || !PortalGunData.hasTarget(stack)) {
             player.displayClientMessage(Component.translatable("message.rick_technology.target_missing"), true);
@@ -129,13 +137,13 @@ public final class ModNetworking {
             PortalGunData.setEnergy(stack, 0, gun.tier());
             PortalGunData.setFluid(stack, 0, gun.tier());
             player.displayClientMessage(Component.translatable("message.rick_technology.prototype_overload"), true);
-            var damageType = player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
+            var damageType = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(ModDamageTypes.PORTAL_OVERLOAD);
-            var damageSource = new net.minecraft.world.damagesource.DamageSource(damageType);
+            var damageSource = new DamageSource(damageType);
             // Explosion#getEntities deliberately excludes its source entity. Keep the player as
             // the visual/block explosion source, then apply the overload's exact base damage
             // separately so normal armor reduction still applies and our death message is used.
-            player.serverLevel().explode(player, damageSource, null,
+            player.level().explode(player, damageSource, new ExplosionDamageCalculator(),
                     player.getX(), player.getY() + 0.75, player.getZ(), 5.0F, false,
                     ServerConfig.prototypeOverloadBreaksBlocks()
                             ? Level.ExplosionInteraction.BLOCK
@@ -182,7 +190,7 @@ public final class ModNetworking {
     private static SubAetherInterference.Strength strongestInterference(
             ServerPlayer player, PortalGunData.Target target) {
         SubAetherInterference.Strength source = SubAetherInterference.strengthAt(
-                player.serverLevel(), player.getX(), player.getY(), player.getZ());
+                (ServerLevel) player.level(), player.getX(), player.getY(), player.getZ());
         SubAetherInterference.Strength destination = targetInterference(player, target);
         return source.ordinal() >= destination.ordinal() ? source : destination;
     }
@@ -194,19 +202,14 @@ public final class ModNetworking {
                 targetLevel, target.x() + 0.5, target.y() + 0.5, target.z() + 0.5);
     }
 
-    private static void closePortal(ClosePortalPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) PortalPairService.closeOwned(player, player);
-    }
-
-    private static void setEmitterRadius(SetEmitterRadiusPayload payload, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player)
-                || !(player.containerMenu instanceof SubAetherEmitterMenu menu)
+    public static void handleSetEmitterRadius(SetEmitterRadiusPayload payload, ServerPlayer player) {
+        if (player == null || !(player.containerMenu instanceof SubAetherEmitterMenu menu)
                 || !menu.pos().equals(payload.pos())) return;
         if (player.blockPosition().distSqr(payload.pos()) > 64.0) return;
         if (player.level().getBlockEntity(payload.pos()) instanceof SubAetherEmitterBlockEntity emitter) {
             emitter.setRadius(payload.radius());
             emitter.setRedstoneMode(EmitterRedstoneMode.byId(payload.redstoneMode()));
-            PacketDistributor.sendToPlayer(player, new EmitterSettingsAppliedPayload(
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new EmitterSettingsAppliedPayload(
                     payload.pos(), emitter.radius(), emitter.redstoneMode().ordinal()));
             player.displayClientMessage(Component.translatable("message.rick_technology.emitter_updated",
                     Component.translatable("format.rick_technology.gold", emitter.radius())), true);
