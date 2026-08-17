@@ -1,0 +1,30 @@
+{
+  "criteria": {
+    "joined_world": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "rick_technology:rick_portal_gun"
+    },
+    "title": {
+      "translate": "advancements.rick_technology.adv_root.title"
+    },
+    "description": {
+      "translate": "advancements.rick_technology.adv_root.description"
+    },
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/gui/advancements/backgrounds/stone.png"
+  },
+  "requirements": [
+    [
+      "joined_world"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,25 @@
+package cn.zzydd.mcmod.rick_technology.client.waypoint;
+
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+
+public final class WaypointColors {
+    private static final int[] COLORS = {
+            0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA,
+            0xFFAA0000, 0xFFAA00AA, 0xFFFFAA00, 0xFFAAAAAA,
+            0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF,
+            0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF
+    };
+
+    public static int argb(int index) { return COLORS[Math.clamp(index, 0, COLORS.length - 1)]; }
+
+    public static int defaultFor(PortalGunTier tier) {
+        return switch (tier) {
+            case PROTOTYPE -> 11;
+            case RICK -> 10;
+            case EVIL_MORTY -> 14;
+        };
+    }
+
+    private WaypointColors() {
+    }
+}

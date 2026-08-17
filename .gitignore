@@ -1,0 +1,61 @@
+### Gradle ###
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/**/build/
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/**/out/
+
+.run/
+
+### Eclipse ###
+.apt_generated
+.classpath
+.eclipse/
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/**/bin/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+
+### Minecraft Modding ###
+run/
+!**/src/**/run/
+**/src/generated/**/.cache/
+repo/
+!**/src/**/repo/
+
+### Local Python tooling ###
+.venv-tools/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+### Local release credentials and generated artifacts ###
+Release/release.properties
+Release/private/
+Release/work/
+Release/output/
+
+### Project-local toolchain (1.20.1 migration) ###
+.tools/
+.gradle-home/
+
+### Legacy 1.21.1 run folders and built artifacts ###
+测试客户端/
+测试服务端/
+成品/

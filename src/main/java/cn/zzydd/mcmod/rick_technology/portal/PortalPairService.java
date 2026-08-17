@@ -1,0 +1,533 @@
+package cn.zzydd.mcmod.rick_technology.portal;
+
+import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
+import cn.zzydd.mcmod.rick_technology.registry.ModEntities;
+import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+public final class PortalPairService {
+    private static final Map<MinecraftServer, RuntimeState> STATES = new IdentityHashMap<>();
+
+    public static OpenResult open(ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+                                  PortalGunData.Target target, InteractionHand hand,
+                                  Consumer<Boolean> asynchronousResult) {
+        MinecraftServer server = player.server;
+        RuntimeState runtime = state(server);
+        if (!runtime.active) return OpenResult.FAILED;
+        ServerLevel sourceLevel = player.serverLevel();
+        ResourceKey<Level> targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());
+        ServerLevel targetLevel = server.getLevel(targetKey);
+        if (targetLevel == null || !ServerConfig.allowsPortalDimensions(sourceLevel.dimension(), targetKey)) {
+            return OpenResult.FAILED;
+        }
+
+        PortalPlacementService.Placement sourcePlacement = PortalPlacementService.source(
+                player, PortalGunData.sourcePortalDistance(gunStack));
+        PortalPlacementService.Placement targetPlacement = PortalPlacementService.terminal(player, target);
+        PortalStyle style = PortalStyle.fromTier(gun.tier());
+        if (!canFireFrom(player, style)
+                || !ServerConfig.allowsPortalDimensions(sourceLevel.dimension(), targetLevel.dimension())
+                || !withinWorld(sourceLevel, sourcePlacement, style)
+                || !withinWorld(targetLevel, targetPlacement, style)) {
+            return OpenResult.FAILED;
+        }
+
+        Set<ChunkPos> targetChunks = requiredChunks(targetPlacement);
+        List<ChunkPos> missingTargetChunks = targetChunks.stream()
+                .filter(chunk -> !targetLevel.hasChunk(chunk.x, chunk.z))
+                .toList();
+        if (!missingTargetChunks.isEmpty()) {
+            if (!runtime.pendingOpenByOwner.add(player.getUUID())) return OpenResult.PREPARING;
+            if (isInterfered(sourceLevel, sourcePlacement, targetLevel, targetPlacement,
+                    gun.tier().bypassesInterference())) {
+                runtime.pendingOpenByOwner.remove(player.getUUID());
+                return OpenResult.FAILED;
+            }
+            PendingPair pendingPair = createPendingPair(player, target, sourcePlacement, targetPlacement,
+                    sourceLevel, targetLevel, style);
+            if (pendingPair == null) {
+                runtime.pendingOpenByOwner.remove(player.getUUID());
+                return OpenResult.FAILED;
+            }
+            player.getCooldowns().addCooldown(gunStack.getItem(), 10);
+            prepareChunksSequentially(server, targetLevel, missingTargetChunks)
+                    .whenComplete((ignored, error) -> server.execute(() -> {
+                        if (!isCurrent(server, runtime)) return;
+                        runtime.pendingOpenByOwner.remove(player.getUUID());
+                        boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;
+                        boolean validStack = validPlayer && player.getItemInHand(hand) == gunStack
+                                && gunStack.getItem() == gun;
+                        boolean unchangedRequest = validStack && player.serverLevel() == sourceLevel
+                                && target.equals(PortalGunData.target(
+                                gunStack, player.level().dimension().location()));
+                        boolean enoughResources = validStack
+                                && PortalGunData.energy(gunStack) >= gun.tier().defaultOpenEnergyCost()
+                                && PortalGunData.fluid(gunStack) > 0;
+                        boolean opened = error == null && unchangedRequest && enoughResources
+                                && !isInterfered(sourceLevel, sourcePlacement, targetLevel, targetPlacement,
+                                gun.tier().bypassesInterference())
+                                && completePendingPair(player, gunStack, gun, pendingPair, targetLevel, style);
+                        if (!opened) cancelPendingPair(pendingPair);
+                        if (validPlayer) {
+                            asynchronousResult.accept(opened);
+                        }
+                    }));
+            return OpenResult.PREPARING;
+        }
+
+        return createPair(player, gunStack, gun, target, sourcePlacement, targetPlacement,
+                sourceLevel, targetLevel, style) ? OpenResult.OPENED : OpenResult.FAILED;
+    }
+
+    /**
+     * World generation is asynchronous, but requesting every chunk touched by
+     * a portal at once can still saturate the integrated server's worldgen
+     * workers and make the client animation visibly hitch. Advancing the small
+     * footprint one chunk at a time trades a little preparation latency at
+     * chunk corners for a much lower CPU spike.
+     */
+    private static CompletableFuture<Void> prepareChunksSequentially(
+            MinecraftServer server, ServerLevel level, List<ChunkPos> chunks) {
+        CompletableFuture<Void> preparation = CompletableFuture.completedFuture(null);
+        for (ChunkPos chunk : chunks) {
+            preparation = preparation.thenComposeAsync(ignored -> level.getChunkSource()
+                    .getChunkFuture(chunk.x, chunk.z, ChunkStatus.FULL, true)
+                    .thenApply(result -> null), server);
+        }
+        return preparation;
+    }
+
+    @Nullable
+    private static PendingPair createPendingPair(
+            ServerPlayer player, PortalGunData.Target target,
+            PortalPlacementService.Placement sourcePlacement,
+            PortalPlacementService.Placement targetPlacement,
+            ServerLevel sourceLevel, ServerLevel targetLevel, PortalStyle style) {
+        PortalEntity sourcePortal = new PortalEntity(ModEntities.PORTAL.get(), sourceLevel);
+        PortalEntity targetPortal = new PortalEntity(ModEntities.PORTAL.get(), targetLevel);
+        UUID pairId = UUID.randomUUID();
+        RuntimeState runtime = state(player.server);
+        UUID previousPairId = runtime.activePairByOwner.get(player.getUUID());
+        sourcePortal.configure(player.getUUID(), pairId, targetPortal.getUUID(), target.dimension(),
+                style, sourcePlacement.normal(), sourcePlacement.center());
+        targetPortal.configure(player.getUUID(), pairId, sourcePortal.getUUID(), sourceLevel.dimension().location(),
+                style, targetPlacement.normal(), targetPlacement.center());
+        sourcePortal.setAwaitingPartner(true);
+
+        if (!sourcePortal.acquireChunkTickets()) return null;
+        if (!sourceLevel.addFreshEntity(sourcePortal)) {
+            sourcePortal.releaseTicket();
+            return null;
+        }
+        if (previousPairId != null && !previousPairId.equals(pairId)) {
+            beginClosing(player.server, previousPairId, player);
+        }
+        runtime.activePairByOwner.put(player.getUUID(), pairId);
+        playOpeningSound(sourceLevel, sourcePortal.blockPosition());
+        return new PendingPair(sourcePortal, targetPortal, pairId, player.getUUID());
+    }
+
+    private static boolean completePendingPair(
+            ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+            PendingPair pendingPair, ServerLevel targetLevel, PortalStyle style) {
+        PortalEntity sourcePortal = pendingPair.sourcePortal();
+        PortalEntity targetPortal = pendingPair.targetPortal();
+        RuntimeState runtime = state(player.server);
+        if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING
+                || !pendingPair.pairId().equals(runtime.activePairByOwner.get(pendingPair.ownerId()))) {
+            return false;
+        }
+        if (!targetPortal.acquireChunkTickets()) return false;
+        if (!targetLevel.addFreshEntity(targetPortal)) {
+            targetPortal.releaseTicket();
+            return false;
+        }
+
+        sourcePortal.setAwaitingPartner(false);
+        runtime.activePairByOwner.put(pendingPair.ownerId(), pendingPair.pairId());
+        consumeOpenResourcesAndGrantAdvancement(player, gunStack, gun, style);
+        playOpeningSound(targetLevel, targetPortal.blockPosition());
+        return true;
+    }
+
+    private static void cancelPendingPair(PendingPair pendingPair) {
+        PortalEntity sourcePortal = pendingPair.sourcePortal();
+        sourcePortal.setAwaitingPartner(false);
+        if (!sourcePortal.isRemoved() && sourcePortal.phase() != PortalEntity.PHASE_CLOSING) {
+            beginClosing(sourcePortal, null);
+        }
+        pendingPair.targetPortal().releaseTicket();
+    }
+
+    private static boolean createPair(ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+                                      PortalGunData.Target target,
+                                      PortalPlacementService.Placement sourcePlacement,
+                                      PortalPlacementService.Placement targetPlacement,
+                                      ServerLevel sourceLevel, ServerLevel targetLevel, PortalStyle style) {
+        if (!canFireFrom(player, style)
+                || !ServerConfig.allowsPortalDimensions(sourceLevel.dimension(), targetLevel.dimension())
+                || !withinWorld(sourceLevel, sourcePlacement, style)
+                || !withinWorld(targetLevel, targetPlacement, style)) {
+            return false;
+        }
+
+        PortalEntity sourcePortal = new PortalEntity(ModEntities.PORTAL.get(), sourceLevel);
+        PortalEntity targetPortal = new PortalEntity(ModEntities.PORTAL.get(), targetLevel);
+        UUID pairId = UUID.randomUUID();
+        RuntimeState runtime = state(player.server);
+        UUID previousPairId = runtime.activePairByOwner.get(player.getUUID());
+        sourcePortal.configure(player.getUUID(), pairId, targetPortal.getUUID(), target.dimension(),
+                style, sourcePlacement.normal(), sourcePlacement.center());
+        targetPortal.configure(player.getUUID(), pairId, sourcePortal.getUUID(), sourceLevel.dimension().location(),
+                style, targetPlacement.normal(), targetPlacement.center());
+
+        if (!sourcePortal.acquireChunkTickets() || !targetPortal.acquireChunkTickets()) {
+            sourcePortal.releaseTicket();
+            targetPortal.releaseTicket();
+            return false;
+        }
+
+        boolean sourceAdded = sourceLevel.addFreshEntity(sourcePortal);
+        boolean targetAdded = sourceAdded && targetLevel.addFreshEntity(targetPortal);
+        if (!targetAdded) {
+            if (sourceAdded) sourcePortal.discard(); else sourcePortal.releaseTicket();
+            targetPortal.releaseTicket();
+            return false;
+        }
+
+        // onAddedToLevel registers each new endpoint immediately. When the
+        // player did not already have a pair, that registration also installs
+        // this new pair as the active one. Calling closeOwned here would then
+        // close the pair we just created. Preserve the old id before spawning
+        // and close only that pair after both new endpoints exist.
+        if (previousPairId != null && !previousPairId.equals(pairId)) {
+            beginClosing(player.server, previousPairId, player);
+        }
+        runtime.activePairByOwner.put(player.getUUID(), pairId);
+
+        consumeOpenResourcesAndGrantAdvancement(player, gunStack, gun, style);
+        playOpeningSound(sourceLevel, sourcePortal.blockPosition());
+        playOpeningSound(targetLevel, targetPortal.blockPosition());
+        return true;
+    }
+
+    private static void consumeOpenResourcesAndGrantAdvancement(
+            ServerPlayer player, ItemStack gunStack, PortalGunItem gun, PortalStyle style) {
+        PortalGunData.setEnergy(gunStack,
+                PortalGunData.energy(gunStack) - gun.tier().defaultOpenEnergyCost(), gun.tier());
+        PortalGunData.setFluid(gunStack, PortalGunData.fluid(gunStack) - 1, gun.tier());
+        ModAdvancements.grant(player, switch (style) {
+            case BLUE -> ModAdvancements.SPACE_TELEPORTATION;
+            case GREEN -> ModAdvancements.INTERDIMENSIONAL_TELEPORTATION;
+            case YELLOW -> ModAdvancements.SEASON_5_EPISODE_10;
+        });
+    }
+
+    private static boolean withinWorld(ServerLevel level, PortalPlacementService.Placement placement,
+                                       PortalStyle style) {
+        BlockPos pos = BlockPos.containing(placement.center());
+        boolean withinEngineLimits = Level.isInSpawnableBounds(pos)
+                && pos.getY() >= level.getMinBuildHeight() - 63;
+        boolean bypassesBorder = style == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder();
+        boolean withinConfiguredBorder = bypassesBorder || level.getWorldBorder().isWithinBounds(pos);
+        return withinEngineLimits && withinConfiguredBorder;
+    }
+
+    private static boolean canFireFrom(ServerPlayer player, PortalStyle style) {
+        return (style == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder())
+                || player.serverLevel().getWorldBorder().isWithinBounds(player.blockPosition());
+    }
+
+    private static Set<ChunkPos> requiredChunks(PortalPlacementService.Placement placement) {
+        Vec3 center = placement.center();
+        double radius = PortalEntity.OUTER_RADIUS + 0.75;
+        int minX = ((int)Math.floor(center.x - radius)) >> 4;
+        int maxX = ((int)Math.floor(center.x + radius)) >> 4;
+        int minZ = ((int)Math.floor(center.z - radius)) >> 4;
+        int maxZ = ((int)Math.floor(center.z + radius)) >> 4;
+        Set<ChunkPos> chunks = new LinkedHashSet<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) chunks.add(new ChunkPos(x, z));
+        }
+        return chunks;
+    }
+
+    private static boolean isInterfered(ServerLevel sourceLevel,
+                                        PortalPlacementService.Placement sourcePlacement,
+                                        ServerLevel targetLevel,
+                                        PortalPlacementService.Placement targetPlacement,
+                                        boolean bypassesOrdinaryInterference) {
+        Vec3 source = sourcePlacement.center();
+        Vec3 target = targetPlacement.center();
+        SubAetherInterference.Strength sourceStrength = SubAetherInterference.strengthAt(
+                sourceLevel, source.x, source.y, source.z);
+        SubAetherInterference.Strength targetStrength = SubAetherInterference.strengthAt(
+                targetLevel, target.x, target.y, target.z);
+        SubAetherInterference.Strength strongest = sourceStrength.ordinal() >= targetStrength.ordinal()
+                ? sourceStrength : targetStrength;
+        return strongest.blocks(bypassesOrdinaryInterference);
+    }
+
+    private static void playOpeningSound(ServerLevel level, BlockPos pos) {
+        level.playSound(null, pos, ModSoundEvents.PORTAL_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    public static void closeInterferedPortals(Level level, Vec3 center, double radius) {
+        closeInterferedPortals(level, center, radius, false);
+    }
+
+    public static void closeInterferedPortals(Level level, Vec3 center, double radius, boolean blocksAllPortalGuns) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        RuntimeState runtime = STATES.get(serverLevel.getServer());
+        if (runtime == null || !runtime.active) return;
+        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(serverLevel.dimension().location());
+        if (dimensionIndex == null || dimensionIndex.isEmpty()) return;
+
+        Set<UUID> candidates = new LinkedHashSet<>();
+        for (Set<UUID> ids : dimensionIndex.values()) candidates.addAll(ids);
+        double radiusSquared = radius * radius;
+        for (UUID id : candidates) {
+            if (!(serverLevel.getEntity(id) instanceof PortalEntity portal)
+                    || (!blocksAllPortalGuns && portal.style() == PortalStyle.YELLOW)
+                    || portal.position().distanceToSqr(center) > radiusSquared) continue;
+            beginClosing(portal, null);
+        }
+    }
+
+    public static void registerLoaded(PortalEntity portal) {
+        if (!(portal.level() instanceof ServerLevel level)) return;
+        RuntimeState runtime = state(level.getServer());
+        if (!runtime.active) return;
+        if (runtime.endpointsByEntity.containsKey(portal.getUUID())) return;
+        ResourceLocation dimension = portal.level().dimension().location();
+        Set<Long> chunkKeys = indexedChunks(portal.getBoundingBox());
+        Endpoint endpoint = new Endpoint(dimension, portal.getUUID(), portal.ownerId(), chunkKeys);
+        runtime.endpointsByEntity.put(portal.getUUID(), endpoint);
+        runtime.endpointsByPair.computeIfAbsent(portal.pairId(), ignored -> new LinkedHashSet<>()).add(endpoint);
+        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk
+                .computeIfAbsent(dimension, ignored -> new HashMap<>());
+        for (long chunkKey : chunkKeys) {
+            dimensionIndex.computeIfAbsent(chunkKey, ignored -> new LinkedHashSet<>()).add(portal.getUUID());
+        }
+        runtime.activePairByOwner.putIfAbsent(portal.ownerId(), portal.pairId());
+        if (SubAetherInterference.blocks(level, portal.getX(), portal.getY(), portal.getZ(),
+                portal.style() == PortalStyle.YELLOW)) {
+            beginClosing(portal, null);
+        }
+    }
+
+    /** Returns only portals from the small set of chunk buckets touched by an entity's swept bounds. */
+    public static List<PortalEntity> nearbyPortals(ServerLevel level, AABB sweptBounds) {
+        RuntimeState runtime = STATES.get(level.getServer());
+        if (runtime == null || !runtime.active) return List.of();
+        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());
+        if (dimensionIndex == null || dimensionIndex.isEmpty()) return List.of();
+
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (long chunkKey : indexedChunks(sweptBounds)) {
+            Set<UUID> bucket = dimensionIndex.get(chunkKey);
+            if (bucket != null) ids.addAll(bucket);
+        }
+        if (ids.isEmpty()) return List.of();
+        List<PortalEntity> result = new ArrayList<>(ids.size());
+        for (UUID id : ids) {
+            if (level.getEntity(id) instanceof PortalEntity portal && !portal.isRemoved()) result.add(portal);
+        }
+        return result;
+    }
+
+    public static boolean hasLoadedPortals(ServerLevel level) {
+        RuntimeState runtime = STATES.get(level.getServer());
+        if (runtime == null || !runtime.active) return false;
+        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());
+        return dimensionIndex != null && !dimensionIndex.isEmpty();
+    }
+
+    public static boolean isPreparing(ServerPlayer player) {
+        RuntimeState runtime = STATES.get(player.server);
+        return runtime != null && runtime.active && runtime.pendingOpenByOwner.contains(player.getUUID());
+    }
+
+    private static Set<Long> indexedChunks(AABB bounds) {
+        int minX = net.minecraft.util.Mth.floor(bounds.minX) >> 4;
+        int maxX = net.minecraft.util.Mth.floor(bounds.maxX) >> 4;
+        int minZ = net.minecraft.util.Mth.floor(bounds.minZ) >> 4;
+        int maxZ = net.minecraft.util.Mth.floor(bounds.maxZ) >> 4;
+        Set<Long> result = new LinkedHashSet<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) result.add(ChunkPos.asLong(x, z));
+        }
+        return result;
+    }
+
+    @Nullable
+    public static PortalEntity partner(PortalEntity portal) {
+        if (!(portal.level() instanceof ServerLevel currentLevel)) return null;
+        ResourceKey<Level> partnerKey = ResourceKey.create(Registries.DIMENSION, portal.partnerDimension());
+        ServerLevel partnerLevel = currentLevel.getServer().getLevel(partnerKey);
+        return partnerLevel != null && partnerLevel.getEntity(portal.partnerId()) instanceof PortalEntity partner
+                ? partner : null;
+    }
+
+    public static void refreshTransmissionState(PortalEntity portal) {
+        PortalEntity partner = partner(portal);
+        boolean enabled = partner != null
+                && portal.phase() == PortalEntity.PHASE_STABLE
+                && partner.phase() == PortalEntity.PHASE_STABLE
+                && hasAnyExitSpace(portal)
+                && hasAnyExitSpace(partner);
+        portal.setTransmissionEnabled(enabled);
+        if (partner != null) partner.setTransmissionEnabled(enabled);
+    }
+
+    private static boolean hasAnyExitSpace(PortalEntity portal) {
+        Vec3 normal = Vec3.atLowerCornerOf(portal.normal().getNormal());
+        Vec3 u = Math.abs(normal.y) > 0.5 ? new Vec3(1.0, 0.0, 0.0)
+                : new Vec3(normal.z, 0.0, -normal.x).normalize();
+        Vec3 v = normal.cross(u).normalize();
+        for (int side : new int[]{1, -1}) {
+            Vec3 base = portal.position().add(normal.scale(0.65 * side));
+            for (int du = -1; du <= 1; du++) {
+                for (int dv = -1; dv <= 1; dv++) {
+                    BlockPos pos = BlockPos.containing(base.add(u.scale(du)).add(v.scale(dv)));
+                    if (portal.level().getBlockState(pos).getCollisionShape(portal.level(), pos).isEmpty()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    public static void unregister(PortalEntity portal) {
+        if (!(portal.level() instanceof ServerLevel level)) return;
+        RuntimeState runtime = STATES.get(level.getServer());
+        if (runtime == null) return;
+        Endpoint endpoint = runtime.endpointsByEntity.remove(portal.getUUID());
+        if (endpoint == null) return;
+        Set<Endpoint> endpoints = runtime.endpointsByPair.get(portal.pairId());
+        if (endpoints != null) {
+            endpoints.remove(endpoint);
+            if (endpoints.isEmpty()) runtime.endpointsByPair.remove(portal.pairId());
+        }
+        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(endpoint.dimension());
+        if (dimensionIndex != null) {
+            for (long chunkKey : endpoint.chunkKeys()) {
+                Set<UUID> bucket = dimensionIndex.get(chunkKey);
+                if (bucket == null) continue;
+                bucket.remove(portal.getUUID());
+                if (bucket.isEmpty()) dimensionIndex.remove(chunkKey);
+            }
+            if (dimensionIndex.isEmpty()) runtime.portalIdsByChunk.remove(endpoint.dimension());
+        }
+        runtime.activePairByOwner.computeIfPresent(portal.ownerId(),
+                (owner, pair) -> pair.equals(portal.pairId()) ? null : pair);
+    }
+
+    public static void closeOwned(ServerPlayer player, @Nullable LivingEntity closer) {
+        RuntimeState runtime = state(player.server);
+        UUID pairId = runtime.activePairByOwner.remove(player.getUUID());
+        if (pairId != null) beginClosing(player.server, pairId, closer);
+    }
+
+    public static void beginClosing(PortalEntity portal, @Nullable LivingEntity closer) {
+        if (!(portal.level() instanceof ServerLevel level)) return;
+        RuntimeState runtime = state(level.getServer());
+        runtime.activePairByOwner.computeIfPresent(portal.ownerId(),
+                (owner, pair) -> pair.equals(portal.pairId()) ? null : pair);
+        beginClosing(level.getServer(), portal.pairId(), closer);
+    }
+
+    private static void beginClosing(MinecraftServer server, UUID pairId, @Nullable LivingEntity closer) {
+        RuntimeState runtime = STATES.get(server);
+        if (runtime == null || !runtime.active) return;
+        Set<Endpoint> endpoints = runtime.endpointsByPair.get(pairId);
+        if (endpoints == null || endpoints.isEmpty()) return;
+        for (Endpoint endpoint : Set.copyOf(endpoints)) {
+            ResourceKey<Level> levelKey = ResourceKey.create(Registries.DIMENSION, endpoint.dimension());
+            ServerLevel level = server.getLevel(levelKey);
+            if (level != null && level.getEntity(endpoint.entityId()) instanceof PortalEntity portal) {
+                portal.beginClosing(closer);
+            }
+        }
+    }
+
+    public static void beginServerShutdown(MinecraftServer server) {
+        RuntimeState runtime = STATES.get(server);
+        if (runtime == null) return;
+        runtime.active = false;
+        runtime.activePairByOwner.clear();
+        runtime.endpointsByPair.clear();
+        runtime.endpointsByEntity.clear();
+        runtime.portalIdsByChunk.clear();
+        runtime.pendingOpenByOwner.clear();
+    }
+
+    public static void finishServerShutdown(MinecraftServer server) {
+        STATES.remove(server);
+    }
+
+    private static RuntimeState state(MinecraftServer server) {
+        return STATES.computeIfAbsent(server, ignored -> new RuntimeState());
+    }
+
+    private static boolean isCurrent(MinecraftServer server, RuntimeState runtime) {
+        return runtime.active && STATES.get(server) == runtime;
+    }
+
+    private static final class RuntimeState {
+        private final Map<UUID, UUID> activePairByOwner = new HashMap<>();
+        private final Map<UUID, Set<Endpoint>> endpointsByPair = new HashMap<>();
+        private final Map<UUID, Endpoint> endpointsByEntity = new HashMap<>();
+        private final Map<ResourceLocation, Map<Long, Set<UUID>>> portalIdsByChunk = new HashMap<>();
+        private final Set<UUID> pendingOpenByOwner = new LinkedHashSet<>();
+        private boolean active = true;
+    }
+
+    private record Endpoint(ResourceLocation dimension, UUID entityId, UUID ownerId, Set<Long> chunkKeys) {
+    }
+
+    private record PendingPair(
+            PortalEntity sourcePortal, PortalEntity targetPortal, UUID pairId, UUID ownerId) {
+    }
+
+    public enum OpenResult {
+        OPENED,
+        PREPARING,
+        FAILED
+    }
+
+    private PortalPairService() {
+    }
+}

@@ -1,0 +1,42 @@
+// Release-only ProGuard runner used by Release/publish.ps1.
+// This file is applied by the root build so dependency resolution stays inside Gradle.
+
+def releaseProguard = configurations.create('releaseProguard') {
+    visible = false
+    canBeConsumed = false
+    canBeResolved = true
+}
+
+dependencies.add('releaseProguard', 'com.guardsquare:proguard-base:7.7.0')
+
+tasks.register('obfuscateReleaseJar', JavaExec) {
+    group = 'publishing'
+    description = 'Obfuscates an already-built Rick Technology JAR for the external release script.'
+    classpath = releaseProguard
+    mainClass = 'proguard.ProGuard'
+
+    doFirst {
+        def inputValue = providers.gradleProperty('releaseInputJar').orNull
+        def outputValue = providers.gradleProperty('releaseOutputJar').orNull
+        def mappingValue = providers.gradleProperty('releaseMappingFile').orNull
+        if (!inputValue || !outputValue || !mappingValue) {
+            throw new GradleException('releaseInputJar, releaseOutputJar and releaseMappingFile are required.')
+        }
+
+        def inputJar = file(inputValue)
+        def outputJar = file(outputValue)
+        def mappingFile = file(mappingValue)
+        if (!inputJar.isFile()) {
+            throw new GradleException("Release input JAR does not exist: ${inputJar}")
+        }
+
+        outputJar.parentFile.mkdirs()
+        mappingFile.parentFile.mkdirs()
+        args(
+                "@${file('Release/proguard-rules.pro').absolutePath}",
+                '-injars', inputJar.absolutePath,
+                '-outjars', outputJar.absolutePath,
+                '-printmapping', mappingFile.absolutePath
+        )
+    }
+}

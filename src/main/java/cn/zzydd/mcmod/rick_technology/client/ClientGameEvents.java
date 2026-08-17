@@ -1,0 +1,44 @@
+package cn.zzydd.mcmod.rick_technology.client;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.network.FirePortalPayload;
+import cn.zzydd.mcmod.rick_technology.network.ClosePortalPayload;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+@EventBusSubscriber(modid = RickPortalTechnology.MOD_ID, value = Dist.CLIENT)
+public final class ClientGameEvents {
+    public static final KeyMapping CLOSE_PORTALS = new KeyMapping(
+            "key.rick_technology.close_portals", InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_X, "key.categories.rick_technology");
+
+    @SubscribeEvent
+    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        var player = Minecraft.getInstance().player;
+        if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof PortalGunItem)) return;
+        event.setCanceled(true);
+        event.setSwingHand(true);
+        PacketDistributor.sendToServer(new FirePortalPayload(InteractionHand.MAIN_HAND));
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        while (CLOSE_PORTALS.consumeClick()) {
+            if (Minecraft.getInstance().player != null) {
+                PacketDistributor.sendToServer(new ClosePortalPayload());
+            }
+        }
+    }
+
+    private ClientGameEvents() {
+    }
+}
