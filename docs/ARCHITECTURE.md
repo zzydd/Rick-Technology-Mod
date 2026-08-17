@@ -1,9 +1,10 @@
 # Rick Portal Technology — 开发前架构设计
 
 > 进度树的权威设计、内部 ID 与服务端触发规则见 `docs/ADVANCEMENTS.md`。
+> 2026-08-17 本工程已迁移为 **Forge 1.20.1**（Forge 47.4.22、ForgeGradle 6、Gradle 8.8、Java 17），迁移要点与 1.21.1 差异见 `AGENTS.md`「Forge 1.20.1 迁移」一节；下文设计基线中的 1.21.1/NeoForge 措辞保留作为历史记录，凡与本迁移冲突处以 AGENTS.md 为准。
 
-状态：架构基线 v2；工程基线已初始化  
-目标：Minecraft 1.21.1、NeoForge 21.1.x、Java 21  
+状态：架构基线 v2；工程基线已初始化（Forge 1.20.1 迁移完成，构建与专用服务器验证通过）
+目标：Minecraft 1.20.1、Forge 47.4.22、Java 17
 原则：先完成视觉垂直切片，再逐步接入传送、能源、GUI 和配方。
 
 ## 1. 已确定的项目身份

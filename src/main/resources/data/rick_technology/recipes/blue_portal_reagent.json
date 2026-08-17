@@ -4,12 +4,7 @@
   "pattern": ["AC", "DB"],
   "key": {
     "A": {"item": "rick_technology:aether"},
-    "B": {
-      "type": "neoforge:components",
-      "items": "minecraft:potion",
-      "components": {"minecraft:potion_contents": {"potion": "minecraft:water"}},
-      "strict": false
-    },
+    "B": {"item": "minecraft:potion", "nbt": "{Potion:\"minecraft:water\"}"},
     "C": {"item": "minecraft:diamond"},
     "D": {"item": "minecraft:lapis_lazuli"}
   },

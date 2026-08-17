@@ -8,7 +8,7 @@
     "C": {"item": "rick_technology:energy_converter"},
     "D": {"item": "minecraft:heart_of_the_sea"},
     "E": {"item": "minecraft:netherite_ingot"},
-    "F": {"item": "minecraft:heavy_core"}
+    "F": {"item": "minecraft:echo_shard"}
   },
   "result": {"item": "rick_technology:portal_core", "count": 1}
 }

@@ -1,6 +1,7 @@
 package cn.zzydd.mcmod.rick_technology;
 
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
 import cn.zzydd.mcmod.rick_technology.portal.ModChunkTickets;
 import cn.zzydd.mcmod.rick_technology.registry.ModCapabilities;
 import cn.zzydd.mcmod.rick_technology.registry.ModRegistries;
@@ -24,6 +25,11 @@ public final class RickPortalTechnology {
         ModRegistries.register(modBus);
         ModCapabilities.register();
         ModChunkTickets.register();
+        // Forge 1.20.1 locks NetworkRegistry channel registration after the mod
+        // loading phase. The SimpleChannel must be created eagerly here, not lazily
+        // on first use (which would happen at runtime and crash with
+        // "Registration of impl channels is locked").
+        ModNetworking.channel();
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
         LOGGER.info("Initializing Rick Technology");
     }

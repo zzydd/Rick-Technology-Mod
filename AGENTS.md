@@ -49,8 +49,12 @@
   - 资源：OBJ 模型 `forge:obj`、biome modifier `forge:add_features`（生物群系标签用 `#minecraft:is_overworld`，Forge 1.20.1 不自带 `forge:is_overworld`）、矿石标签移到 `data/forge/tags/`、`scattered_ore` 改回 `minecraft:ore`、配方/进度 JSON 改用 1.20.1 字段、`neoforge:inserting` 组件化词条改回平铺 `§` 字符串。
   - 超以太矿石"仅下界合金及以上可采"用 `PlayerEvent.HarvestCheck` 事件实现（`block/OreHarvestEvents`），1.20.1 无 `incorrect_for_diamond_tool` 标签。
   - 超以太矿石矿脉 `size` 由 1.21.1 的 `2` 调整为 `3`：1.20.1 的 `minecraft:ore` 特性在 `size: 2` 时实测不放置任何方块（1.21.1 的 `scattered_ore` 无此问题）。其余生成参数（稀有度 12、Y=-64..-48、空气暴露丢弃率 1.0）保持不变；实测 469 区块生成超以太矿 11 块，比 1.21.1 基线（64 区块 1 块）更密。
+  - 数据包文件夹名从 1.21.1 单数改回 1.20.1 复数：`recipe/`→`recipes/`、`advancement/`→`advancements/`、`loot_table/`→`loot_tables/`（1.20.1 数据包不识别单数目录，否则配方/进度/战利品静默不加载）。实测 22/22 配方、18/18 进度、6/6 战利品表全部加载。
+  - 1.20.1 数据格式差异：进度 `ItemPredicate` 的 `items` 必须是数组（`["rick_technology:xxx"]`，1.21.1 接受单字符串）；材料配方中的水药水原料由 `neoforge:components` 成分改为 1.20.1 的 NBT 成分（`{"item": "minecraft:potion", "nbt": "{Potion:\"minecraft:water\"}"}`）。
+  - 传送核心配方 F 材料由 `minecraft:heavy_core`（1.21 试炼密室方块，1.20.1 不存在）替换为 `minecraft:echo_shard`（回响碎片，1.20.1 深海守卫稀有材料）。若希望用其他替代材料，只需改 `recipes/portal_core.json` 的 F 键。
   - 遗留的 1.21.1 运行目录（`测试客户端/`、`测试服务端/`、`成品/`）已加入 `.gitignore` 并保留在本地，不再参与构建。
-- 验收状态：`gradlew build`（含 reobfJar）通过；`runServer` 专用服务器可正常启动并完成世界生成，日志无本 Mod 错误；世界生成自检显示 53 个主世界生物群系注入全部三种矿石特征，区块扫描确认三种矿石实际生成；`genIntellijRuns` 已生成 4 个 IDEA 运行配置；开发客户端验证见后续条目。
+- 验收状态：`gradlew build`（含 reobfJar）通过；`runServer` 专用服务器可正常启动并完成世界生成，日志无本 Mod 错误；世界生成自检显示 53 个主世界生物群系注入全部三种矿石特征，区块扫描确认三种矿石实际生成；配方/进度/战利品表全部加载（22/22、18/18、6/6）；`genIntellijRuns` 已生成 4 个 IDEA 运行配置；开发客户端验证见后续条目。
+- 运行时验证发现并修复的问题：SimpleChannel 必须在主类构造期间强制初始化（`ModNetworking.channel()`），1.20.1 在模组加载阶段之后锁定通道注册，惰性静态初始化会在首次运行时崩溃（"Registration of impl channels is locked"）。
 
 ## 核心产品方向
 

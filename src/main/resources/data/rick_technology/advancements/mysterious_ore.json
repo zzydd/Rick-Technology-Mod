@@ -6,7 +6,7 @@
       "conditions": {
         "items": [
           {
-            "items": "rick_technology:raw_aether"
+            "items": ["rick_technology:raw_aether"]
           }
         ]
       }
