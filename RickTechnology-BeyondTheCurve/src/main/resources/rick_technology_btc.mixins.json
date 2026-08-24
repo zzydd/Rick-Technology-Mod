@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "cn.zzydd.mcmod.rick_technology_btc.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AquiferMixin",
+    "ChunkStepMixin",
+    "ChunkMapMixin",
+    "EntityMixin",
+    "EntitySectionStorageMixin",
+    "ImprovedNoiseMixin",
+    "LevelStorageAccessMixin",
+    "NoiseBasedChunkGeneratorMixin",
+    "PerlinNoiseMixin",
+    "PersistentEntitySectionManagerMixin",
+    "PlayerMixin",
+    "ServerGamePacketListenerMixin",
+    "ServerLevelMixin",
+    "ServerLevelExternalMixin"
+  ],
+  "client": [
+    "client.BlockAndTintGetterMixin",
+    "client.GuiMixin",
+    "client.LevelRendererMixin",
+    "client.MultiPlayerGameModeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

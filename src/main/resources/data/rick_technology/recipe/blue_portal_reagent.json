@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["AC", "DB"],
+  "key": {
+    "A": {"item": "rick_technology:aether"},
+    "B": {
+      "type": "neoforge:components",
+      "items": "minecraft:potion",
+      "components": {"minecraft:potion_contents": {"potion": "minecraft:water"}},
+      "strict": false
+    },
+    "C": {"item": "minecraft:diamond"},
+    "D": {"item": "minecraft:lapis_lazuli"}
+  },
+  "result": {"id": "rick_technology:blue_portal_reagent", "count": 4}
+}

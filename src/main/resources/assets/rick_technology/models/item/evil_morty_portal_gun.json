@@ -1,0 +1,33 @@
+{
+  "loader": "neoforge:obj",
+  "model": "rick_technology:models/item/evil_morty_portal_gun.obj",
+  "automatic_culling": false,
+  "shade_quads": true,
+  "flip_v": true,
+  "emissive_ambient": true,
+  "gui_light": "front",
+  "textures": {
+    "gold": "rick_technology:item/evil_morty_gold",
+    "gold_light": "rick_technology:item/evil_morty_gold_light",
+    "gold_dark": "rick_technology:item/evil_morty_gold_dark",
+    "recess": "rick_technology:item/evil_morty_recess",
+    "dark": "rick_technology:item/evil_morty_dark",
+    "grip_gold": "rick_technology:item/evil_morty_grip",
+    "metal": "rick_technology:item/evil_morty_metal",
+    "blue_light": "rick_technology:item/evil_morty_blue",
+    "orange_energy": "rick_technology:item/evil_morty_orange_energy",
+    "yellow_glow": "rick_technology:item/evil_morty_yellow_glow",
+    "yellow_light": "rick_technology:item/evil_morty_yellow_light",
+    "emitter_red": "rick_technology:item/evil_morty_emitter_red",
+    "particle": "rick_technology:item/evil_morty_gold"
+  },
+  "display": {
+    "gui": {"rotation": [18, 24, -9], "translation": [0, -0.5, 0], "scale": [0.46, 0.46, 0.46]},
+    "ground": {"rotation": [0, 0, 0], "translation": [0, 2.0, 0], "scale": [0.30, 0.30, 0.30]},
+    "fixed": {"rotation": [0, 180, 0], "translation": [0, -0.4, 0], "scale": [0.46, 0.46, 0.46]},
+    "thirdperson_righthand": {"rotation": [0, -90, -14], "translation": [0.3, 2.4, -1.1], "scale": [0.38, 0.38, 0.38]},
+    "thirdperson_lefthand": {"rotation": [0, 90, 14], "translation": [0.3, 2.4, -1.1], "scale": [0.38, 0.38, 0.38]},
+    "firstperson_righthand": {"rotation": [10, -90, 15], "translation": [1.0, 2.1, 1.0], "scale": [0.38, 0.38, 0.38]},
+    "firstperson_lefthand": {"rotation": [10, 90, -15], "translation": [1.0, 2.1, 1.0], "scale": [0.38, 0.38, 0.38]}
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "schema": 2,
+  "config": {
+    "file": "TestFrameworkConfig.json",
+    "meta": {
+      "name": "Rick Technology 稳定性与历史分页专项回归v1",
+      "description": "配置极值、异步开门失败恢复、BTC 跨存档并发准备与 100 条以上传送历史分页专项回归",
+      "project": "Rick Technology",
+      "version": "主模组 1.0.1 + BTC 0.0.1",
+      "created": "2026-08-24",
+      "author": "ZZYDD"
+    }
+  },
+  "session": {
+    "started": "2026-08-24T10:52:25.630Z",
+    "updated": "2026-08-24T10:58:43.318Z",
+    "counts": {
+      "pass": 25,
+      "fail": 0,
+      "skip": 0,
+      "untested": 0
+    }
+  },
+  "results": {
+    "baseline-01": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:54:14.385Z",
+      "attachments": []
+    },
+    "baseline-02": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:54:33.281Z",
+      "attachments": []
+    },
+    "baseline-03": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:54:52.544Z",
+      "attachments": []
+    },
+    "baseline-04": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:55:19.211Z",
+      "attachments": []
+    },
+    "numeric-01": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:55:32.424Z",
+      "attachments": []
+    },
+    "numeric-02": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:55:41.655Z",
+      "attachments": []
+    },
+    "numeric-03": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:55:56.988Z",
+      "attachments": []
+    },
+    "numeric-04": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:10.523Z",
+      "attachments": []
+    },
+    "numeric-05": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:14.532Z",
+      "attachments": []
+    },
+    "numeric-06": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:17.351Z",
+      "attachments": []
+    },
+    "numeric-07": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:19.132Z",
+      "attachments": []
+    },
+    "pending-01": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:29.907Z",
+      "attachments": []
+    },
+    "pending-02": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:31.150Z",
+      "attachments": []
+    },
+    "pending-03": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:56:56.697Z",
+      "attachments": []
+    },
+    "pending-04": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:57:17.857Z",
+      "attachments": []
+    },
+    "history-01": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:29.244Z",
+      "attachments": []
+    },
+    "history-02": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:30.335Z",
+      "attachments": []
+    },
+    "history-03": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:31.356Z",
+      "attachments": []
+    },
+    "history-04": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:32.150Z",
+      "attachments": []
+    },
+    "history-05": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:34.100Z",
+      "attachments": []
+    },
+    "lan-01": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:39.520Z",
+      "attachments": []
+    },
+    "lan-02": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:40.113Z",
+      "attachments": []
+    },
+    "lan-03": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:40.775Z",
+      "attachments": []
+    },
+    "lan-04": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:42.101Z",
+      "attachments": []
+    },
+    "lan-05": {
+      "status": "pass",
+      "note": "",
+      "updated": "2026-08-24T10:58:43.016Z",
+      "attachments": []
+    }
+  }
+}

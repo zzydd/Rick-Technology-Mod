@@ -1,0 +1,62 @@
+# Rick Portal Technology - Evil Morty Portal Gun
+# Pure-color palette; form and shading come from geometry and game lighting.
+
+newmtl gold
+Ka 0.0 0.0 0.0
+Kd 0.87 0.64 0.10
+map_Kd #gold
+
+newmtl gold_light
+Ka 0.0 0.0 0.0
+Kd 1.0 0.85 0.27
+map_Kd #gold_light
+
+newmtl gold_dark
+Ka 0.0 0.0 0.0
+Kd 0.62 0.39 0.05
+map_Kd #gold_dark
+
+newmtl recess
+Ka 0.0 0.0 0.0
+Kd 0.27 0.17 0.11
+map_Kd #recess
+
+newmtl dark
+Ka 0.0 0.0 0.0
+Kd 0.18 0.18 0.15
+map_Kd #dark
+
+newmtl grip_gold
+Ka 0.0 0.0 0.0
+Kd 0.94 0.75 0.18
+map_Kd #grip_gold
+
+newmtl metal
+Ka 0.0 0.0 0.0
+Kd 0.59 0.59 0.44
+map_Kd #metal
+
+newmtl blue_light
+Ka 0.55 0.85 1.0
+Kd 0.20 0.76 0.97
+map_Kd #blue_light
+
+newmtl orange_energy
+Ka 0.75 0.35 0.04
+Kd 1.0 0.56 0.07
+map_Kd #orange_energy
+
+newmtl yellow_glow
+Ka 1.0 0.85 0.18
+Kd 1.0 0.88 0.21
+map_Kd #yellow_glow
+
+newmtl yellow_light
+Ka 1.0 1.0 0.70
+Kd 1.0 0.98 0.60
+map_Kd #yellow_light
+
+newmtl emitter_red
+Ka 0.10 0.0 0.0
+Kd 0.57 0.20 0.08
+map_Kd #emitter_red

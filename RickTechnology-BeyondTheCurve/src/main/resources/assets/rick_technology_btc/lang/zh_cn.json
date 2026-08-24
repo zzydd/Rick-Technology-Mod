@@ -1,0 +1,29 @@
+{
+  "modmenu.descriptionTranslation.rick_technology_btc": "瑞克科技：邪莫传送枪传送能力扩展",
+  "hud.rick_technology_btc.outside_world_border": "§9世界边界之外",
+  "hud.rick_technology_btc.outside_absolute_border": "§e绝对边界之外",
+  "hud.rick_technology_btc.near_far_lands": "§6即将抵达边境之地",
+  "hud.rick_technology_btc.far_lands": "§d边境之地",
+  "hud.rick_technology_btc.near_code_limit": "§c§l崩溃警告：即将抵达代码上限",
+  "key.categories.rick_technology_btc": "瑞克科技：曲线之外",
+  "key.rick_technology_btc.emergency_return": "紧急返回重生点",
+  "message.rick_technology_btc.emergency_return_success": "§a§l紧急返回成功",
+  "message.rick_technology_btc.emergency_return_failed": "§c§l紧急返回失败",
+  "message.rick_technology_btc.emergency_return_energy_low": "§c电量不足",
+  "message.rick_technology_btc.emergency_return_fluid_low": "§c传送液不足",
+  "gui.rick_technology_btc.current_save": "当前存档",
+  "gui.rick_technology_btc.reason.outside_saves": "不在当前实例存档目录",
+  "gui.rick_technology_btc.reason.minecraft_version": "游戏版本不一致",
+  "gui.rick_technology_btc.reason.mods": "模组及版本不一致",
+  "gui.rick_technology_btc.reason.dimensions": "无法解析维度",
+  "gui.rick_technology_btc.reason.unreadable": "存档不可读取或正在使用",
+  "gui.rick_technology_btc.reason.locked": "存档正在被其他会话使用",
+  "gui.rick_technology_btc.reason.multiplayer": "多人游戏不支持跨存档传送",
+  "gui.rick_technology_btc.reason.incompatible": "存档兼容性校验失败",
+  "gui.rick_technology_btc.reason.dimension": "目标维度不存在",
+  "gui.rick_technology_btc.reason.unmount": "旧存档未能安全卸载",
+  "message.rick_technology_btc.mount_failed": "§c外部存档挂载失败：%s",
+  "message.rick_technology_btc.returning_to_main_save": "§e正在返回主存档以切换目标外部存档…"
+  ,"key.rick_technology_btc.external_inventory": "打开平行存档玩家背包"
+  ,"gui.rick_technology_btc.external_inventory": "平行存档玩家背包"
+}

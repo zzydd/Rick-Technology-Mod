@@ -1,0 +1,72 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+# Mod icon shown in the mod list UI (golden portal icon).
+logoFile="rick_technology_btc_logo.png"
+
+[[mods]]
+modId="rick_technology_btc"
+# BTC 独立版本号：与根 gradle.properties 的 btc_mod_version 保持一致
+# （ModDevGradle 不对 neoforge.mods.toml 做模板替换，这里为字面量）。
+version="0.0.1"
+displayName="Rick Technology: Beyond the Curve"
+authors="ZZYDD"
+description='''
+§b§l瑞克科技：曲线之外
+§b§lRick Technology: Beyond the Curve
+
+§c§l当前为测试版本，不代表正式版内容与质量
+
+§c§l===============【警告】===============
+§d§l本模组可能导致存档永久且不可逆的损坏！
+使用前请备份存档！备份存档！备份存档！！！
+§6§l本模组含实验性内容，涉及对游戏底层的修改，
+随时可能导致崩溃和坏档
+§6§l同时包含突破边界等对游戏规则破坏性的修改，
+非常不建议在服务器中使用
+§c§l====================================
+
+§e§l感谢您下载并游玩本模组！
+§f本模组是瑞克科技模组的扩展模组
+为邪莫的传送枪加入了跨存档传送能力并解除了边界限制
+
+§6§l免责声明
+§f本模组是由爱好者制作的非官方、非商业同人作品。
+与瑞莫动画的创作者、发行方、及其他相关权利方不存在任何隶属、授权、赞助或合作关系。
+相关名称、角色、概念及商标的权利归其各自权利人所有。本模组未使用或分发影视作品中的模型贴图等原始素材。
+使用本模组视为知晓且接受上述所有风险，造成的任何后果请自行承担
+
+§f本模组原创代码及自制资源采用
+§cAll Rights Reserved.
+§f未经作者许可，禁止任何形式的 传播 分发 编辑 逆向
+
+§bZZYDD §a2026.08
+§f作者主页：https://space.bilibili.com/543085311
+§f模组介绍：https://www.bilibili.com/video/BV1LKb86QE5Z
+'''
+
+[[mixins]]
+config="rick_technology_btc.mixins.json"
+
+[[dependencies.rick_technology_btc]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.244,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.rick_technology_btc]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.rick_technology_btc]]
+modId="rick_technology"
+type="required"
+versionRange="[1.0.1,1.1.0)"
+ordering="AFTER"
+side="BOTH"
+

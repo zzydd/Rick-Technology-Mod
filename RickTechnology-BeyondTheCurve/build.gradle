@@ -1,0 +1,66 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.143'
+    id 'idea'
+}
+
+version = rootProject.btc_mod_version
+group = 'cn.zzydd.mcmod.rick_technology_btc'
+
+base {
+    archivesName = 'rick_technology_btc'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main.resources {
+    exclude('**/*.bbmodel')
+}
+
+neoForge {
+    version = rootProject.neo_version
+
+    parchment {
+        mappingsVersion = rootProject.parchment_mappings_version
+        minecraftVersion = rootProject.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('run/client')
+        }
+        server {
+            server()
+            gameDirectory = file('run/server')
+            programArgument '--nogui'
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        // Development runs must load the parent Mod from its source-set output,
+        // not from build/libs. Rebuilding while a client is open can replace the
+        // JAR underneath SecureJarHandler and make lazily loaded classes vanish.
+        rick_technology {
+            sourceSet(rootProject.sourceSets.main)
+        }
+        rick_technology_btc {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    // The parent source set above supplies the runtime Mod. This dependency is
+    // compile-only so the mutable parent release JAR is never placed on a child
+    // development run's runtime classpath.
+    compileOnly project(':')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

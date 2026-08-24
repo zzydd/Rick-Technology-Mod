@@ -1,0 +1,29 @@
+{
+  "modmenu.descriptionTranslation.rick_technology_btc": "Rick Technology expansion for Evil Morty's portal gun capabilities.",
+  "hud.rick_technology_btc.outside_world_border": "§9Outside the World Border",
+  "hud.rick_technology_btc.outside_absolute_border": "§eOutside the Absolute Border",
+  "hud.rick_technology_btc.near_far_lands": "§6Approaching the Far Lands",
+  "hud.rick_technology_btc.far_lands": "§dFar Lands",
+  "hud.rick_technology_btc.near_code_limit": "§c§lCrash Warning: Approaching the Code Limit",
+  "key.categories.rick_technology_btc": "Rick Technology: Beyond the Curve",
+  "key.rick_technology_btc.emergency_return": "Emergency Return to Respawn Point",
+  "message.rick_technology_btc.emergency_return_success": "§a§lEmergency return complete",
+  "message.rick_technology_btc.emergency_return_failed": "§c§lEmergency return failed",
+  "message.rick_technology_btc.emergency_return_energy_low": "§cInsufficient energy",
+  "message.rick_technology_btc.emergency_return_fluid_low": "§cInsufficient portal fluid",
+  "gui.rick_technology_btc.current_save": "Current Save",
+  "gui.rick_technology_btc.reason.outside_saves": "Outside this instance's saves directory",
+  "gui.rick_technology_btc.reason.minecraft_version": "Minecraft version differs",
+  "gui.rick_technology_btc.reason.mods": "Mod set or versions differ",
+  "gui.rick_technology_btc.reason.dimensions": "Dimensions could not be resolved",
+  "gui.rick_technology_btc.reason.unreadable": "Save is unreadable or already in use",
+  "gui.rick_technology_btc.reason.locked": "Save is open in another session",
+  "gui.rick_technology_btc.reason.multiplayer": "Cross-save mounting is unavailable in multiplayer",
+  "gui.rick_technology_btc.reason.incompatible": "Save compatibility validation failed",
+  "gui.rick_technology_btc.reason.dimension": "Target dimension is unavailable",
+  "gui.rick_technology_btc.reason.unmount": "The previous save could not be safely unmounted",
+  "message.rick_technology_btc.mount_failed": "§cExternal save mount failed: %s",
+  "message.rick_technology_btc.returning_to_main_save": "§eReturning to the main save to switch external saves…"
+  ,"key.rick_technology_btc.external_inventory": "Open External-Save Player Inventory"
+  ,"gui.rick_technology_btc.external_inventory": "External-Save Player Inventory"
+}

@@ -1,0 +1,16 @@
+# Copy this file to release.properties before publishing.
+# release.properties is ignored by Git because it contains signing credentials.
+
+# Leave inputJar empty to select the newest normal JAR in build/libs automatically.
+inputJar=
+outputDirectory=Release/output
+workDirectory=Release/work
+mappingDirectory=Release/private/mappings
+
+keystore=Release/private/rick-technology-release.p12
+keyAlias=rick-technology-release
+storePassword=REPLACE_WITH_A_LONG_RANDOM_PASSWORD
+keyPassword=REPLACE_WITH_A_LONG_RANDOM_PASSWORD
+certificateDn=CN=zzydd, OU=Rick Technology, O=Rick Technology, C=CN
+certificateValidityDays=3650
+timestampUrl=
