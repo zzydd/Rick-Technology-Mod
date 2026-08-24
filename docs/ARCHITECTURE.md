@@ -1,7 +1,23 @@
 # Rick Portal Technology — 开发前架构设计
 
+> 状态：**[历史设计基线 · 部分实现]**。本文档主体为 1.21.1 开发前（2026-08-11~08-15）的架构设计与决策记录，含大量"建议/第一版"表述与 1.21.1/NeoForge 措辞，作为历史依据保留。
+> **当前 1.20.1 实际行为以 `AGENTS.md`（根目录）与代码为准**；凡本文与迁移/实现冲突处，以 AGENTS.md 与可复现代码行为为准。
+>
 > 进度树的权威设计、内部 ID 与服务端触发规则见 `docs/ADVANCEMENTS.md`。
-> 2026-08-17 本工程已迁移为 **Forge 1.20.1**（Forge 47.4.22、ForgeGradle 6、Gradle 8.8、Java 17），迁移要点与 1.21.1 差异见 `AGENTS.md`「Forge 1.20.1 迁移」一节；下文设计基线中的 1.21.1/NeoForge 措辞保留作为历史记录，凡与本迁移冲突处以 AGENTS.md 为准。
+> 2026-08-17 本工程已迁移为 **Forge 1.20.1**（Forge 47.4.22、ForgeGradle 6、Gradle 8.8、Java 17），迁移要点与 1.21.1 差异见 `AGENTS.md`「Forge 1.20.1 迁移」一节。
+>
+> **1.20.1 当前项目身份（权威）**：展示名「瑞克科技 Rick Technology」；Mod ID `rick_technology`；Java 基础包 `cn.zzydd.mcmod.rick_technology`；Minecraft 1.20.1 + Forge 47.4.22 + Java 17；主模组 `mod_version=1.0.1`、BTC 扩展 `btc_mod_version=0.0.1`；许可证 All Rights Reserved。
+>
+> **1.20.1 文档导航**：
+> - 当前权威事实/状态/迁移要点/协作规则：根 `AGENTS.md`
+> - 配置系统权威设计：`docs/CONFIG_SYSTEM_DESIGN.md`（[已实现]）
+> - 配方/能源数值：`docs/RECIPES_AND_ENERGY.md`（部分过时，以 CONFIG_SYSTEM_DESIGN 为准）
+> - 进度树：`docs/ADVANCEMENTS.md`（[已实现]）
+> - 双版本代码评审标准与报告：`docs/CODE_REVIEW_STANDARDS.md`、`docs/code-review/`
+> - BTC 扩展架构：`RickTechnology-BeyondTheCurve/docs/ARCHITECTURE.md`（头部含 1.20.1 移植说明）
+> - 历史 QA/验收记录：`docs/FINAL_ACCEPTANCE_TEST_CHECKLIST.md`、`docs/测试清单.md`、`docs/PHASE_*.md`（[历史]；当前验收以「测试任务/」面板 22 组 321 项 + 游戏内实测为准）
+> - 配置测试清单（[已实现]）：`docs/CONFIG_TEST_CHECKLIST.md`
+> - 实验性扩展设计（[历史 · 已被 BTC 子工程取代]）：`docs/experimental_features/`（01_boundary_break / 02_unlimited_distance / 03_cross_save_portal / 04_addon_architecture）
 
 状态：架构基线 v2；工程基线已初始化（Forge 1.20.1 迁移完成，构建与专用服务器验证通过）
 目标：Minecraft 1.20.1、Forge 47.4.22、Java 17
