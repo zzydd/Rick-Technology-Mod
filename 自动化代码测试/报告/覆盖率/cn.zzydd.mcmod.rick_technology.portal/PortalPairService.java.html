@@ -1,0 +1,693 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalPairService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.portal</a> &gt; <span class="el_source">PortalPairService.java</span></div><h1>PortalPairService.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.portal;
+
+import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
+import cn.zzydd.mcmod.rick_technology.registry.ModEntities;
+import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryEntry;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryStore;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+public final class PortalPairService {
+<span class="nc" id="L44">    private static final Map&lt;MinecraftServer, RuntimeState&gt; STATES = new IdentityHashMap&lt;&gt;();</span>
+
+    public static OpenResult open(ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+                                  PortalGunData.Target target, InteractionHand hand,
+                                  Consumer&lt;Boolean&gt; asynchronousResult) {
+<span class="nc" id="L49">        MinecraftServer server = player.server;</span>
+<span class="nc" id="L50">        RuntimeState runtime = state(server);</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        if (!runtime.active) return OpenResult.FAILED;</span>
+<span class="nc" id="L52">        ServerLevel sourceLevel = (ServerLevel) player.level();</span>
+<span class="nc" id="L53">        ResourceKey&lt;Level&gt; targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (!ServerConfig.allowsPortalDimensions(gun.tier(), sourceLevel.dimension(), targetKey)) {</span>
+<span class="nc" id="L55">            return OpenResult.FAILED;</span>
+        }
+
+<span class="nc" id="L58">        PortalPlacementService.Placement sourcePlacement = PortalPlacementService.source(</span>
+<span class="nc" id="L59">                player, PortalGunData.sourcePortalDistance(gunStack));</span>
+<span class="nc" id="L60">        PortalPlacementService.Placement targetPlacement = PortalPlacementService.terminal(player, target);</span>
+<span class="nc" id="L61">        PortalStyle style = PortalStyle.fromTier(gun.tier());</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        if (!canFireFrom(player, style)</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">                || !withinWorld(sourceLevel, sourcePlacement, style)) {</span>
+<span class="nc" id="L64">            return OpenResult.FAILED;</span>
+        }
+
+<span class="nc" id="L67">        double portalFootprintRadius = PortalEntity.OUTER_RADIUS + 0.75;</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if (!RickTechnologyApi.isExtremePortalFootprintSafe(</span>
+<span class="nc" id="L69">                sourcePlacement.center().x, sourcePlacement.center().z, portalFootprintRadius)</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">                || !RickTechnologyApi.isExtremePortalFootprintSafe(</span>
+<span class="nc" id="L71">                targetPlacement.center().x, targetPlacement.center().z,</span>
+                portalFootprintRadius)) {
+<span class="nc" id="L73">            return OpenResult.FAILED;</span>
+        }
+
+<span class="nc" id="L76">        ServerLevel targetLevel = server.getLevel(targetKey);</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if (targetLevel == null) {</span>
+            // The target dimension is not loaded yet (for example an external save
+            // that still has to be mounted). Let the extension prepare it in the
+            // background while the entrance portal plays its opening animation.
+<span class="nc" id="L81">            CompletableFuture&lt;Boolean&gt; dimensionPreparation =</span>
+<span class="nc" id="L82">                    RickTechnologyApi.prepareExternalDimension(server, target.dimension());</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            if (dimensionPreparation == null) return OpenResult.FAILED;</span>
+<span class="nc" id="L84">            return preparePending(player, gunStack, gun, target, hand, asynchronousResult,</span>
+                    sourceLevel, targetKey, sourcePlacement, targetPlacement, style,
+                    dimensionPreparation);
+        }
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (!withinWorld(targetLevel, targetPlacement, style)) {</span>
+<span class="nc" id="L89">            return OpenResult.FAILED;</span>
+        }
+
+<span class="nc" id="L92">        Set&lt;ChunkPos&gt; targetChunks = requiredChunks(targetPlacement);</span>
+<span class="nc" id="L93">        List&lt;ChunkPos&gt; missingTargetChunks = targetChunks.stream()</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                .filter(chunk -&gt; !targetLevel.hasChunk(chunk.x, chunk.z))</span>
+<span class="nc" id="L95">                .toList();</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (!missingTargetChunks.isEmpty()) {</span>
+<span class="nc" id="L97">            CompletableFuture&lt;Void&gt; chunkPreparation =</span>
+<span class="nc" id="L98">                    prepareChunksSequentially(server, targetLevel, missingTargetChunks);</span>
+<span class="nc" id="L99">            return preparePending(player, gunStack, gun, target, hand, asynchronousResult,</span>
+                    sourceLevel, targetKey, sourcePlacement, targetPlacement, style,
+                    chunkPreparation);
+        }
+
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        return createPair(player, gunStack, gun, target, sourcePlacement, targetPlacement,</span>
+<span class="nc" id="L105">                sourceLevel, targetLevel, style) ? OpenResult.OPENED : OpenResult.FAILED;</span>
+    }
+
+    /**
+     * Entrance-first preparation shared by both async paths: the entrance portal is
+     * created immediately with its opening animation while a background preparation
+     * (remote chunk generation or external-save mounting) completes. The terminal
+     * portal is created, resources are deducted and transmission is enabled only
+     * after the preparation succeeded and the request is still valid.
+     */
+    private static OpenResult preparePending(ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+                                             PortalGunData.Target target, InteractionHand hand,
+                                             Consumer&lt;Boolean&gt; asynchronousResult,
+                                             ServerLevel sourceLevel, ResourceKey&lt;Level&gt; targetKey,
+                                             PortalPlacementService.Placement sourcePlacement,
+                                             PortalPlacementService.Placement targetPlacement,
+                                             PortalStyle style, CompletableFuture&lt;?&gt; preparation) {
+<span class="nc" id="L122">        MinecraftServer server = player.server;</span>
+<span class="nc" id="L123">        RuntimeState runtime = state(server);</span>
+<span class="nc bnc" id="L124" title="All 2 branches missed.">        if (!runtime.pendingOpenByOwner.add(player.getUUID())) return OpenResult.PREPARING;</span>
+<span class="nc" id="L125">        Vec3 source = sourcePlacement.center();</span>
+<span class="nc" id="L126">        if (SubAetherInterference.strengthAt(sourceLevel, source.x, source.y, source.z)</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                .blocks(gun.tier().bypassesInterference())) {</span>
+<span class="nc" id="L128">            runtime.pendingOpenByOwner.remove(player.getUUID());</span>
+<span class="nc" id="L129">            return OpenResult.FAILED;</span>
+        }
+<span class="nc" id="L131">        PendingPair pendingPair = createPendingPair(player, target, sourcePlacement, targetPlacement,</span>
+                sourceLevel, style);
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        if (pendingPair == null) {</span>
+<span class="nc" id="L134">            runtime.pendingOpenByOwner.remove(player.getUUID());</span>
+<span class="nc" id="L135">            return OpenResult.FAILED;</span>
+        }
+<span class="nc" id="L137">        player.getCooldowns().addCooldown(gunStack.getItem(), 10);</span>
+<span class="nc" id="L138">        preparation.whenComplete((ignored, error) -&gt; server.execute(() -&gt; {</span>
+<span class="nc bnc" id="L139" title="All 2 branches missed.">            if (!isCurrent(server, runtime)) return;</span>
+<span class="nc" id="L140">            runtime.pendingOpenByOwner.remove(player.getUUID());</span>
+<span class="nc bnc" id="L141" title="All 2 branches missed.">            boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;</span>
+            // The accepted request belongs to this exact stack, not to the hand slot.
+            // Switching hotbar slots while remote chunks generate must not invalidate
+            // an already visible, half-open portal. Dropping or replacing the stack
+            // still cancels the transaction.
+<span class="nc bnc" id="L146" title="All 4 branches missed.">            boolean validStack = validPlayer &amp;&amp; ownsExactStack(player, gunStack)</span>
+<span class="nc bnc" id="L147" title="All 2 branches missed.">                    &amp;&amp; gunStack.getItem() == gun;</span>
+<span class="nc bnc" id="L148" title="All 4 branches missed.">            boolean unchangedRequest = validStack &amp;&amp; player.level() == sourceLevel</span>
+<span class="nc bnc" id="L149" title="All 2 branches missed.">                    &amp;&amp; target.equals(PortalGunData.target(</span>
+<span class="nc" id="L150">                    gunStack, player.level().dimension().location()));</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">            boolean enoughResources = validStack</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">                    &amp;&amp; PortalGunData.energy(gunStack) &gt;= gun.tier().defaultOpenEnergyCost()</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                    &amp;&amp; PortalGunData.fluid(gunStack) &gt; 0;</span>
+<span class="nc" id="L154">            ServerLevel resolvedTarget = server.getLevel(targetKey);</span>
+<span class="nc bnc" id="L155" title="All 8 branches missed.">            boolean opened = error == null &amp;&amp; unchangedRequest &amp;&amp; enoughResources</span>
+                    &amp;&amp; resolvedTarget != null
+<span class="nc bnc" id="L157" title="All 2 branches missed.">                    &amp;&amp; withinWorld(resolvedTarget, targetPlacement, style)</span>
+<span class="nc bnc" id="L158" title="All 2 branches missed.">                    &amp;&amp; !isInterfered(sourceLevel, sourcePlacement, resolvedTarget, targetPlacement,</span>
+<span class="nc" id="L159">                    gun.tier().bypassesInterference())</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">                    &amp;&amp; completePendingPair(player, gunStack, gun, pendingPair, resolvedTarget, style);</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">            if (!opened) cancelPendingPair(pendingPair);</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">            if (validPlayer) {</span>
+<span class="nc" id="L163">                asynchronousResult.accept(opened);</span>
+            }
+<span class="nc" id="L165">        }));</span>
+<span class="nc" id="L166">        return OpenResult.PREPARING;</span>
+    }
+
+    /**
+     * World generation is asynchronous, but requesting every chunk touched by
+     * a portal at once can still saturate the integrated server's worldgen
+     * workers and make the client animation visibly hitch. Advancing the small
+     * footprint one chunk at a time trades a little preparation latency at
+     * chunk corners for a much lower CPU spike.
+     */
+    private static CompletableFuture&lt;Void&gt; prepareChunksSequentially(
+            MinecraftServer server, ServerLevel level, List&lt;ChunkPos&gt; chunks) {
+<span class="nc" id="L178">        CompletableFuture&lt;Void&gt; preparation = CompletableFuture.completedFuture(null);</span>
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        for (ChunkPos chunk : chunks) {</span>
+<span class="nc" id="L180">            preparation = preparation.thenComposeAsync(ignored -&gt; level.getChunkSource()</span>
+<span class="nc" id="L181">                    .getChunkFuture(chunk.x, chunk.z, ChunkStatus.FULL, true)</span>
+<span class="nc" id="L182">                    .thenApply(result -&gt; null), server);</span>
+<span class="nc" id="L183">        }</span>
+        // A broken/custom generator must not leave the owner permanently pending,
+        // with an uncloseable half portal and an unsavable integrated server.
+<span class="nc" id="L186">        return preparation.orTimeout(60L, TimeUnit.SECONDS);</span>
+    }
+
+    private static boolean ownsExactStack(ServerPlayer player, ItemStack expected) {
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        for (int slot = 0; slot &lt; player.getInventory().getContainerSize(); slot++) {</span>
+<span class="nc bnc" id="L191" title="All 2 branches missed.">            if (player.getInventory().getItem(slot) == expected) return true;</span>
+        }
+<span class="nc" id="L193">        return false;</span>
+    }
+
+    @Nullable
+    private static PendingPair createPendingPair(
+            ServerPlayer player, PortalGunData.Target target,
+            PortalPlacementService.Placement sourcePlacement,
+            PortalPlacementService.Placement targetPlacement,
+            ServerLevel sourceLevel, PortalStyle style) {
+<span class="nc" id="L202">        PortalEntity sourcePortal = new PortalEntity(ModEntities.PORTAL.get(), sourceLevel);</span>
+<span class="nc" id="L203">        UUID pairId = UUID.randomUUID();</span>
+<span class="nc" id="L204">        RuntimeState runtime = state(player.server);</span>
+<span class="nc" id="L205">        UUID previousPairId = runtime.activePairByOwner.get(player.getUUID());</span>
+        // The partner UUID is generated later, when the terminal portal is created
+        // after the background preparation finished. Configure a placeholder now;
+        // completePendingPair links both sides before the pair becomes active.
+<span class="nc" id="L209">        sourcePortal.configure(player.getUUID(), pairId, UUID.randomUUID(), target.dimension(),</span>
+<span class="nc" id="L210">                style, sourcePlacement.normal(), sourcePlacement.center());</span>
+<span class="nc" id="L211">        sourcePortal.setAwaitingPartner(true);</span>
+
+<span class="nc bnc" id="L213" title="All 2 branches missed.">        if (!sourcePortal.acquireChunkTickets()) return null;</span>
+<span class="nc bnc" id="L214" title="All 2 branches missed.">        if (!sourceLevel.addFreshEntity(sourcePortal)) {</span>
+<span class="nc" id="L215">            sourcePortal.releaseTicket();</span>
+<span class="nc" id="L216">            return null;</span>
+        }
+        // The previous pair is closed only after the background preparation
+        // succeeded and the new pair is fully usable. Closing it here would leave
+        // the player with no portals if the preparation later failed.
+<span class="nc" id="L221">        runtime.activePairByOwner.put(player.getUUID(), pairId);</span>
+<span class="nc" id="L222">        playOpeningSound(sourceLevel, sourcePortal.blockPosition());</span>
+<span class="nc" id="L223">        return new PendingPair(sourcePortal, pairId, player.getUUID(), previousPairId,</span>
+                targetPlacement, style,
+<span class="nc" id="L225">                historyEntry(pairId, sourceLevel.dimension().location(), sourcePlacement, target, style));</span>
+    }
+
+    private static boolean completePendingPair(
+            ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+            PendingPair pendingPair, ServerLevel targetLevel, PortalStyle style) {
+<span class="nc" id="L231">        PortalEntity sourcePortal = pendingPair.sourcePortal();</span>
+<span class="nc" id="L232">        RuntimeState runtime = state(player.server);</span>
+<span class="nc bnc" id="L233" title="All 4 branches missed.">        if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">                || !pendingPair.pairId().equals(runtime.activePairByOwner.get(pendingPair.ownerId()))) {</span>
+<span class="nc" id="L235">            return false;</span>
+        }
+<span class="nc" id="L237">        PortalEntity targetPortal = new PortalEntity(ModEntities.PORTAL.get(), targetLevel);</span>
+<span class="nc" id="L238">        targetPortal.configure(player.getUUID(), pendingPair.pairId(), sourcePortal.getUUID(),</span>
+<span class="nc" id="L239">                sourcePortal.level().dimension().location(), style,</span>
+<span class="nc" id="L240">                pendingPair.targetPlacement().normal(), pendingPair.targetPlacement().center());</span>
+<span class="nc" id="L241">        sourcePortal.setPartner(targetPortal.getUUID(), targetLevel.dimension().location());</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">        if (!targetPortal.acquireChunkTickets()) return false;</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        if (!targetLevel.addFreshEntity(targetPortal)) {</span>
+<span class="nc" id="L244">            targetPortal.releaseTicket();</span>
+<span class="nc" id="L245">            return false;</span>
+        }
+
+<span class="nc" id="L248">        sourcePortal.setAwaitingPartner(false);</span>
+<span class="nc" id="L249">        runtime.activePairByOwner.put(pendingPair.ownerId(), pendingPair.pairId());</span>
+        // Both new endpoints now exist and are fully usable; only now release the
+        // player's previous pair (with its closing animation).
+<span class="nc bnc" id="L252" title="All 4 branches missed.">        if (pendingPair.previousPairId() != null &amp;&amp; !pendingPair.previousPairId().equals(pendingPair.pairId())) {</span>
+<span class="nc" id="L253">            beginClosing(player.server, pendingPair.previousPairId(), player);</span>
+        }
+<span class="nc" id="L255">        consumeOpenResourcesAndGrantAdvancement(player, gunStack, gun, style);</span>
+<span class="nc" id="L256">        PortalHistoryStore.record(player, pendingPair.historyEntry());</span>
+<span class="nc" id="L257">        playOpeningSound(targetLevel, targetPortal.blockPosition());</span>
+<span class="nc" id="L258">        return true;</span>
+    }
+
+    private static void cancelPendingPair(PendingPair pendingPair) {
+<span class="nc" id="L262">        PortalEntity sourcePortal = pendingPair.sourcePortal();</span>
+<span class="nc" id="L263">        sourcePortal.setAwaitingPartner(false);</span>
+<span class="nc bnc" id="L264" title="All 4 branches missed.">        if (!sourcePortal.isRemoved() &amp;&amp; sourcePortal.phase() != PortalEntity.PHASE_CLOSING) {</span>
+<span class="nc" id="L265">            beginClosing(sourcePortal, null);</span>
+        }
+        // The failed pair must not stay registered as the owner's active pair.
+<span class="nc" id="L268">        RuntimeState runtime = state(sourcePortal.level().getServer());</span>
+<span class="nc" id="L269">        runtime.activePairByOwner.computeIfPresent(pendingPair.ownerId(),</span>
+<span class="nc bnc" id="L270" title="All 2 branches missed.">                (owner, pair) -&gt; pair.equals(pendingPair.pairId()) ? null : pair);</span>
+<span class="nc" id="L271">    }</span>
+
+    private static boolean createPair(ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
+                                      PortalGunData.Target target,
+                                      PortalPlacementService.Placement sourcePlacement,
+                                      PortalPlacementService.Placement targetPlacement,
+                                      ServerLevel sourceLevel, ServerLevel targetLevel, PortalStyle style) {
+<span class="nc bnc" id="L278" title="All 2 branches missed.">        if (!canFireFrom(player, style)</span>
+<span class="nc bnc" id="L279" title="All 2 branches missed.">                || !ServerConfig.allowsPortalDimensions(gun.tier(), sourceLevel.dimension(), targetLevel.dimension())</span>
+<span class="nc bnc" id="L280" title="All 2 branches missed.">                || !withinWorld(sourceLevel, sourcePlacement, style)</span>
+<span class="nc bnc" id="L281" title="All 2 branches missed.">                || !withinWorld(targetLevel, targetPlacement, style)) {</span>
+<span class="nc" id="L282">            return false;</span>
+        }
+
+<span class="nc" id="L285">        PortalEntity sourcePortal = new PortalEntity(ModEntities.PORTAL.get(), sourceLevel);</span>
+<span class="nc" id="L286">        PortalEntity targetPortal = new PortalEntity(ModEntities.PORTAL.get(), targetLevel);</span>
+<span class="nc" id="L287">        UUID pairId = UUID.randomUUID();</span>
+<span class="nc" id="L288">        RuntimeState runtime = state(player.server);</span>
+<span class="nc" id="L289">        UUID previousPairId = runtime.activePairByOwner.get(player.getUUID());</span>
+<span class="nc" id="L290">        sourcePortal.configure(player.getUUID(), pairId, targetPortal.getUUID(), target.dimension(),</span>
+<span class="nc" id="L291">                style, sourcePlacement.normal(), sourcePlacement.center());</span>
+<span class="nc" id="L292">        targetPortal.configure(player.getUUID(), pairId, sourcePortal.getUUID(), sourceLevel.dimension().location(),</span>
+<span class="nc" id="L293">                style, targetPlacement.normal(), targetPlacement.center());</span>
+
+<span class="nc bnc" id="L295" title="All 4 branches missed.">        if (!sourcePortal.acquireChunkTickets() || !targetPortal.acquireChunkTickets()) {</span>
+<span class="nc" id="L296">            sourcePortal.releaseTicket();</span>
+<span class="nc" id="L297">            targetPortal.releaseTicket();</span>
+<span class="nc" id="L298">            return false;</span>
+        }
+
+<span class="nc" id="L301">        boolean sourceAdded = sourceLevel.addFreshEntity(sourcePortal);</span>
+<span class="nc bnc" id="L302" title="All 4 branches missed.">        boolean targetAdded = sourceAdded &amp;&amp; targetLevel.addFreshEntity(targetPortal);</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">        if (!targetAdded) {</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">            if (sourceAdded) sourcePortal.discard(); else sourcePortal.releaseTicket();</span>
+<span class="nc" id="L305">            targetPortal.releaseTicket();</span>
+<span class="nc" id="L306">            return false;</span>
+        }
+
+        // onAddedToLevel registers each new endpoint immediately. When the
+        // player did not already have a pair, that registration also installs
+        // this new pair as the active one. Calling closeOwned here would then
+        // close the pair we just created. Preserve the old id before spawning
+        // and close only that pair after both new endpoints exist.
+<span class="nc bnc" id="L314" title="All 4 branches missed.">        if (previousPairId != null &amp;&amp; !previousPairId.equals(pairId)) {</span>
+<span class="nc" id="L315">            beginClosing(player.server, previousPairId, player);</span>
+        }
+<span class="nc" id="L317">        runtime.activePairByOwner.put(player.getUUID(), pairId);</span>
+
+<span class="nc" id="L319">        consumeOpenResourcesAndGrantAdvancement(player, gunStack, gun, style);</span>
+<span class="nc" id="L320">        PortalHistoryStore.record(player,</span>
+<span class="nc" id="L321">                historyEntry(pairId, sourceLevel.dimension().location(), sourcePlacement, target, style));</span>
+<span class="nc" id="L322">        playOpeningSound(sourceLevel, sourcePortal.blockPosition());</span>
+<span class="nc" id="L323">        playOpeningSound(targetLevel, targetPortal.blockPosition());</span>
+<span class="nc" id="L324">        return true;</span>
+    }
+
+    private static void consumeOpenResourcesAndGrantAdvancement(
+            ServerPlayer player, ItemStack gunStack, PortalGunItem gun, PortalStyle style) {
+<span class="nc" id="L329">        PortalGunData.setEnergy(gunStack,</span>
+<span class="nc" id="L330">                PortalGunData.energy(gunStack) - gun.tier().defaultOpenEnergyCost(), gun.tier());</span>
+<span class="nc" id="L331">        PortalGunData.setFluid(gunStack, PortalGunData.fluid(gunStack) - 1, gun.tier());</span>
+<span class="nc bnc" id="L332" title="All 3 branches missed.">        ModAdvancements.grant(player, switch (style) {</span>
+<span class="nc" id="L333">            case BLUE -&gt; ModAdvancements.SPACE_TELEPORTATION;</span>
+<span class="nc" id="L334">            case GREEN -&gt; ModAdvancements.INTERDIMENSIONAL_TELEPORTATION;</span>
+<span class="nc" id="L335">            case YELLOW -&gt; ModAdvancements.SEASON_5_EPISODE_10;</span>
+        });
+<span class="nc" id="L337">    }</span>
+
+    private static PortalHistoryEntry historyEntry(
+            UUID pairId, ResourceLocation sourceDimension,
+            PortalPlacementService.Placement sourcePlacement,
+            PortalGunData.Target target, PortalStyle style) {
+<span class="nc" id="L343">        BlockPos sourcePos = BlockPos.containing(sourcePlacement.center());</span>
+<span class="nc" id="L344">        PortalHistoryEntry.Endpoint source = new PortalHistoryEntry.Endpoint(</span>
+<span class="nc" id="L345">                sourcePos.getX(), sourcePos.getY(), sourcePos.getZ(), sourceDimension,</span>
+<span class="nc bnc" id="L346" title="All 2 branches missed.">                sourcePlacement.normal().getAxis() == net.minecraft.core.Direction.Axis.Y);</span>
+<span class="nc" id="L347">        PortalHistoryEntry.Endpoint destination = new PortalHistoryEntry.Endpoint(</span>
+<span class="nc" id="L348">                target.x(), target.y(), target.z(), target.dimension(), target.horizontal());</span>
+<span class="nc" id="L349">        return new PortalHistoryEntry(pairId, source, destination, style, System.currentTimeMillis());</span>
+    }
+
+    private static boolean withinWorld(ServerLevel level, PortalPlacementService.Placement placement,
+                                       PortalStyle style) {
+<span class="nc" id="L354">        BlockPos pos = BlockPos.containing(placement.center());</span>
+<span class="nc bnc" id="L355" title="All 2 branches missed.">        boolean bypassesEngineLimits = style == PortalStyle.YELLOW</span>
+<span class="nc bnc" id="L356" title="All 2 branches missed.">                &amp;&amp; RickTechnologyApi.extremeCoordinatesEnabled();</span>
+<span class="nc bnc" id="L357" title="All 4 branches missed.">        boolean withinEngineLimits = (bypassesEngineLimits || Level.isInSpawnableBounds(pos))</span>
+<span class="nc bnc" id="L358" title="All 2 branches missed.">                &amp;&amp; pos.getY() &gt;= level.getMinBuildHeight() - 63;</span>
+<span class="nc bnc" id="L359" title="All 4 branches missed.">        boolean bypassesBorder = style == PortalStyle.YELLOW &amp;&amp; ServerConfig.evilMortyBypassesWorldBorder();</span>
+<span class="nc bnc" id="L360" title="All 4 branches missed.">        boolean withinConfiguredBorder = bypassesBorder || level.getWorldBorder().isWithinBounds(pos);</span>
+<span class="nc bnc" id="L361" title="All 4 branches missed.">        return withinEngineLimits &amp;&amp; withinConfiguredBorder;</span>
+    }
+
+    private static boolean canFireFrom(ServerPlayer player, PortalStyle style) {
+<span class="nc bnc" id="L365" title="All 4 branches missed.">        return (style == PortalStyle.YELLOW &amp;&amp; ServerConfig.evilMortyBypassesWorldBorder())</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">                || ((ServerLevel) player.level()).getWorldBorder().isWithinBounds(player.blockPosition());</span>
+    }
+
+    private static Set&lt;ChunkPos&gt; requiredChunks(PortalPlacementService.Placement placement) {
+<span class="nc" id="L370">        Vec3 center = placement.center();</span>
+<span class="nc" id="L371">        double radius = PortalEntity.OUTER_RADIUS + 0.75;</span>
+<span class="nc" id="L372">        int minX = ((int)Math.floor(center.x - radius)) &gt;&gt; 4;</span>
+<span class="nc" id="L373">        int maxX = ((int)Math.floor(center.x + radius)) &gt;&gt; 4;</span>
+<span class="nc" id="L374">        int minZ = ((int)Math.floor(center.z - radius)) &gt;&gt; 4;</span>
+<span class="nc" id="L375">        int maxZ = ((int)Math.floor(center.z + radius)) &gt;&gt; 4;</span>
+<span class="nc" id="L376">        Set&lt;ChunkPos&gt; chunks = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L377" title="All 2 branches missed.">        for (int x = minX; x &lt;= maxX; x++) {</span>
+<span class="nc bnc" id="L378" title="All 2 branches missed.">            for (int z = minZ; z &lt;= maxZ; z++) chunks.add(new ChunkPos(x, z));</span>
+        }
+<span class="nc" id="L380">        return chunks;</span>
+    }
+
+    private static boolean isInterfered(ServerLevel sourceLevel,
+                                        PortalPlacementService.Placement sourcePlacement,
+                                        ServerLevel targetLevel,
+                                        PortalPlacementService.Placement targetPlacement,
+                                        boolean bypassesOrdinaryInterference) {
+<span class="nc" id="L388">        Vec3 source = sourcePlacement.center();</span>
+<span class="nc" id="L389">        Vec3 target = targetPlacement.center();</span>
+<span class="nc" id="L390">        SubAetherInterference.Strength sourceStrength = SubAetherInterference.strengthAt(</span>
+                sourceLevel, source.x, source.y, source.z);
+<span class="nc" id="L392">        SubAetherInterference.Strength targetStrength = SubAetherInterference.strengthAt(</span>
+                targetLevel, target.x, target.y, target.z);
+<span class="nc bnc" id="L394" title="All 2 branches missed.">        SubAetherInterference.Strength strongest = sourceStrength.ordinal() &gt;= targetStrength.ordinal()</span>
+<span class="nc" id="L395">                ? sourceStrength : targetStrength;</span>
+<span class="nc" id="L396">        return strongest.blocks(bypassesOrdinaryInterference);</span>
+    }
+
+    private static void playOpeningSound(ServerLevel level, BlockPos pos) {
+<span class="nc" id="L400">        level.playSound(null, pos, ModSoundEvents.PORTAL_OPEN.get(), SoundSource.BLOCKS, 1.0F, 1.0F);</span>
+<span class="nc" id="L401">    }</span>
+
+    public static void closeInterferedPortals(Level level, Vec3 center, double radius) {
+<span class="nc" id="L404">        closeInterferedPortals(level, center, radius, false);</span>
+<span class="nc" id="L405">    }</span>
+
+    public static void closeInterferedPortals(Level level, Vec3 center, double radius, boolean blocksAllPortalGuns) {
+<span class="nc bnc" id="L408" title="All 2 branches missed.">        if (!(level instanceof ServerLevel serverLevel)) return;</span>
+<span class="nc" id="L409">        RuntimeState runtime = STATES.get(serverLevel.getServer());</span>
+<span class="nc bnc" id="L410" title="All 4 branches missed.">        if (runtime == null || !runtime.active) return;</span>
+<span class="nc" id="L411">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk.get(serverLevel.dimension().location());</span>
+<span class="nc bnc" id="L412" title="All 4 branches missed.">        if (dimensionIndex == null || dimensionIndex.isEmpty()) return;</span>
+
+<span class="nc" id="L414">        Set&lt;UUID&gt; candidates = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L415" title="All 2 branches missed.">        for (Set&lt;UUID&gt; ids : dimensionIndex.values()) candidates.addAll(ids);</span>
+<span class="nc" id="L416">        double radiusSquared = radius * radius;</span>
+<span class="nc bnc" id="L417" title="All 2 branches missed.">        for (UUID id : candidates) {</span>
+<span class="nc" id="L418">            Endpoint endpoint = runtime.endpointsByEntity.get(id);</span>
+<span class="nc bnc" id="L419" title="All 2 branches missed.">            PortalEntity portal = endpoint == null ? null : endpoint.portal();</span>
+<span class="nc bnc" id="L420" title="All 8 branches missed.">            if (portal == null || portal.isRemoved() || portal.level() != serverLevel</span>
+<span class="nc bnc" id="L421" title="All 2 branches missed.">                    || (!blocksAllPortalGuns &amp;&amp; portal.style() == PortalStyle.YELLOW)</span>
+<span class="nc bnc" id="L422" title="All 2 branches missed.">                    || portal.position().distanceToSqr(center) &gt; radiusSquared) continue;</span>
+<span class="nc" id="L423">            beginClosing(portal, null);</span>
+<span class="nc" id="L424">        }</span>
+<span class="nc" id="L425">    }</span>
+
+    public static void registerLoaded(PortalEntity portal) {
+<span class="nc bnc" id="L428" title="All 2 branches missed.">        if (!(portal.level() instanceof ServerLevel level)) return;</span>
+<span class="nc" id="L429">        RuntimeState runtime = state(level.getServer());</span>
+<span class="nc bnc" id="L430" title="All 2 branches missed.">        if (!runtime.active) return;</span>
+<span class="nc bnc" id="L431" title="All 2 branches missed.">        if (runtime.endpointsByEntity.containsKey(portal.getUUID())) return;</span>
+<span class="nc" id="L432">        ResourceLocation dimension = portal.level().dimension().location();</span>
+<span class="nc" id="L433">        Set&lt;Long&gt; chunkKeys = indexedChunks(portal.getBoundingBox());</span>
+<span class="nc" id="L434">        Endpoint endpoint = new Endpoint(dimension, portal, portal.ownerId(), chunkKeys);</span>
+<span class="nc" id="L435">        runtime.endpointsByEntity.put(portal.getUUID(), endpoint);</span>
+<span class="nc" id="L436">        runtime.endpointsByPair.computeIfAbsent(portal.pairId(), ignored -&gt; new LinkedHashSet&lt;&gt;()).add(endpoint);</span>
+<span class="nc" id="L437">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk</span>
+<span class="nc" id="L438">                .computeIfAbsent(dimension, ignored -&gt; new HashMap&lt;&gt;());</span>
+<span class="nc bnc" id="L439" title="All 2 branches missed.">        for (long chunkKey : chunkKeys) {</span>
+<span class="nc" id="L440">            dimensionIndex.computeIfAbsent(chunkKey, ignored -&gt; new LinkedHashSet&lt;&gt;()).add(portal.getUUID());</span>
+<span class="nc" id="L441">        }</span>
+<span class="nc" id="L442">        runtime.activePairByOwner.putIfAbsent(portal.ownerId(), portal.pairId());</span>
+<span class="nc bnc" id="L443" title="All 2 branches missed.">        if (SubAetherInterference.blocks(level, portal.getX(), portal.getY(), portal.getZ(),</span>
+<span class="nc bnc" id="L444" title="All 2 branches missed.">                portal.style() == PortalStyle.YELLOW)) {</span>
+<span class="nc" id="L445">            beginClosing(portal, null);</span>
+        }
+<span class="nc" id="L447">    }</span>
+
+    /** Returns only portals from the small set of chunk buckets touched by an entity's swept bounds. */
+    public static List&lt;PortalEntity&gt; nearbyPortals(ServerLevel level, AABB sweptBounds) {
+<span class="nc" id="L451">        RuntimeState runtime = STATES.get(level.getServer());</span>
+<span class="nc bnc" id="L452" title="All 4 branches missed.">        if (runtime == null || !runtime.active) return List.of();</span>
+<span class="nc" id="L453">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());</span>
+<span class="nc bnc" id="L454" title="All 4 branches missed.">        if (dimensionIndex == null || dimensionIndex.isEmpty()) return List.of();</span>
+
+<span class="nc" id="L456">        Set&lt;UUID&gt; ids = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L457" title="All 2 branches missed.">        for (long chunkKey : indexedChunks(sweptBounds)) {</span>
+<span class="nc" id="L458">            Set&lt;UUID&gt; bucket = dimensionIndex.get(chunkKey);</span>
+<span class="nc bnc" id="L459" title="All 2 branches missed.">            if (bucket != null) ids.addAll(bucket);</span>
+<span class="nc" id="L460">        }</span>
+<span class="nc bnc" id="L461" title="All 2 branches missed.">        if (ids.isEmpty()) return List.of();</span>
+<span class="nc" id="L462">        List&lt;PortalEntity&gt; result = new ArrayList&lt;&gt;(ids.size());</span>
+<span class="nc bnc" id="L463" title="All 2 branches missed.">        for (UUID id : ids) {</span>
+<span class="nc" id="L464">            Endpoint endpoint = runtime.endpointsByEntity.get(id);</span>
+<span class="nc bnc" id="L465" title="All 2 branches missed.">            PortalEntity portal = endpoint == null ? null : endpoint.portal();</span>
+<span class="nc bnc" id="L466" title="All 6 branches missed.">            if (portal != null &amp;&amp; !portal.isRemoved() &amp;&amp; portal.level() == level) result.add(portal);</span>
+<span class="nc" id="L467">        }</span>
+<span class="nc" id="L468">        return result;</span>
+    }
+
+    public static boolean hasLoadedPortals(ServerLevel level) {
+<span class="nc" id="L472">        RuntimeState runtime = STATES.get(level.getServer());</span>
+<span class="nc bnc" id="L473" title="All 4 branches missed.">        if (runtime == null || !runtime.active) return false;</span>
+<span class="nc" id="L474">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());</span>
+<span class="nc bnc" id="L475" title="All 4 branches missed.">        return dimensionIndex != null &amp;&amp; !dimensionIndex.isEmpty();</span>
+    }
+
+    /** Chunk keys that currently contain at least one portal endpoint in the given level. */
+    public static Set&lt;Long&gt; loadedPortalChunkKeys(ServerLevel level) {
+<span class="nc" id="L480">        RuntimeState runtime = STATES.get(level.getServer());</span>
+<span class="nc bnc" id="L481" title="All 4 branches missed.">        if (runtime == null || !runtime.active) return Set.of();</span>
+<span class="nc" id="L482">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());</span>
+<span class="nc bnc" id="L483" title="All 2 branches missed.">        return dimensionIndex == null ? Set.of() : Set.copyOf(dimensionIndex.keySet());</span>
+    }
+
+    /**
+     * Min/max Y of the live portal endpoints in the given chunk, or null if the
+     * chunk currently holds none. Lets the level-tick interaction scan restrict
+     * its entity query to a small vertical band around the doors instead of the
+     * whole column height.
+     */
+    @Nullable
+    public static int[] portalYBounds(ServerLevel level, long chunkKey) {
+<span class="nc" id="L494">        RuntimeState runtime = STATES.get(level.getServer());</span>
+<span class="nc bnc" id="L495" title="All 4 branches missed.">        if (runtime == null || !runtime.active) return null;</span>
+<span class="nc" id="L496">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());</span>
+<span class="nc bnc" id="L497" title="All 2 branches missed.">        if (dimensionIndex == null) return null;</span>
+<span class="nc" id="L498">        Set&lt;UUID&gt; ids = dimensionIndex.get(chunkKey);</span>
+<span class="nc bnc" id="L499" title="All 4 branches missed.">        if (ids == null || ids.isEmpty()) return null;</span>
+<span class="nc" id="L500">        int minY = Integer.MAX_VALUE;</span>
+<span class="nc" id="L501">        int maxY = Integer.MIN_VALUE;</span>
+<span class="nc bnc" id="L502" title="All 2 branches missed.">        for (UUID id : ids) {</span>
+<span class="nc" id="L503">            Endpoint endpoint = runtime.endpointsByEntity.get(id);</span>
+<span class="nc bnc" id="L504" title="All 2 branches missed.">            PortalEntity portal = endpoint == null ? null : endpoint.portal();</span>
+<span class="nc bnc" id="L505" title="All 6 branches missed.">            if (portal == null || portal.isRemoved() || portal.level() != level) continue;</span>
+<span class="nc" id="L506">            int portalY = net.minecraft.util.Mth.floor(portal.getY());</span>
+<span class="nc" id="L507">            minY = Math.min(minY, portalY);</span>
+<span class="nc" id="L508">            maxY = Math.max(maxY, portalY);</span>
+<span class="nc" id="L509">        }</span>
+<span class="nc bnc" id="L510" title="All 2 branches missed.">        return minY == Integer.MAX_VALUE ? null : new int[]{minY, maxY};</span>
+    }
+
+    public static boolean isPreparing(ServerPlayer player) {
+<span class="nc" id="L514">        RuntimeState runtime = STATES.get(player.server);</span>
+<span class="nc bnc" id="L515" title="All 6 branches missed.">        return runtime != null &amp;&amp; runtime.active &amp;&amp; runtime.pendingOpenByOwner.contains(player.getUUID());</span>
+    }
+
+    private static Set&lt;Long&gt; indexedChunks(AABB bounds) {
+<span class="nc" id="L519">        int minX = net.minecraft.util.Mth.floor(bounds.minX) &gt;&gt; 4;</span>
+<span class="nc" id="L520">        int maxX = net.minecraft.util.Mth.floor(bounds.maxX) &gt;&gt; 4;</span>
+<span class="nc" id="L521">        int minZ = net.minecraft.util.Mth.floor(bounds.minZ) &gt;&gt; 4;</span>
+<span class="nc" id="L522">        int maxZ = net.minecraft.util.Mth.floor(bounds.maxZ) &gt;&gt; 4;</span>
+<span class="nc" id="L523">        Set&lt;Long&gt; result = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L524" title="All 2 branches missed.">        for (int x = minX; x &lt;= maxX; x++) {</span>
+<span class="nc bnc" id="L525" title="All 2 branches missed.">            for (int z = minZ; z &lt;= maxZ; z++) result.add(ChunkPos.asLong(x, z));</span>
+        }
+<span class="nc" id="L527">        return result;</span>
+    }
+
+    @Nullable
+    public static PortalEntity partner(PortalEntity portal) {
+<span class="nc bnc" id="L532" title="All 2 branches missed.">        if (!(portal.level() instanceof ServerLevel currentLevel)) return null;</span>
+<span class="nc" id="L533">        RuntimeState runtime = STATES.get(currentLevel.getServer());</span>
+<span class="nc bnc" id="L534" title="All 2 branches missed.">        Endpoint endpoint = runtime == null ? null : runtime.endpointsByEntity.get(portal.partnerId());</span>
+<span class="nc bnc" id="L535" title="All 2 branches missed.">        PortalEntity partner = endpoint == null ? null : endpoint.portal();</span>
+<span class="nc bnc" id="L536" title="All 2 branches missed.">        return partner != null &amp;&amp; !partner.isRemoved()</span>
+<span class="nc bnc" id="L537" title="All 4 branches missed.">                &amp;&amp; endpoint.dimension().equals(portal.partnerDimension()) ? partner : null;</span>
+    }
+
+    /**
+     * Drives the server-side lifecycle of every registered portal once per server
+     * tick. On 1.20.1 an endpoint whose extreme chunk is not fully loaded is never
+     * entity-ticked, which would freeze the portal in its OPENING phase (invisible
+     * and transmission-disabled =&gt; wall). Driving lifecycle here instead of the
+     * entity tick keeps portals working regardless of the target chunk state.
+     */
+    public static void tickPortals(MinecraftServer server) {
+<span class="nc" id="L548">        RuntimeState runtime = STATES.get(server);</span>
+<span class="nc bnc" id="L549" title="All 6 branches missed.">        if (runtime == null || !runtime.active || runtime.endpointsByEntity.isEmpty()) return;</span>
+<span class="nc" id="L550">        List&lt;PortalEntity&gt; portals = new ArrayList&lt;&gt;(runtime.endpointsByEntity.size());</span>
+<span class="nc bnc" id="L551" title="All 2 branches missed.">        for (Endpoint endpoint : runtime.endpointsByEntity.values()) {</span>
+<span class="nc" id="L552">            PortalEntity portal = endpoint.portal();</span>
+<span class="nc bnc" id="L553" title="All 4 branches missed.">            if (portal != null &amp;&amp; !portal.isRemoved()) portals.add(portal);</span>
+<span class="nc" id="L554">        }</span>
+<span class="nc bnc" id="L555" title="All 2 branches missed.">        for (PortalEntity portal : portals) {</span>
+<span class="nc" id="L556">            portal.tickServerLifecycle();</span>
+<span class="nc" id="L557">        }</span>
+<span class="nc" id="L558">    }</span>
+
+    public static void refreshTransmissionState(PortalEntity portal) {
+<span class="nc" id="L561">        PortalEntity partner = partner(portal);</span>
+<span class="nc bnc" id="L562" title="All 2 branches missed.">        boolean enabled = partner != null</span>
+<span class="nc bnc" id="L563" title="All 2 branches missed.">                &amp;&amp; portal.phase() == PortalEntity.PHASE_STABLE</span>
+<span class="nc bnc" id="L564" title="All 2 branches missed.">                &amp;&amp; partner.phase() == PortalEntity.PHASE_STABLE</span>
+<span class="nc bnc" id="L565" title="All 2 branches missed.">                &amp;&amp; hasAnyExitSpace(portal)</span>
+<span class="nc bnc" id="L566" title="All 2 branches missed.">                &amp;&amp; hasAnyExitSpace(partner);</span>
+<span class="nc" id="L567">        portal.setTransmissionEnabled(enabled);</span>
+<span class="nc bnc" id="L568" title="All 2 branches missed.">        if (partner != null) partner.setTransmissionEnabled(enabled);</span>
+<span class="nc" id="L569">    }</span>
+
+    private static boolean hasAnyExitSpace(PortalEntity portal) {
+<span class="nc" id="L572">        Vec3 normal = Vec3.atLowerCornerOf(portal.normal().getNormal());</span>
+<span class="nc bnc" id="L573" title="All 2 branches missed.">        Vec3 u = Math.abs(normal.y) &gt; 0.5 ? new Vec3(1.0, 0.0, 0.0)</span>
+<span class="nc" id="L574">                : new Vec3(normal.z, 0.0, -normal.x).normalize();</span>
+<span class="nc" id="L575">        Vec3 v = normal.cross(u).normalize();</span>
+<span class="nc bnc" id="L576" title="All 2 branches missed.">        for (int side : new int[]{1, -1}) {</span>
+<span class="nc" id="L577">            Vec3 base = portal.position().add(normal.scale(0.65 * side));</span>
+<span class="nc bnc" id="L578" title="All 2 branches missed.">            for (int du = -1; du &lt;= 1; du++) {</span>
+<span class="nc bnc" id="L579" title="All 2 branches missed.">                for (int dv = -1; dv &lt;= 1; dv++) {</span>
+<span class="nc" id="L580">                    BlockPos pos = BlockPos.containing(base.add(u.scale(du)).add(v.scale(dv)));</span>
+<span class="nc bnc" id="L581" title="All 2 branches missed.">                    if (portal.level().getBlockState(pos).getCollisionShape(portal.level(), pos).isEmpty()) {</span>
+<span class="nc" id="L582">                        return true;</span>
+                    }
+                }
+            }
+        }
+<span class="nc" id="L587">        return false;</span>
+    }
+
+    public static void unregister(PortalEntity portal) {
+<span class="nc bnc" id="L591" title="All 2 branches missed.">        if (!(portal.level() instanceof ServerLevel level)) return;</span>
+<span class="nc" id="L592">        RuntimeState runtime = STATES.get(level.getServer());</span>
+<span class="nc bnc" id="L593" title="All 2 branches missed.">        if (runtime == null) return;</span>
+<span class="nc" id="L594">        Endpoint endpoint = runtime.endpointsByEntity.remove(portal.getUUID());</span>
+<span class="nc bnc" id="L595" title="All 2 branches missed.">        if (endpoint == null) return;</span>
+<span class="nc" id="L596">        Set&lt;Endpoint&gt; endpoints = runtime.endpointsByPair.get(portal.pairId());</span>
+<span class="nc bnc" id="L597" title="All 2 branches missed.">        if (endpoints != null) {</span>
+<span class="nc" id="L598">            endpoints.remove(endpoint);</span>
+<span class="nc bnc" id="L599" title="All 2 branches missed.">            if (endpoints.isEmpty()) runtime.endpointsByPair.remove(portal.pairId());</span>
+        }
+<span class="nc" id="L601">        Map&lt;Long, Set&lt;UUID&gt;&gt; dimensionIndex = runtime.portalIdsByChunk.get(endpoint.dimension());</span>
+<span class="nc bnc" id="L602" title="All 2 branches missed.">        if (dimensionIndex != null) {</span>
+<span class="nc bnc" id="L603" title="All 2 branches missed.">            for (long chunkKey : endpoint.chunkKeys()) {</span>
+<span class="nc" id="L604">                Set&lt;UUID&gt; bucket = dimensionIndex.get(chunkKey);</span>
+<span class="nc bnc" id="L605" title="All 2 branches missed.">                if (bucket == null) continue;</span>
+<span class="nc" id="L606">                bucket.remove(portal.getUUID());</span>
+<span class="nc bnc" id="L607" title="All 2 branches missed.">                if (bucket.isEmpty()) dimensionIndex.remove(chunkKey);</span>
+<span class="nc" id="L608">            }</span>
+<span class="nc bnc" id="L609" title="All 2 branches missed.">            if (dimensionIndex.isEmpty()) runtime.portalIdsByChunk.remove(endpoint.dimension());</span>
+        }
+<span class="nc" id="L611">        runtime.activePairByOwner.computeIfPresent(portal.ownerId(),</span>
+<span class="nc bnc" id="L612" title="All 2 branches missed.">                (owner, pair) -&gt; pair.equals(portal.pairId()) ? null : pair);</span>
+<span class="nc" id="L613">    }</span>
+
+    public static void closeOwned(ServerPlayer player, @Nullable LivingEntity closer) {
+<span class="nc" id="L616">        RuntimeState runtime = state(player.server);</span>
+<span class="nc" id="L617">        UUID pairId = runtime.activePairByOwner.remove(player.getUUID());</span>
+<span class="nc bnc" id="L618" title="All 2 branches missed.">        if (pairId != null) beginClosing(player.server, pairId, closer);</span>
+<span class="nc" id="L619">    }</span>
+
+    public static void beginClosing(PortalEntity portal, @Nullable LivingEntity closer) {
+<span class="nc bnc" id="L622" title="All 2 branches missed.">        if (!(portal.level() instanceof ServerLevel level)) return;</span>
+<span class="nc" id="L623">        RuntimeState runtime = state(level.getServer());</span>
+<span class="nc" id="L624">        runtime.activePairByOwner.computeIfPresent(portal.ownerId(),</span>
+<span class="nc bnc" id="L625" title="All 2 branches missed.">                (owner, pair) -&gt; pair.equals(portal.pairId()) ? null : pair);</span>
+<span class="nc" id="L626">        beginClosing(level.getServer(), portal.pairId(), closer);</span>
+<span class="nc" id="L627">    }</span>
+
+    private static void beginClosing(MinecraftServer server, UUID pairId, @Nullable LivingEntity closer) {
+<span class="nc" id="L630">        RuntimeState runtime = STATES.get(server);</span>
+<span class="nc bnc" id="L631" title="All 4 branches missed.">        if (runtime == null || !runtime.active) return;</span>
+<span class="nc" id="L632">        Set&lt;Endpoint&gt; endpoints = runtime.endpointsByPair.get(pairId);</span>
+<span class="nc bnc" id="L633" title="All 4 branches missed.">        if (endpoints == null || endpoints.isEmpty()) return;</span>
+<span class="nc bnc" id="L634" title="All 2 branches missed.">        for (Endpoint endpoint : Set.copyOf(endpoints)) {</span>
+<span class="nc" id="L635">            ResourceKey&lt;Level&gt; levelKey = ResourceKey.create(Registries.DIMENSION, endpoint.dimension());</span>
+<span class="nc" id="L636">            ServerLevel level = server.getLevel(levelKey);</span>
+<span class="nc" id="L637">            PortalEntity portal = endpoint.portal();</span>
+<span class="nc bnc" id="L638" title="All 6 branches missed.">            if (level != null &amp;&amp; portal.level() == level &amp;&amp; !portal.isRemoved()) portal.beginClosing(closer);</span>
+<span class="nc" id="L639">        }</span>
+<span class="nc" id="L640">    }</span>
+
+    public static void beginServerShutdown(MinecraftServer server) {
+<span class="nc" id="L643">        RuntimeState runtime = STATES.get(server);</span>
+<span class="nc bnc" id="L644" title="All 2 branches missed.">        if (runtime == null) return;</span>
+<span class="nc" id="L645">        runtime.active = false;</span>
+<span class="nc" id="L646">        runtime.activePairByOwner.clear();</span>
+<span class="nc" id="L647">        runtime.endpointsByPair.clear();</span>
+<span class="nc" id="L648">        runtime.endpointsByEntity.clear();</span>
+<span class="nc" id="L649">        runtime.portalIdsByChunk.clear();</span>
+<span class="nc" id="L650">        runtime.pendingOpenByOwner.clear();</span>
+<span class="nc" id="L651">    }</span>
+
+    public static void finishServerShutdown(MinecraftServer server) {
+<span class="nc" id="L654">        STATES.remove(server);</span>
+<span class="nc" id="L655">    }</span>
+
+    private static RuntimeState state(MinecraftServer server) {
+<span class="nc" id="L658">        return STATES.computeIfAbsent(server, ignored -&gt; new RuntimeState());</span>
+    }
+
+    private static boolean isCurrent(MinecraftServer server, RuntimeState runtime) {
+<span class="nc bnc" id="L662" title="All 4 branches missed.">        return runtime.active &amp;&amp; STATES.get(server) == runtime;</span>
+    }
+
+<span class="nc" id="L665">    private static final class RuntimeState {</span>
+<span class="nc" id="L666">        private final Map&lt;UUID, UUID&gt; activePairByOwner = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L667">        private final Map&lt;UUID, Set&lt;Endpoint&gt;&gt; endpointsByPair = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L668">        private final Map&lt;UUID, Endpoint&gt; endpointsByEntity = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L669">        private final Map&lt;ResourceLocation, Map&lt;Long, Set&lt;UUID&gt;&gt;&gt; portalIdsByChunk = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L670">        private final Set&lt;UUID&gt; pendingOpenByOwner = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc" id="L671">        private boolean active = true;</span>
+    }
+
+    /** The portal registry stays authoritative even outside vanilla's packed entity-section range. */
+<span class="nc" id="L675">    private record Endpoint(ResourceLocation dimension, PortalEntity portal, UUID ownerId, Set&lt;Long&gt; chunkKeys) {</span>
+    }
+
+<span class="nc" id="L678">    private record PendingPair(</span>
+            PortalEntity sourcePortal, UUID pairId, UUID ownerId, UUID previousPairId,
+            PortalPlacementService.Placement targetPlacement, PortalStyle style,
+            PortalHistoryEntry historyEntry) {
+    }
+
+<span class="nc" id="L684">    public enum OpenResult {</span>
+<span class="nc" id="L685">        OPENED,</span>
+<span class="nc" id="L686">        PREPARING,</span>
+<span class="nc" id="L687">        FAILED</span>
+    }
+
+    private PortalPairService() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

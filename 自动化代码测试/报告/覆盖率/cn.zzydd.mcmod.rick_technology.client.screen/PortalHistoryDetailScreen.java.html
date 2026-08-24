@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalHistoryDetailScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">PortalHistoryDetailScreen.java</span></div><h1>PortalHistoryDetailScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import cn.zzydd.mcmod.rick_technology.client.api.RickTechnologyClientApi;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryEntry;
+import cn.zzydd.mcmod.rick_technology.portal.PortalStyle;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+
+public final class PortalHistoryDetailScreen extends Screen {
+    private static final int WIDTH = 300;
+    private static final int BASE_HEIGHT = 236;
+<span class="nc" id="L18">    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;)</span>
+<span class="nc" id="L19">            .withZone(ZoneId.systemDefault());</span>
+    private final PortalHistoryScreen parent;
+    private final PortalHistoryEntry entry;
+    private Button backButton;
+
+    public PortalHistoryDetailScreen(PortalHistoryScreen parent, PortalHistoryEntry entry) {
+<span class="nc" id="L25">        super(Component.translatable(&quot;gui.rick_technology.history_detail_title&quot;));</span>
+<span class="nc" id="L26">        this.parent = parent;</span>
+<span class="nc" id="L27">        this.entry = entry;</span>
+<span class="nc" id="L28">    }</span>
+
+    @Override
+    protected void init() {
+<span class="nc" id="L32">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L33">        int panelHeight = panelHeight();</span>
+<span class="nc" id="L34">        int top = (height - panelHeight) / 2;</span>
+<span class="nc" id="L35">        backButton = addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.history_back&quot;),</span>
+<span class="nc" id="L36">                button -&gt; minecraft.setScreen(parent)).bounds(left + 105, top + panelHeight - 32, 90, 20).build());</span>
+<span class="nc" id="L37">    }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L41">        graphics.fill(0, 0, width, height, 0x88000000);</span>
+<span class="nc" id="L42">        int panelHeight = panelHeight();</span>
+<span class="nc" id="L43">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L44">        int top = (height - panelHeight) / 2;</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (backButton != null) backButton.setY(top + panelHeight - 32);</span>
+<span class="nc" id="L46">        graphics.fill(left, top, left + WIDTH, top + panelHeight, 0xF0131B22);</span>
+<span class="nc" id="L47">        graphics.fill(left + 3, top + 3, left + WIDTH - 3, top + panelHeight - 3, 0xFF24343D);</span>
+<span class="nc" id="L48">        graphics.drawString(font, title, left + 12, top + 11, 0xFFFFFFFF, false);</span>
+
+<span class="nc" id="L50">        graphics.fill(left + 12, top + 30, left + 288, top + 62, 0xFF10191E);</span>
+<span class="nc" id="L51">        graphics.fill(left + 18, top + 37, left + 29, top + 55, styleColor(entry.style()));</span>
+<span class="nc" id="L52">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.history_style&quot;,</span>
+<span class="nc" id="L53">                Component.translatable(styleKey(entry.style()))), left + 36, top + 35, 0xFFD5E4EA, false);</span>
+<span class="nc" id="L54">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.history_created&quot;,</span>
+<span class="nc" id="L55">                TIME_FORMAT.format(Instant.ofEpochMilli(entry.createdAt()))),</span>
+                left + 36, top + 48, 0xFFB9CED7, false);
+
+<span class="nc" id="L58">        int sourceY = top + 69;</span>
+<span class="nc" id="L59">        drawEndpoint(graphics, left + 12, sourceY,</span>
+<span class="nc" id="L60">                Component.translatable(&quot;gui.rick_technology.history_source_title&quot;), entry.source());</span>
+<span class="nc" id="L61">        int destinationY = sourceY + endpointHeight(entry.source()) + 6;</span>
+<span class="nc" id="L62">        drawEndpoint(graphics, left + 12, destinationY,</span>
+<span class="nc" id="L63">                Component.translatable(&quot;gui.rick_technology.history_destination_title&quot;), entry.destination());</span>
+<span class="nc" id="L64">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L65">    }</span>
+
+    private void drawEndpoint(GuiGraphics graphics, int x, int y, Component heading,
+                              PortalHistoryEntry.Endpoint endpoint) {
+<span class="nc" id="L69">        var saveInfo = RickTechnologyClientApi.externalSaveDisplayInfo(endpoint.dimension());</span>
+<span class="nc" id="L70">        graphics.fill(x, y, x + 276, y + endpointHeight(endpoint), 0xFF10191E);</span>
+<span class="nc" id="L71">        graphics.drawString(font, heading, x + 6, y + 5, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L72">        Component dimension = Component.translatable(&quot;gui.rick_technology.history_dimension&quot;,</span>
+<span class="nc" id="L73">                RickTechnologyClientApi.displayDimension(endpoint.dimension()).toString());</span>
+<span class="nc" id="L74">        graphics.drawString(font, font.plainSubstrByWidth(dimension.getString(), 260),</span>
+                x + 6, y + 18, 0xFFB9CED7, false);
+<span class="nc" id="L76">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.history_coordinates&quot;,</span>
+<span class="nc" id="L77">                endpoint.x(), endpoint.y(), endpoint.z()), x + 6, y + 31, 0xFFB9CED7, false);</span>
+<span class="nc" id="L78">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.history_direction&quot;,</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                Component.translatable(endpoint.horizontal()</span>
+<span class="nc" id="L80">                        ? &quot;gui.rick_technology.history_horizontal&quot;</span>
+<span class="nc" id="L81">                        : &quot;gui.rick_technology.history_vertical&quot;)), x + 6, y + 44, 0xFFB9CED7, false);</span>
+<span class="nc" id="L82">        saveInfo.ifPresent(info -&gt; {</span>
+<span class="nc" id="L83">            Component saveName = Component.translatable(&quot;gui.rick_technology.history_save_name&quot;, info.name());</span>
+<span class="nc" id="L84">            Component folder = Component.translatable(&quot;gui.rick_technology.history_save_folder&quot;, info.folder());</span>
+<span class="nc" id="L85">            graphics.drawString(font, font.plainSubstrByWidth(saveName.getString(), 260),</span>
+                    x + 6, y + 57, 0xFFB9CED7, false);
+<span class="nc" id="L87">            graphics.drawString(font, font.plainSubstrByWidth(folder.getString(), 260),</span>
+                    x + 6, y + 70, 0xFFB9CED7, false);
+<span class="nc" id="L89">        });</span>
+<span class="nc" id="L90">    }</span>
+
+    private int endpointHeight(PortalHistoryEntry.Endpoint endpoint) {
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        return RickTechnologyClientApi.externalSaveDisplayInfo(endpoint.dimension()).isPresent() ? 83 : 57;</span>
+    }
+
+    private int panelHeight() {
+<span class="nc" id="L97">        return BASE_HEIGHT + endpointHeight(entry.source()) - 57 + endpointHeight(entry.destination()) - 57;</span>
+    }
+
+    private String styleKey(PortalStyle style) {
+<span class="nc bnc" id="L101" title="All 3 branches missed.">        return switch (style) {</span>
+<span class="nc" id="L102">            case BLUE -&gt; &quot;gui.rick_technology.history_style_blue&quot;;</span>
+<span class="nc" id="L103">            case GREEN -&gt; &quot;gui.rick_technology.history_style_green&quot;;</span>
+<span class="nc" id="L104">            case YELLOW -&gt; &quot;gui.rick_technology.history_style_yellow&quot;;</span>
+        };
+    }
+
+    private int styleColor(PortalStyle style) {
+<span class="nc bnc" id="L109" title="All 3 branches missed.">        return switch (style) {</span>
+<span class="nc" id="L110">            case BLUE -&gt; 0xFF2FAEFF;</span>
+<span class="nc" id="L111">            case GREEN -&gt; 0xFF62F04B;</span>
+<span class="nc" id="L112">            case YELLOW -&gt; 0xFFFFD339;</span>
+        };
+    }
+
+<span class="nc" id="L116">    @Override public void renderBackground(GuiGraphics graphics) { }</span>
+<span class="nc" id="L117">    @Override public boolean isPauseScreen() { return false; }</span>
+<span class="nc" id="L118">    @Override public void onClose() { minecraft.setScreen(parent); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

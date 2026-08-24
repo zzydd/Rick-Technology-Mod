@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalWaypointListScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">PortalWaypointListScreen.java</span></div><h1>PortalWaypointListScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointColors;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import cn.zzydd.mcmod.rick_technology.network.WaypointListRequestPayload;
+import cn.zzydd.mcmod.rick_technology.network.WaypointMutationPayload;
+import cn.zzydd.mcmod.rick_technology.network.WaypointOrderPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint;
+import cn.zzydd.mcmod.rick_technology.waypoint.WaypointSortMode;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+public final class PortalWaypointListScreen extends Screen {
+    private static final int WIDTH = 360;
+    private static final int HEIGHT = 242;
+    private static final int ROW_HEIGHT = 22;
+    private final PortalGunScreen parent;
+    private final InteractionHand hand;
+    private final PortalGunTier tier;
+    private final boolean defaultHorizontal;
+<span class="nc" id="L34">    private final List&lt;PortalWaypoint&gt; waypoints = new ArrayList&lt;&gt;();</span>
+    private EditBox search;
+<span class="nc" id="L36">    private WaypointSortMode sortMode = WaypointSortMode.TIME;</span>
+<span class="nc" id="L37">    private boolean descending = true;</span>
+    private int scroll;
+<span class="nc" id="L39">    private int maximum = 100;</span>
+    private Button customSortButton;
+    private Button nameSortButton;
+    private Button timeSortButton;
+
+    public PortalWaypointListScreen(PortalGunScreen parent, InteractionHand hand,
+                                    PortalGunTier tier, boolean defaultHorizontal) {
+<span class="nc" id="L46">        super(Component.translatable(&quot;gui.rick_technology.waypoints&quot;));</span>
+<span class="nc" id="L47">        this.parent = parent;</span>
+<span class="nc" id="L48">        this.hand = hand;</span>
+<span class="nc" id="L49">        this.tier = tier;</span>
+<span class="nc" id="L50">        this.defaultHorizontal = defaultHorizontal;</span>
+<span class="nc" id="L51">    }</span>
+
+<span class="nc" id="L53">    public InteractionHand hand() { return hand; }</span>
+
+    @Override
+    protected void init() {
+<span class="nc" id="L57">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L58">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L59">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.waypoint_create&quot;),</span>
+<span class="nc" id="L60">                button -&gt; createWaypoint()).bounds(left + 10, top + 30, 58, 20).build());</span>
+<span class="nc" id="L61">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.portal_history&quot;),</span>
+<span class="nc" id="L62">                button -&gt; minecraft.setScreen(new PortalHistoryScreen(this, parent, hand)))</span>
+<span class="nc" id="L63">                .bounds(left + 70, top + 30, 58, 20).build());</span>
+<span class="nc" id="L64">        search = new EditBox(font, left + 130, top + 30, 74, 20,</span>
+<span class="nc" id="L65">                Component.translatable(&quot;gui.rick_technology.waypoint_search&quot;));</span>
+<span class="nc" id="L66">        search.setHint(Component.translatable(&quot;gui.rick_technology.waypoint_search&quot;));</span>
+<span class="nc" id="L67">        search.setResponder(value -&gt; scroll = 0);</span>
+<span class="nc" id="L68">        addRenderableWidget(search);</span>
+<span class="nc" id="L69">        customSortButton = addRenderableWidget(Button.builder(sortText(WaypointSortMode.CUSTOM),</span>
+<span class="nc" id="L70">                button -&gt; selectSort(WaypointSortMode.CUSTOM)).bounds(left + 206, top + 30, 46, 20).build());</span>
+<span class="nc" id="L71">        nameSortButton = addRenderableWidget(Button.builder(sortText(WaypointSortMode.NAME),</span>
+<span class="nc" id="L72">                button -&gt; selectSort(WaypointSortMode.NAME)).bounds(left + 254, top + 30, 46, 20).build());</span>
+<span class="nc" id="L73">        timeSortButton = addRenderableWidget(Button.builder(sortText(WaypointSortMode.TIME),</span>
+<span class="nc" id="L74">                button -&gt; selectSort(WaypointSortMode.TIME)).bounds(left + 302, top + 30, 48, 20).build());</span>
+<span class="nc" id="L75">        ModNetworking.channel().sendToServer(new WaypointListRequestPayload(hand));</span>
+<span class="nc" id="L76">    }</span>
+
+    public void acceptWaypoints(int maximum, WaypointSortMode sortMode,
+                                boolean descending, List&lt;PortalWaypoint&gt; entries) {
+<span class="nc" id="L80">        this.maximum = maximum;</span>
+<span class="nc" id="L81">        this.sortMode = sortMode;</span>
+<span class="nc" id="L82">        this.descending = descending;</span>
+<span class="nc" id="L83">        waypoints.clear();</span>
+<span class="nc" id="L84">        waypoints.addAll(entries);</span>
+<span class="nc" id="L85">        updateSortButtons();</span>
+<span class="nc" id="L86">        clampScroll();</span>
+<span class="nc" id="L87">    }</span>
+
+    private Component sortText(WaypointSortMode mode) {
+<span class="nc bnc" id="L90" title="All 3 branches missed.">        String key = switch (mode) {</span>
+<span class="nc" id="L91">            case CUSTOM -&gt; &quot;gui.rick_technology.sort_custom&quot;;</span>
+<span class="nc" id="L92">            case NAME -&gt; &quot;gui.rick_technology.sort_name&quot;;</span>
+<span class="nc" id="L93">            case TIME -&gt; &quot;gui.rick_technology.sort_time&quot;;</span>
+        };
+<span class="nc bnc" id="L95" title="All 4 branches missed.">        String arrow = sortMode == mode &amp;&amp; mode != WaypointSortMode.CUSTOM</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">                ? (descending ? &quot;▼&quot; : &quot;▲&quot;) : &quot;&quot;;</span>
+<span class="nc" id="L97">        return Component.translatable(key, arrow);</span>
+    }
+
+    private void selectSort(WaypointSortMode mode) {
+<span class="nc bnc" id="L101" title="All 6 branches missed.">        if (sortMode == mode &amp;&amp; mode != WaypointSortMode.CUSTOM) descending = !descending;</span>
+        else {
+<span class="nc" id="L103">            sortMode = mode;</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">            descending = mode == WaypointSortMode.TIME;</span>
+        }
+<span class="nc" id="L106">        updateSortButtons();</span>
+<span class="nc" id="L107">        scroll = 0;</span>
+<span class="nc" id="L108">        ModNetworking.channel().sendToServer(new WaypointOrderPayload(WaypointOrderPayload.Action.SET_SORT,</span>
+                hand, WaypointMutationPayload.NEW_ID, sortMode, descending));
+<span class="nc" id="L110">    }</span>
+
+    private void updateSortButtons() {
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        if (customSortButton == null) return;</span>
+<span class="nc" id="L114">        customSortButton.setMessage(sortText(WaypointSortMode.CUSTOM));</span>
+<span class="nc" id="L115">        nameSortButton.setMessage(sortText(WaypointSortMode.NAME));</span>
+<span class="nc" id="L116">        timeSortButton.setMessage(sortText(WaypointSortMode.TIME));</span>
+<span class="nc" id="L117">    }</span>
+
+    private List&lt;PortalWaypoint&gt; visibleEntries() {
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        String filter = search == null ? &quot;&quot; : search.getValue().trim().toLowerCase(Locale.ROOT);</span>
+<span class="nc" id="L121">        var stream = waypoints.stream().filter(entry -&gt; entry.name().toLowerCase(Locale.ROOT).contains(filter));</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (sortMode == WaypointSortMode.CUSTOM) return stream.toList();</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        Comparator&lt;PortalWaypoint&gt; comparator = sortMode == WaypointSortMode.TIME</span>
+<span class="nc" id="L124">                ? Comparator.comparingLong(PortalWaypoint::createdAt)</span>
+<span class="nc" id="L125">                : Comparator.comparing(PortalWaypoint::name, String.CASE_INSENSITIVE_ORDER);</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (descending) comparator = comparator.reversed();</span>
+<span class="nc" id="L127">        return stream.sorted(comparator).toList();</span>
+    }
+
+    private void createWaypoint() {
+<span class="nc bnc" id="L131" title="All 6 branches missed.">        if (minecraft == null || minecraft.player == null || waypoints.size() &gt;= maximum) return;</span>
+<span class="nc" id="L132">        int number = 1;</span>
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        while (containsDefaultName(number)) number++;</span>
+<span class="nc" id="L134">        String name = Component.translatable(&quot;gui.rick_technology.waypoint_default_name&quot;, number).getString();</span>
+<span class="nc" id="L135">        PortalWaypoint draft = new PortalWaypoint(WaypointMutationPayload.NEW_ID, name,</span>
+<span class="nc" id="L136">                minecraft.player.getBlockX(), minecraft.player.getBlockY(), minecraft.player.getBlockZ(),</span>
+<span class="nc" id="L137">                minecraft.player.level().dimension().location(), defaultHorizontal,</span>
+<span class="nc" id="L138">                WaypointColors.defaultFor(tier), System.currentTimeMillis());</span>
+<span class="nc" id="L139">        minecraft.setScreen(new PortalWaypointEditScreen(this, hand, draft, true));</span>
+<span class="nc" id="L140">    }</span>
+
+    private boolean containsDefaultName(int number) {
+<span class="nc" id="L143">        String candidate = Component.translatable(&quot;gui.rick_technology.waypoint_default_name&quot;, number).getString();</span>
+<span class="nc" id="L144">        return waypoints.stream().anyMatch(entry -&gt; entry.name().equals(candidate));</span>
+    }
+
+    private boolean canMove(PortalWaypoint entry, int direction) {
+<span class="nc bnc" id="L148" title="All 6 branches missed.">        if (sortMode != WaypointSortMode.CUSTOM || search == null || !search.getValue().isBlank()) return false;</span>
+<span class="nc" id="L149">        int index = waypoints.indexOf(entry);</span>
+<span class="nc bnc" id="L150" title="All 6 branches missed.">        return index &gt;= 0 &amp;&amp; index + direction &gt;= 0 &amp;&amp; index + direction &lt; waypoints.size();</span>
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        if (super.mouseClicked(mouseX, mouseY, button)) return true;</span>
+<span class="nc" id="L156">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L157">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L158">        List&lt;PortalWaypoint&gt; entries = visibleEntries();</span>
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        for (int row = 0; row &lt; 6; row++) {</span>
+<span class="nc" id="L160">            int index = scroll + row;</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">            if (index &gt;= entries.size()) break;</span>
+<span class="nc" id="L162">            int y = top + 58 + row * ROW_HEIGHT;</span>
+<span class="nc bnc" id="L163" title="All 4 branches missed.">            if (mouseY &lt; y || mouseY &gt;= y + 19) continue;</span>
+<span class="nc" id="L164">            PortalWaypoint entry = entries.get(index);</span>
+<span class="nc bnc" id="L165" title="All 6 branches missed.">            if (mouseX &gt;= left + 186 &amp;&amp; mouseX &lt; left + 204 &amp;&amp; canMove(entry, -1)) {</span>
+<span class="nc" id="L166">                playButtonSound();</span>
+<span class="nc" id="L167">                ModNetworking.channel().sendToServer(new WaypointOrderPayload(WaypointOrderPayload.Action.MOVE_UP,</span>
+<span class="nc" id="L168">                        hand, entry.id(), sortMode, descending));</span>
+<span class="nc" id="L169">                return true;</span>
+            }
+<span class="nc bnc" id="L171" title="All 6 branches missed.">            if (mouseX &gt;= left + 206 &amp;&amp; mouseX &lt; left + 224 &amp;&amp; canMove(entry, 1)) {</span>
+<span class="nc" id="L172">                playButtonSound();</span>
+<span class="nc" id="L173">                ModNetworking.channel().sendToServer(new WaypointOrderPayload(WaypointOrderPayload.Action.MOVE_DOWN,</span>
+<span class="nc" id="L174">                        hand, entry.id(), sortMode, descending));</span>
+<span class="nc" id="L175">                return true;</span>
+            }
+<span class="nc bnc" id="L177" title="All 4 branches missed.">            if (mouseX &gt;= left + 226 &amp;&amp; mouseX &lt; left + 266) {</span>
+<span class="nc" id="L178">                playButtonSound();</span>
+<span class="nc" id="L179">                parent.applyWaypoint(entry);</span>
+<span class="nc" id="L180">                minecraft.setScreen(parent);</span>
+<span class="nc" id="L181">                return true;</span>
+            }
+<span class="nc bnc" id="L183" title="All 4 branches missed.">            if (mouseX &gt;= left + 268 &amp;&amp; mouseX &lt; left + 306) {</span>
+<span class="nc" id="L184">                playButtonSound();</span>
+<span class="nc" id="L185">                minecraft.setScreen(new PortalWaypointEditScreen(this, hand, entry, false));</span>
+<span class="nc" id="L186">                return true;</span>
+            }
+<span class="nc bnc" id="L188" title="All 4 branches missed.">            if (mouseX &gt;= left + 308 &amp;&amp; mouseX &lt; left + 350) {</span>
+<span class="nc" id="L189">                playButtonSound();</span>
+<span class="nc" id="L190">                minecraft.setScreen(new ClearConfirmScreen(confirmed -&gt; {</span>
+<span class="nc" id="L191">                    minecraft.setScreen(this);</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">                    if (confirmed) ModNetworking.channel().sendToServer(new WaypointMutationPayload(</span>
+<span class="nc" id="L193">                            WaypointMutationPayload.Action.DELETE, hand, entry.id(), &quot;&quot;, 0, 0, 0,</span>
+<span class="nc" id="L194">                            entry.dimension(), false, 0));</span>
+<span class="nc" id="L195">                }, Component.translatable(&quot;gui.rick_technology.waypoint_delete_title&quot;),</span>
+<span class="nc" id="L196">                        Component.translatable(&quot;gui.rick_technology.waypoint_delete_prompt&quot;, entry.name())));</span>
+<span class="nc" id="L197">                return true;</span>
+            }
+        }
+<span class="nc" id="L200">        return false;</span>
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+<span class="nc" id="L205">        scroll -= (int)Math.signum(delta);</span>
+<span class="nc" id="L206">        clampScroll();</span>
+<span class="nc" id="L207">        return true;</span>
+    }
+
+<span class="nc" id="L210">    private void clampScroll() { scroll = Mth.clamp(scroll, 0, Math.max(0, visibleEntries().size() - 6)); }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L214">        graphics.fill(0, 0, width, height, 0x88000000);</span>
+<span class="nc" id="L215">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L216">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L217">        graphics.fill(left, top, left + WIDTH, top + HEIGHT, 0xF0131B22);</span>
+<span class="nc" id="L218">        graphics.fill(left + 3, top + 3, left + WIDTH - 3, top + HEIGHT - 3, 0xFF24343D);</span>
+<span class="nc" id="L219">        graphics.drawString(font, title, left + 10, top + 11, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L220">        List&lt;PortalWaypoint&gt; entries = visibleEntries();</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">        for (int row = 0; row &lt; 6; row++) {</span>
+<span class="nc" id="L222">            int index = scroll + row;</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">            if (index &gt;= entries.size()) break;</span>
+<span class="nc" id="L224">            PortalWaypoint entry = entries.get(index);</span>
+<span class="nc" id="L225">            int y = top + 58 + row * ROW_HEIGHT;</span>
+<span class="nc" id="L226">            graphics.fill(left + 10, y, left + 350, y + 19, 0xFF10191E);</span>
+<span class="nc" id="L227">            graphics.fill(left + 15, y + 5, left + 24, y + 14, WaypointColors.argb(entry.color()));</span>
+<span class="nc" id="L228">            graphics.drawString(font, font.plainSubstrByWidth(entry.name(), 150), left + 29, y + 6,</span>
+<span class="nc" id="L229">                    WaypointColors.argb(entry.color()), false);</span>
+<span class="nc" id="L230">            drawMiniButton(graphics, left + 186, y, 18, Component.literal(&quot;▲&quot;), canMove(entry, -1));</span>
+<span class="nc" id="L231">            drawMiniButton(graphics, left + 206, y, 18, Component.literal(&quot;▼&quot;), canMove(entry, 1));</span>
+<span class="nc" id="L232">            drawMiniButton(graphics, left + 226, y, 40, Component.translatable(&quot;gui.rick_technology.select&quot;), true);</span>
+<span class="nc" id="L233">            drawMiniButton(graphics, left + 268, y, 38, Component.translatable(&quot;gui.rick_technology.edit&quot;), true);</span>
+<span class="nc" id="L234">            drawMiniButton(graphics, left + 308, y, 42, Component.translatable(&quot;gui.rick_technology.delete&quot;), true);</span>
+        }
+<span class="nc" id="L236">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.waypoint_count&quot;,</span>
+<span class="nc" id="L237">                waypoints.size(), maximum), left + 10, top + 220, 0xFFB9CED7, false);</span>
+<span class="nc" id="L238">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L239">    }</span>
+
+    private void drawMiniButton(GuiGraphics graphics, int x, int y, int width, Component text, boolean active) {
+<span class="nc bnc" id="L242" title="All 2 branches missed.">        graphics.fill(x, y, x + width, y + 19, active ? 0xFF56636A : 0xFF303A3F);</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        graphics.drawCenteredString(font, text, x + width / 2, y + 6, active ? 0xFFFFFFFF : 0xFF7C858A);</span>
+<span class="nc" id="L244">    }</span>
+
+    private void playButtonSound() {
+<span class="nc" id="L247">        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));</span>
+<span class="nc" id="L248">    }</span>
+
+    @Override
+    public void renderBackground(GuiGraphics graphics) {
+        // The panel draws its own clear dim layer before Screen.render() is called.
+        // Keeping this empty prevents Screen.render() from applying the vanilla blur a second time.
+<span class="nc" id="L254">    }</span>
+
+    @Override
+    public boolean isPauseScreen() {
+<span class="nc" id="L258">        return false;</span>
+    }
+
+<span class="nc" id="L261">    @Override public void onClose() { minecraft.setScreen(parent); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

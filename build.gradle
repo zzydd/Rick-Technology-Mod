@@ -65,7 +65,6 @@ minecraft {
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
         }
-
         data {
             // example of overriding the workingDirectory set in configureEach above
             workingDirectory project.file('run-data')
@@ -139,3 +138,5 @@ idea {
         downloadJavadoc = true
     }
 }
+
+

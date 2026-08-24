@@ -34,6 +34,8 @@ public final class ClientModEvents {
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(ClientGameEvents.CLOSE_PORTALS);
+        event.register(ClientGameEvents.RANDOM_PORTAL_TARGET);
+        event.register(ClientGameEvents.CONFIRM_PORTAL_TARGET);
     }
 
     private ClientModEvents() {

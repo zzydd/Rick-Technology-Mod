@@ -29,7 +29,7 @@ public record MenuOpenDataPayload(int handOrdinal, BlockPos pos, int tier, int r
 
     public static void handle(MenuOpenDataPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> cn.zzydd.mcmod.rick_technology.client.EmitterClientState.receiveMenuOpen(payload));
+        context.enqueueWork(() -> ModNetworking.receiveMenuOpen(payload));
         context.setPacketHandled(true);
     }
 }

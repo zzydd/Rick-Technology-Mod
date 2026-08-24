@@ -6,7 +6,7 @@
     }
   },
   "display": {
-    "icon": {"item": "rick_technology:green_portal_reagent"},
+    "icon": {"item": "rick_technology:green_portal_icon"},
     "title": {
       "translate": "advancements.rick_technology.interdimensional_teleportation.title"
     },

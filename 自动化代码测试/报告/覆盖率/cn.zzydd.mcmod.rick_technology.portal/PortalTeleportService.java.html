@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalTeleportService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.portal</a> &gt; <span class="el_source">PortalTeleportService.java</span></div><h1>PortalTeleportService.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.portal;
+
+import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
+import cn.zzydd.mcmod.rick_technology.util.EntityPortalData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+public final class PortalTeleportService {
+    /*
+     * EntitySectionStorage packs section X/Z into a finite-width long key and
+     * expands every collision query by two blocks. A query touching the edge
+     * of that range can wrap the sorted-set bounds and crash before it returns
+     * any entities. Block collision lookup does not use that entity index.
+     */
+    private static final double MIN_SAFE_ENTITY_SECTION_QUERY = -33_554_429.0;
+    private static final double MAX_SAFE_ENTITY_SECTION_QUERY = 33_554_429.0;
+    private static final String CYCLE_PAIR_TAG = &quot;rick_technology:terminal_velocity_pair&quot;;
+    private static final String CYCLE_START_TAG = &quot;rick_technology:terminal_velocity_start&quot;;
+    private static final String CYCLE_STEPS_TAG = &quot;rick_technology:terminal_velocity_steps&quot;;
+    private static final double EXIT_CLEARANCE = 0.28;
+    private static final double EXIT_SEARCH_STEP = 0.25;
+
+    public static TraversalResult tryTeleport(Entity entity, PortalEntity source) {
+<span class="nc bnc" id="L43" title="All 4 branches missed.">        if (entity.isPassenger() || !source.transmissionEnabled()) return TraversalResult.BLOCKED;</span>
+<span class="nc" id="L44">        PortalEntity target = PortalPairService.partner(source);</span>
+<span class="nc bnc" id="L45" title="All 6 branches missed.">        if (target == null || !target.transmissionEnabled() || target.phase() != PortalEntity.PHASE_STABLE) {</span>
+<span class="nc" id="L46">            return TraversalResult.BLOCKED;</span>
+        }
+<span class="nc bnc" id="L48" title="All 2 branches missed.">        if (!(target.level() instanceof ServerLevel targetLevel)) return TraversalResult.BLOCKED;</span>
+
+<span class="nc" id="L50">        Vec3 oldCenter = entity.getBoundingBox().getCenter();</span>
+<span class="nc" id="L51">        double entrySide = source.signedPlaneDistance(new Vec3(</span>
+<span class="nc" id="L52">                entity.xo, entity.yo + entity.getBbHeight() * 0.5, entity.zo));</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if (Math.abs(entrySide) &lt; 1.0E-4) entrySide = source.signedPlaneDistance(oldCenter);</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        double sideSign = entrySide &gt;= 0.0 ? 1.0 : -1.0;</span>
+<span class="nc" id="L55">        Basis sourceBasis = Basis.entering(source.normal(), sideSign);</span>
+<span class="nc" id="L56">        Basis preferredTargetBasis = Basis.exiting(target.normal(), sideSign);</span>
+<span class="nc" id="L57">        Vec3 relative = oldCenter.subtract(source.position());</span>
+<span class="nc" id="L58">        double localU = relative.dot(sourceBasis.u());</span>
+<span class="nc" id="L59">        double localV = relative.dot(sourceBasis.v());</span>
+
+<span class="nc" id="L61">        ExitSolution exit = findSafeExit(entity, targetLevel, target, preferredTargetBasis, localU, localV);</span>
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        if (exit == null) return TraversalResult.BLOCKED;</span>
+
+<span class="nc" id="L64">        Vec3 transformedVelocity = transform(entity.getDeltaMovement(), sourceBasis, exit.basis());</span>
+<span class="nc" id="L65">        Vec3 transformedLook = transform(entity.getLookAngle(), sourceBasis, exit.basis()).normalize();</span>
+<span class="nc" id="L66">        float yaw = (float)(Mth.atan2(-transformedLook.x, transformedLook.z) * Mth.RAD_TO_DEG);</span>
+<span class="nc" id="L67">        float pitch = (float)(Math.asin(Mth.clamp(-transformedLook.y, -1.0, 1.0)) * Mth.RAD_TO_DEG);</span>
+<span class="nc" id="L68">        Vec3 destination = centerToPosition(entity, exit.center());</span>
+
+<span class="nc" id="L70">        ServerLevel sourceLevel = (ServerLevel) source.level();</span>
+<span class="nc" id="L71">        playTeleportSound(sourceLevel, source.position());</span>
+
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        boolean extremeDestination = Math.abs(destination.x) &gt;= Level.MAX_LEVEL_SIZE</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">                || Math.abs(destination.z) &gt;= Level.MAX_LEVEL_SIZE;</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (extremeDestination) {</span>
+<span class="nc" id="L76">            RickPortalTechnology.LOGGER.info(</span>
+                    &quot;[BTC_COORD] Yellow traversal requested: entity={} source={} target={} destination=({}, {}, {})&quot;,
+<span class="nc" id="L78">                    entity.getUUID(), source.position(), target.position(),</span>
+<span class="nc" id="L79">                    destination.x, destination.y, destination.z);</span>
+        }
+
+<span class="nc bnc" id="L82" title="All 2 branches missed.">        boolean grantsYellowPass = target.style() == PortalStyle.YELLOW</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                &amp;&amp; ServerConfig.evilMortyBypassesWorldBorder();</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        ResourceLocation previousPass = EntityPortalData.hasYellowBorderPass(entity)</span>
+<span class="nc" id="L85">                ? EntityPortalData.yellowBorderPassDimension(entity)</span>
+<span class="nc" id="L86">                : null;</span>
+        // Install destination authorization before applying the transition so
+        // no same-tick movement/collision path can observe an unauthorized
+        // yellow arrival and push it back once.
+<span class="nc bnc" id="L90" title="All 2 branches missed.">        if (grantsYellowPass) {</span>
+<span class="nc" id="L91">            EntityPortalData.setYellowBorderPassDimension(entity, targetLevel.dimension().location());</span>
+        }
+
+        // Same-dimension travel for non-player entities must NOT go through
+        // Entity#changeDimension: that path rebuilds the entity and joins the
+        // fresh instance into the target level, but the old instance (same UUID)
+        // is still registered there, so PersistentEntitySectionManager rejects
+        // the new one (&quot;UUID of added entity already exists&quot;) and the entity
+        // vanishes after the old instance is removed. Vanilla portals never
+        // teleport within one level, so vanilla never hits this; our portals do.
+        // Move the existing entity in place instead; cross-dimension travel keeps
+        // changeDimension (target level has no duplicate UUID).
+<span class="nc bnc" id="L103" title="All 4 branches missed.">        if (!(entity instanceof ServerPlayer) &amp;&amp; sourceLevel == targetLevel) {</span>
+<span class="nc" id="L104">            entity.moveTo(destination.x, destination.y, destination.z, yaw, pitch);</span>
+<span class="nc" id="L105">            entity.setDeltaMovement(transformedVelocity);</span>
+<span class="nc" id="L106">            entity.fallDistance = 0.0F;</span>
+<span class="nc" id="L107">            entity.setPortalCooldown(20);</span>
+            // The 1.20.1 portal-interaction scan builds the swept AABB from the
+            // previous-tick position (xo/yo/zo). Without syncing them after an
+            // in-place move, the next scan sees a bounding box spanning from the
+            // old to the extreme new position and the chunk index explodes.
+<span class="nc" id="L112">            entity.xo = entity.getX();</span>
+<span class="nc" id="L113">            entity.yo = entity.getY();</span>
+<span class="nc" id="L114">            entity.zo = entity.getZ();</span>
+<span class="nc" id="L115">            EntityPortalData.setExitLock(entity, target.getUUID());</span>
+<span class="nc bnc" id="L116" title="All 4 branches missed.">            if (grantsYellowPass &amp;&amp; !targetLevel.getWorldBorder().isWithinBounds(entity.getBoundingBox())) {</span>
+<span class="nc" id="L117">                EntityPortalData.setYellowBorderPassDimension(entity, targetLevel.dimension().location());</span>
+            }
+<span class="nc" id="L119">            playTeleportSound(targetLevel, exit.center());</span>
+<span class="nc" id="L120">            return TraversalResult.TELEPORTED;</span>
+        }
+
+<span class="nc" id="L123">        net.minecraftforge.common.util.ITeleporter teleporter = new net.minecraftforge.common.util.ITeleporter() {</span>
+            @Override
+            public PortalInfo getPortalInfo(Entity teleported, ServerLevel destLevel,
+                                            java.util.function.Function&lt;ServerLevel, PortalInfo&gt; defaultPortalInfo) {
+<span class="nc" id="L127">                return new PortalInfo(destination, transformedVelocity, yaw, pitch);</span>
+            }
+
+            @Override
+            public boolean playTeleportSound(ServerPlayer teleported, ServerLevel sourceLevel,
+                                             ServerLevel destLevel) {
+                // Keep the vanilla teleport sound out of portal travel; only the
+                // project's own portal_travel sound plays at both endpoints below.
+<span class="nc" id="L135">                return false;</span>
+            }
+
+            @Override
+            public Entity placeEntity(Entity teleported, ServerLevel currentLevel, ServerLevel destLevel,
+                                      float teleportYaw,
+                                      java.util.function.Function&lt;Boolean, Entity&gt; defaultEntity) {
+<span class="nc" id="L142">                Entity placed = defaultEntity.apply(false);</span>
+<span class="nc" id="L143">                placed.setDeltaMovement(transformedVelocity);</span>
+<span class="nc" id="L144">                placed.setYRot(yaw);</span>
+<span class="nc" id="L145">                placed.setXRot(pitch);</span>
+<span class="nc" id="L146">                placed.setYHeadRot(yaw);</span>
+<span class="nc" id="L147">                placed.fallDistance = 0.0F;</span>
+<span class="nc" id="L148">                placed.setPortalCooldown(20);</span>
+<span class="nc" id="L149">                EntityPortalData.setExitLock(placed, target.getUUID());</span>
+<span class="nc bnc" id="L150" title="All 4 branches missed.">                if (grantsYellowPass &amp;&amp; !destLevel.getWorldBorder().isWithinBounds(placed.getBoundingBox())) {</span>
+<span class="nc" id="L151">                    EntityPortalData.setYellowBorderPassDimension(placed, destLevel.dimension().location());</span>
+                }
+<span class="nc" id="L153">                return placed;</span>
+            }
+        };
+<span class="nc bnc" id="L156" title="All 2 branches missed.">        Entity moved = target.style() == PortalStyle.YELLOW</span>
+<span class="nc" id="L157">                ? RickTechnologyApi.withExtremeCoordinateTransition(entity,</span>
+<span class="nc" id="L158">                () -&gt; entity.changeDimension(targetLevel, teleporter))</span>
+<span class="nc" id="L159">                : entity.changeDimension(targetLevel, teleporter);</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">        if (moved == null) {</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">            if (previousPass == null) EntityPortalData.removeYellowBorderPass(entity);</span>
+<span class="nc" id="L162">            else EntityPortalData.setYellowBorderPassDimension(entity, previousPass);</span>
+<span class="nc" id="L163">            return TraversalResult.BLOCKED;</span>
+        }
+        // Sync the previous-tick position like the in-place branch above: the
+        // 1.20.1 portal-interaction scan builds its swept AABB from xo/yo/zo,
+        // and a stale pre-teleport value would make the next scan span from the
+        // old to the extreme new position, exploding the chunk index.
+<span class="nc" id="L169">        moved.xo = moved.getX();</span>
+<span class="nc" id="L170">        moved.yo = moved.getY();</span>
+<span class="nc" id="L171">        moved.zo = moved.getZ();</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">        if (extremeDestination) {</span>
+<span class="nc" id="L173">            RickPortalTechnology.LOGGER.info(</span>
+                    &quot;[BTC_COORD] Yellow traversal applied: entity={} actual=({}, {}, {}) dimension={} extremeAuthorized={}&quot;,
+<span class="nc" id="L175">                    moved.getUUID(), moved.getX(), moved.getY(), moved.getZ(),</span>
+<span class="nc" id="L176">                    moved.level().dimension().location(), RickTechnologyApi.mayUseExtremeCoordinates(moved));</span>
+        }
+<span class="nc bnc" id="L178" title="All 4 branches missed.">        if (grantsYellowPass &amp;&amp; !targetLevel.getWorldBorder().isWithinBounds(moved.getBoundingBox())) {</span>
+<span class="nc" id="L179">            EntityPortalData.setYellowBorderPassDimension(moved, targetLevel.dimension().location());</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">            if (extremeDestination) {</span>
+<span class="nc" id="L181">                RickPortalTechnology.LOGGER.info(</span>
+                        &quot;[BTC_COORD] Yellow border pass granted: entity={} actual=({}, {}, {}) dimension={}&quot;,
+<span class="nc" id="L183">                        moved.getUUID(), moved.getX(), moved.getY(), moved.getZ(),</span>
+<span class="nc" id="L184">                        targetLevel.dimension().location());</span>
+            }
+<span class="nc bnc" id="L186" title="All 2 branches missed.">            if (moved instanceof ServerPlayer player) {</span>
+<span class="nc" id="L187">                ModAdvancements.grant(player, ModAdvancements.BREAK_FINITE_CURVE);</span>
+            }
+<span class="nc bnc" id="L189" title="All 2 branches missed.">        } else if (grantsYellowPass) {</span>
+<span class="nc" id="L190">            EntityPortalData.removeYellowBorderPass(moved);</span>
+        }
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        if (moved instanceof ServerPlayer player) {</span>
+<span class="nc" id="L193">            recordTerminalVelocityStep(player, source, target, player.server.overworld().getGameTime());</span>
+        }
+<span class="nc" id="L195">        playTeleportSound(targetLevel, exit.center());</span>
+<span class="nc" id="L196">        return TraversalResult.TELEPORTED;</span>
+    }
+
+    private static void recordTerminalVelocityStep(ServerPlayer player, PortalEntity source,
+                                                   PortalEntity target, long gameTime) {
+        // The Portal-inspired challenge requires a pair of floor/ceiling portals.
+        // A horizontal portal has a vertical normal (UP or DOWN).
+<span class="nc bnc" id="L203" title="All 2 branches missed.">        if (source.normal().getAxis() != Direction.Axis.Y</span>
+<span class="nc bnc" id="L204" title="All 2 branches missed.">                || target.normal().getAxis() != Direction.Axis.Y) {</span>
+<span class="nc" id="L205">            return;</span>
+        }
+<span class="nc" id="L207">        var data = player.getPersistentData();</span>
+<span class="nc bnc" id="L208" title="All 4 branches missed.">        boolean samePair = data.hasUUID(CYCLE_PAIR_TAG) &amp;&amp; data.getUUID(CYCLE_PAIR_TAG).equals(source.pairId());</span>
+<span class="nc bnc" id="L209" title="All 4 branches missed.">        boolean withinWindow = samePair &amp;&amp; gameTime - data.getLong(CYCLE_START_TAG) &lt;= 600L;</span>
+
+        int steps;
+<span class="nc bnc" id="L212" title="All 2 branches missed.">        if (!withinWindow) {</span>
+<span class="nc" id="L213">            data.putUUID(CYCLE_PAIR_TAG, source.pairId());</span>
+<span class="nc" id="L214">            data.putLong(CYCLE_START_TAG, gameTime);</span>
+<span class="nc" id="L215">            steps = 1;</span>
+        } else {
+            // This method is reached only after a server-authoritative successful traversal.
+            // Counting those traversals directly avoids endpoint UUID/exit-lock timing from
+            // suppressing otherwise valid A-&gt;B-&gt;A cycles.
+<span class="nc" id="L220">            steps = data.getInt(CYCLE_STEPS_TAG) + 1;</span>
+        }
+<span class="nc" id="L222">        data.putInt(CYCLE_STEPS_TAG, steps);</span>
+
+<span class="nc bnc" id="L224" title="All 2 branches missed.">        if (steps &gt;= 10) {</span>
+<span class="nc" id="L225">            ModAdvancements.grant(player, ModAdvancements.TERMINAL_VELOCITY);</span>
+<span class="nc" id="L226">            data.remove(CYCLE_PAIR_TAG);</span>
+<span class="nc" id="L227">            data.remove(CYCLE_START_TAG);</span>
+<span class="nc" id="L228">            data.remove(CYCLE_STEPS_TAG);</span>
+        }
+<span class="nc" id="L230">    }</span>
+
+<span class="nc" id="L232">    public enum TraversalResult {</span>
+<span class="nc" id="L233">        TELEPORTED,</span>
+<span class="nc" id="L234">        BLOCKED</span>
+    }
+
+    private static ExitSolution findSafeExit(Entity entity, ServerLevel level, PortalEntity target,
+                                             Basis preferredBasis, double preferredU, double preferredV) {
+<span class="nc" id="L239">        double maxOffset = Math.max(0.0, PortalEntity.PASSAGE_RADIUS - entity.getBbWidth() * 0.5 - 0.1);</span>
+<span class="nc" id="L240">        double clampedU = Mth.clamp(preferredU, -maxOffset, maxOffset);</span>
+<span class="nc" id="L241">        double clampedV = Mth.clamp(preferredV, -maxOffset, maxOffset);</span>
+<span class="nc" id="L242">        Vec3 preferredTangent = preferredBasis.u().scale(clampedU)</span>
+<span class="nc" id="L243">                .add(preferredBasis.v().scale(clampedV));</span>
+
+<span class="nc" id="L245">        ExitSolution preferredSide = findSafeExitOnSide(</span>
+                entity, level, target, preferredBasis,
+<span class="nc" id="L247">                preferredTangent.dot(preferredBasis.u()), preferredTangent.dot(preferredBasis.v()), maxOffset);</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">        if (preferredSide != null) return preferredSide;</span>
+
+<span class="nc" id="L250">        Basis oppositeBasis = Basis.create(preferredBasis.forward().scale(-1.0));</span>
+<span class="nc" id="L251">        return findSafeExitOnSide(</span>
+                entity, level, target, oppositeBasis,
+<span class="nc" id="L253">                preferredTangent.dot(oppositeBasis.u()), preferredTangent.dot(oppositeBasis.v()), maxOffset);</span>
+    }
+
+    private static ExitSolution findSafeExitOnSide(Entity entity, ServerLevel level, PortalEntity target,
+                                                    Basis basis, double preferredU, double preferredV,
+                                                    double maxOffset) {
+<span class="nc" id="L259">        double forwardExtent = projectedHalfExtent(entity.getBoundingBox(), target.normal().getAxis());</span>
+
+<span class="nc bnc" id="L261" title="All 2 branches missed.">        for (LocalExit candidateOffset : exitCandidates(preferredU, preferredV, maxOffset)) {</span>
+<span class="nc" id="L262">            double u = candidateOffset.u();</span>
+<span class="nc" id="L263">            double v = candidateOffset.v();</span>
+<span class="nc" id="L264">            Vec3 center = target.position()</span>
+<span class="nc" id="L265">                    .add(basis.u().scale(u))</span>
+<span class="nc" id="L266">                    .add(basis.v().scale(v))</span>
+<span class="nc" id="L267">                    .add(basis.forward().scale(forwardExtent + EXIT_CLEARANCE));</span>
+<span class="nc" id="L268">            Vec3 destination = centerToPosition(entity, center);</span>
+<span class="nc" id="L269">            AABB candidate = entity.getBoundingBox().move(destination.subtract(entity.position()));</span>
+<span class="nc" id="L270">            BlockPos candidateCenter = BlockPos.containing(candidate.getCenter());</span>
+<span class="nc bnc" id="L271" title="All 2 branches missed.">            boolean bypassesEngineLimits = target.style() == PortalStyle.YELLOW</span>
+<span class="nc bnc" id="L272" title="All 2 branches missed.">                    &amp;&amp; RickTechnologyApi.extremeCoordinatesEnabled();</span>
+<span class="nc bnc" id="L273" title="All 4 branches missed.">            boolean withinEngineLimits = (bypassesEngineLimits || Level.isInSpawnableBounds(candidateCenter))</span>
+<span class="nc bnc" id="L274" title="All 2 branches missed.">                    &amp;&amp; candidate.minY &gt;= level.getMinBuildHeight() - 64;</span>
+<span class="nc bnc" id="L275" title="All 2 branches missed.">            boolean withinConfiguredBorder = (target.style() == PortalStyle.YELLOW</span>
+<span class="nc bnc" id="L276" title="All 2 branches missed.">                    &amp;&amp; ServerConfig.evilMortyBypassesWorldBorder())</span>
+<span class="nc bnc" id="L277" title="All 2 branches missed.">                    || level.getWorldBorder().isWithinBounds(candidate);</span>
+<span class="nc bnc" id="L278" title="All 4 branches missed.">            boolean collisionFree = bypassesEngineLimits &amp;&amp; !supportsEntityCollisionQuery(candidate)</span>
+<span class="nc" id="L279">                    ? noBlockCollision(level, entity, candidate)</span>
+<span class="nc" id="L280">                    : level.noCollision(entity, candidate);</span>
+<span class="nc bnc" id="L281" title="All 6 branches missed.">            if (withinEngineLimits &amp;&amp; withinConfiguredBorder &amp;&amp; collisionFree) {</span>
+<span class="nc" id="L282">                return new ExitSolution(center, basis);</span>
+            }
+<span class="nc" id="L284">        }</span>
+<span class="nc" id="L285">        return null;</span>
+    }
+
+    private static boolean supportsEntityCollisionQuery(AABB box) {
+<span class="nc bnc" id="L289" title="All 8 branches missed.">        return box.minX &gt;= MIN_SAFE_ENTITY_SECTION_QUERY</span>
+                &amp;&amp; box.maxX &lt;= MAX_SAFE_ENTITY_SECTION_QUERY
+                &amp;&amp; box.minZ &gt;= MIN_SAFE_ENTITY_SECTION_QUERY
+                &amp;&amp; box.maxZ &lt;= MAX_SAFE_ENTITY_SECTION_QUERY;
+    }
+
+    /**
+     * 1.20.1 has no {@code Level.noBlockCollision}; the block-only shape list
+     * returned by {@code CollisionGetter.getBlockCollisions} is an Iterable, so
+     * scan it manually. Used only when the entity-section index would be unsafe
+     * to query at extreme coordinates.
+     */
+    private static boolean noBlockCollision(ServerLevel level, Entity entity, AABB box) {
+<span class="nc bnc" id="L302" title="All 2 branches missed.">        for (VoxelShape shape : level.getBlockCollisions(entity, box)) {</span>
+<span class="nc bnc" id="L303" title="All 2 branches missed.">            if (!shape.isEmpty()) return false;</span>
+<span class="nc" id="L304">        }</span>
+<span class="nc" id="L305">        return true;</span>
+    }
+
+    private static List&lt;LocalExit&gt; exitCandidates(double preferredU, double preferredV, double maxOffset) {
+<span class="nc" id="L309">        List&lt;LocalExit&gt; candidates = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L310">        candidates.add(new LocalExit(preferredU, preferredV, 0.0));</span>
+<span class="nc" id="L311">        int steps = (int)Math.ceil(maxOffset / EXIT_SEARCH_STEP);</span>
+<span class="nc bnc" id="L312" title="All 2 branches missed.">        for (int uStep = -steps; uStep &lt;= steps; uStep++) {</span>
+<span class="nc" id="L313">            double u = Mth.clamp(uStep * EXIT_SEARCH_STEP, -maxOffset, maxOffset);</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">            for (int vStep = -steps; vStep &lt;= steps; vStep++) {</span>
+<span class="nc" id="L315">                double v = Mth.clamp(vStep * EXIT_SEARCH_STEP, -maxOffset, maxOffset);</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">                if (u * u + v * v &gt; maxOffset * maxOffset + 1.0E-6) continue;</span>
+<span class="nc" id="L317">                double distance = Mth.square(u - preferredU) + Mth.square(v - preferredV);</span>
+<span class="nc" id="L318">                candidates.add(new LocalExit(u, v, distance));</span>
+            }
+        }
+<span class="nc" id="L321">        candidates.sort(Comparator.comparingDouble(LocalExit::distance));</span>
+<span class="nc" id="L322">        return candidates;</span>
+    }
+
+    private static Vec3 centerToPosition(Entity entity, Vec3 center) {
+<span class="nc" id="L326">        AABB box = entity.getBoundingBox();</span>
+<span class="nc" id="L327">        return new Vec3(center.x, center.y - box.getYsize() * 0.5, center.z);</span>
+    }
+
+    private static double projectedHalfExtent(AABB box, Direction.Axis axis) {
+<span class="nc bnc" id="L331" title="All 3 branches missed.">        return switch (axis) {</span>
+<span class="nc" id="L332">            case X -&gt; box.getXsize() * 0.5;</span>
+<span class="nc" id="L333">            case Y -&gt; box.getYsize() * 0.5;</span>
+<span class="nc" id="L334">            case Z -&gt; box.getZsize() * 0.5;</span>
+        };
+    }
+
+    private static Vec3 transform(Vec3 vector, Basis source, Basis target) {
+<span class="nc" id="L339">        return target.u().scale(vector.dot(source.u()))</span>
+<span class="nc" id="L340">                .add(target.v().scale(vector.dot(source.v())))</span>
+<span class="nc" id="L341">                .add(target.forward().scale(vector.dot(source.forward())));</span>
+    }
+
+    private static void playTeleportSound(ServerLevel level, Vec3 pos) {
+<span class="nc" id="L345">        level.playSound(null, pos.x, pos.y, pos.z, ModSoundEvents.PORTAL_TRAVEL.get(),</span>
+                SoundSource.PLAYERS, 1.0F, 1.0F);
+<span class="nc" id="L347">    }</span>
+
+<span class="nc" id="L349">    private record Basis(Vec3 u, Vec3 v, Vec3 forward) {</span>
+        private static Basis entering(Direction normal, double sideSign) {
+<span class="nc" id="L351">            return create(Vec3.atLowerCornerOf(normal.getNormal()).scale(-sideSign));</span>
+        }
+
+        private static Basis exiting(Direction normal, double sideSign) {
+<span class="nc" id="L355">            return create(Vec3.atLowerCornerOf(normal.getNormal()).scale(sideSign));</span>
+        }
+
+        private static Basis create(Vec3 forward) {
+<span class="nc bnc" id="L359" title="All 2 branches missed.">            Vec3 u = Math.abs(forward.y) &gt; 0.5 ? new Vec3(1.0, 0.0, 0.0)</span>
+<span class="nc" id="L360">                    : new Vec3(forward.z, 0.0, -forward.x).normalize();</span>
+<span class="nc" id="L361">            Vec3 v = forward.cross(u).normalize();</span>
+<span class="nc" id="L362">            return new Basis(u, v, forward);</span>
+        }
+    }
+
+<span class="nc" id="L366">    private record ExitSolution(Vec3 center, Basis basis) {</span>
+    }
+
+<span class="nc" id="L369">    private record LocalExit(double u, double v, double distance) {</span>
+    }
+
+    private PortalTeleportService() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

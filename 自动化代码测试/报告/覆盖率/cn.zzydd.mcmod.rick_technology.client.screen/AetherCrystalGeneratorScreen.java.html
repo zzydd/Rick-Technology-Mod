@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AetherCrystalGeneratorScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">AetherCrystalGeneratorScreen.java</span></div><h1>AetherCrystalGeneratorScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.AetherCrystalGeneratorBlockEntity;
+import cn.zzydd.mcmod.rick_technology.menu.AetherCrystalGeneratorMenu;
+import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class AetherCrystalGeneratorScreen extends AbstractContainerScreen&lt;AetherCrystalGeneratorMenu&gt; {
+    public AetherCrystalGeneratorScreen(AetherCrystalGeneratorMenu menu, Inventory inventory, Component title) {
+<span class="nc" id="L13">        super(menu, inventory, title);</span>
+<span class="nc" id="L14">        imageWidth = 260;</span>
+<span class="nc" id="L15">        imageHeight = 202;</span>
+<span class="nc" id="L16">        inventoryLabelY = 98;</span>
+<span class="nc" id="L17">    }</span>
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+<span class="nc" id="L21">        int x = leftPos;</span>
+<span class="nc" id="L22">        int y = topPos;</span>
+<span class="nc" id="L23">        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xF0131B22);</span>
+<span class="nc" id="L24">        graphics.fill(x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, 0xFF24343D);</span>
+
+<span class="nc" id="L26">        graphics.fill(x + 43, y + 28, x + 242, y + 44, 0xFF10191E);</span>
+<span class="nc" id="L27">        int energyFill = (int) ((long) 195 * menu.energy() / AetherCrystalGeneratorBlockEntity.capacity());</span>
+<span class="nc" id="L28">        graphics.fill(x + 45, y + 30, x + 45 + energyFill, y + 42, 0xFF39DDB8);</span>
+
+<span class="nc" id="L30">        drawSlot(graphics, x + 43, y + 48);</span>
+<span class="nc" id="L31">        drawSlot(graphics, x + 223, y + 48);</span>
+<span class="nc" id="L32">        graphics.fill(x + 67, y + 53, x + 143, y + 62, 0xFF10191E);</span>
+<span class="nc" id="L33">        int fuelFill = (int) (72L * menu.burnRemaining()</span>
+<span class="nc" id="L34">                / AetherCrystalGeneratorBlockEntity.maxFuelEnergy());</span>
+<span class="nc" id="L35">        graphics.fill(x + 69, y + 55, x + 69 + fuelFill, y + 60, 0xFFB66CFF);</span>
+
+<span class="nc" id="L37">        graphics.fill(x + 14, y + 88, x + 246, y + 90, 0xFF4F7786);</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">        for (int row = 0; row &lt; 4; row++) {</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">            int slotY = row &lt; 3 ? y + 108 + row * 18 : y + 166;</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">            for (int column = 0; column &lt; 9; column++) drawSlot(graphics, x + 48 + column * 18, slotY);</span>
+        }
+<span class="nc" id="L42">    }</span>
+
+    private static void drawSlot(GuiGraphics graphics, int x, int y) {
+<span class="nc" id="L45">        graphics.fill(x, y, x + 18, y + 18, 0xFF0C1317);</span>
+<span class="nc" id="L46">        graphics.fill(x + 1, y + 1, x + 17, y + 17, 0xFF71828A);</span>
+<span class="nc" id="L47">        graphics.fill(x + 2, y + 2, x + 16, y + 16, 0xFF17242B);</span>
+<span class="nc" id="L48">    }</span>
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+<span class="nc" id="L52">        graphics.drawString(font, title, 12, 9, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L53">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.energy&quot;), 18, 32, 0xFFFFFFFF, true);</span>
+<span class="nc" id="L54">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.energy_value&quot;,</span>
+<span class="nc" id="L55">                        EnergyFormat.compact(menu.energy()),</span>
+<span class="nc" id="L56">                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.capacity())),</span>
+                47, 32, 0xFFFFFFFF, true);
+<span class="nc" id="L58">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.generator_fuel&quot;), 18, 54, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L59">        Component chargeLabel = Component.translatable(&quot;gui.rick_technology.generator_charge&quot;);</span>
+<span class="nc" id="L60">        graphics.drawString(font, chargeLabel, 217 - font.width(chargeLabel), 54, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L61">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.generator_output&quot;,</span>
+<span class="nc" id="L62">                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.outputRate())),</span>
+                18, 72, 0xFFFFFFFF, false);
+<span class="nc bnc" id="L64" title="All 4 branches missed.">        String stateKey = menu.active() ? &quot;generating&quot; : menu.burnRemaining() &gt; 0 ? &quot;paused&quot; : &quot;idle&quot;;</span>
+<span class="nc" id="L65">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.generator_&quot; + stateKey),</span>
+                123, 72, 0xFFFFFFFF, false);
+<span class="nc" id="L67">        graphics.drawString(font, playerInventoryTitle, 49, inventoryLabelY, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L68">    }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L72">        renderBackground(graphics);</span>
+<span class="nc" id="L73">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L74">        renderTooltip(graphics, mouseX, mouseY);</span>
+<span class="nc" id="L75">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

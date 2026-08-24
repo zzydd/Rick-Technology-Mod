@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AetherCrystalGeneratorMenu.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.menu</a> &gt; <span class="el_source">AetherCrystalGeneratorMenu.java</span></div><h1>AetherCrystalGeneratorMenu.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.menu;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.AetherCrystalGeneratorBlockEntity;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.registry.ModMenus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.items.ItemStackHandler;
+import net.minecraftforge.items.SlotItemHandler;
+
+import java.util.function.IntSupplier;
+
+public final class AetherCrystalGeneratorMenu extends AbstractContainerMenu {
+    private static final int MACHINE_SLOTS = 2;
+    private BlockPos pos;
+    private final SplitIntData energyData;
+    private final SplitIntData burnRemainingData;
+    private final SplitIntData burnTotalData;
+    private final DataSlot activeData;
+
+    public AetherCrystalGeneratorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
+        // Forge 1.20.1 menus get an empty buffer; the position arrives via MenuOpenDataPayload.
+<span class="nc" id="L29">        this(id, inventory, BlockPos.ZERO, null);</span>
+<span class="nc" id="L30">    }</span>
+
+    public void setClientPos(BlockPos pos) {
+<span class="nc" id="L33">        this.pos = pos;</span>
+<span class="nc" id="L34">    }</span>
+
+    public AetherCrystalGeneratorMenu(int id, Inventory inventory, AetherCrystalGeneratorBlockEntity generator) {
+<span class="nc" id="L37">        this(id, inventory, generator.getBlockPos(), generator);</span>
+<span class="nc" id="L38">    }</span>
+
+    private AetherCrystalGeneratorMenu(
+            int id, Inventory inventory, BlockPos pos, AetherCrystalGeneratorBlockEntity generator
+    ) {
+<span class="nc" id="L43">        super(ModMenus.AETHER_CRYSTAL_GENERATOR.get(), id);</span>
+<span class="nc" id="L44">        this.pos = pos;</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        ItemStackHandler handler = generator == null ? clientHandler() : generator.items();</span>
+<span class="nc" id="L46">        addSlot(new SlotItemHandler(handler, AetherCrystalGeneratorBlockEntity.FUEL_SLOT, 44, 49));</span>
+<span class="nc" id="L47">        addSlot(new SlotItemHandler(handler, AetherCrystalGeneratorBlockEntity.CHARGE_SLOT, 224, 49));</span>
+
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        for (int row = 0; row &lt; 3; row++) {</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">            for (int column = 0; column &lt; 9; column++) {</span>
+<span class="nc" id="L51">                addSlot(new Slot(inventory, column + row * 9 + 9, 49 + column * 18, 109 + row * 18));</span>
+            }
+        }
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        for (int column = 0; column &lt; 9; column++) {</span>
+<span class="nc" id="L55">            addSlot(new Slot(inventory, column, 49 + column * 18, 167));</span>
+        }
+
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        energyData = splitData(generator, generator == null ? null : generator::getEnergyStored);</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        burnRemainingData = splitData(generator, generator == null ? null : generator::burnTimeRemaining);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        burnTotalData = splitData(generator, generator == null ? null : generator::burnTimeTotal);</span>
+<span class="nc" id="L61">        addDataSlot(energyData.lowSlot());</span>
+<span class="nc" id="L62">        addDataSlot(energyData.highSlot());</span>
+<span class="nc" id="L63">        addDataSlot(burnRemainingData.lowSlot());</span>
+<span class="nc" id="L64">        addDataSlot(burnRemainingData.highSlot());</span>
+<span class="nc" id="L65">        addDataSlot(burnTotalData.lowSlot());</span>
+<span class="nc" id="L66">        addDataSlot(burnTotalData.highSlot());</span>
+<span class="nc" id="L67">        activeData = addDataSlot(activeData(generator));</span>
+<span class="nc" id="L68">    }</span>
+
+    private static SplitIntData splitData(AetherCrystalGeneratorBlockEntity generator,
+                                          IntSupplier value) {
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        return generator == null ? SplitIntData.client(0) : SplitIntData.server(value);</span>
+    }
+
+    private static ItemStackHandler clientHandler() {
+<span class="nc" id="L76">        return new ItemStackHandler(2) {</span>
+            @Override public boolean isItemValid(int slot, ItemStack stack) {
+<span class="nc bnc" id="L78" title="All 2 branches missed.">                return slot == AetherCrystalGeneratorBlockEntity.FUEL_SLOT</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                        ? AetherCrystalGeneratorBlockEntity.fuelTicks(stack) &gt; 0</span>
+<span class="nc" id="L80">                        : stack.getItem() instanceof PortalGunItem;</span>
+            }
+            @Override public int getSlotLimit(int slot) {
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                return slot == AetherCrystalGeneratorBlockEntity.CHARGE_SLOT ? 1 : super.getSlotLimit(slot);</span>
+            }
+        };
+    }
+
+    private static DataSlot activeData(AetherCrystalGeneratorBlockEntity generator) {
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if (generator == null) return DataSlot.standalone();</span>
+<span class="nc" id="L90">        return new DataSlot() {</span>
+            @Override public int get() {
+<span class="nc bnc" id="L92" title="All 2 branches missed.">                return generator.active() ? 1 : 0;</span>
+            }
+<span class="nc" id="L94">            @Override public void set(int value) { }</span>
+        };
+    }
+
+<span class="nc" id="L98">    public int energy() { return energyData.get(); }</span>
+<span class="nc" id="L99">    public int burnRemaining() { return burnRemainingData.get(); }</span>
+<span class="nc" id="L100">    public int burnTotal() { return burnTotalData.get(); }</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">    public boolean active() { return activeData.get() != 0; }</span>
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+<span class="nc" id="L105">        Slot slot = slots.get(index);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (!slot.hasItem()) return ItemStack.EMPTY;</span>
+<span class="nc" id="L107">        ItemStack current = slot.getItem();</span>
+<span class="nc" id="L108">        ItemStack original = current.copy();</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if (index &lt; MACHINE_SLOTS) {</span>
+<span class="nc bnc" id="L110" title="All 2 branches missed.">            if (!moveItemStackTo(current, MACHINE_SLOTS, slots.size(), true)) return ItemStack.EMPTY;</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        } else if (AetherCrystalGeneratorBlockEntity.fuelTicks(current) &gt; 0) {</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">            if (!moveItemStackTo(current, 0, 1, false)) return ItemStack.EMPTY;</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        } else if (current.getItem() instanceof PortalGunItem) {</span>
+<span class="nc bnc" id="L114" title="All 2 branches missed.">            if (!moveItemStackTo(current, 1, 2, false)) return ItemStack.EMPTY;</span>
+        } else {
+<span class="nc" id="L116">            return ItemStack.EMPTY;</span>
+        }
+<span class="nc bnc" id="L118" title="All 2 branches missed.">        if (current.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();</span>
+<span class="nc" id="L119">        return original;</span>
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+<span class="nc bnc" id="L124" title="All 2 branches missed.">        return player.level().getBlockEntity(pos) instanceof AetherCrystalGeneratorBlockEntity</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">                &amp;&amp; player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) &lt;= 64.0;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

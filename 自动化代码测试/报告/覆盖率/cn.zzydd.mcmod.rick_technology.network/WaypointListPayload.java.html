@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WaypointListPayload.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.network</a> &gt; <span class="el_source">WaypointListPayload.java</span></div><h1>WaypointListPayload.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.network;
+
+import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint;
+import cn.zzydd.mcmod.rick_technology.waypoint.WaypointSortMode;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+<span class="nc" id="L13">public record WaypointListPayload(InteractionHand hand, int maximum, WaypointSortMode sortMode,</span>
+                                  boolean descending, List&lt;PortalWaypoint&gt; waypoints) {
+    public static WaypointListPayload decode(FriendlyByteBuf buffer) {
+<span class="nc" id="L16">        InteractionHand hand = InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))];</span>
+<span class="nc" id="L17">        int maximum = Math.max(1, Math.min(buffer.readVarInt(), 1000));</span>
+<span class="nc" id="L18">        WaypointSortMode sortMode = WaypointSortMode.byId(buffer.readVarInt());</span>
+<span class="nc" id="L19">        boolean descending = buffer.readBoolean();</span>
+<span class="nc" id="L20">        int count = Math.max(0, Math.min(buffer.readVarInt(), 1000));</span>
+<span class="nc" id="L21">        List&lt;PortalWaypoint&gt; entries = new ArrayList&lt;&gt;(count);</span>
+<span class="nc bnc" id="L22" title="All 2 branches missed.">        for (int i = 0; i &lt; count; i++) {</span>
+<span class="nc" id="L23">            entries.add(new PortalWaypoint(buffer.readUUID(), buffer.readUtf(32), buffer.readInt(), buffer.readInt(),</span>
+<span class="nc" id="L24">                    buffer.readInt(), buffer.readResourceLocation(), buffer.readBoolean(),</span>
+<span class="nc" id="L25">                    buffer.readVarInt(), buffer.readLong()));</span>
+        }
+<span class="nc" id="L27">        return new WaypointListPayload(hand, maximum, sortMode, descending, List.copyOf(entries));</span>
+    }
+
+    public static void encode(WaypointListPayload payload, FriendlyByteBuf buffer) {
+<span class="nc" id="L31">        buffer.writeVarInt(payload.hand.ordinal());</span>
+<span class="nc" id="L32">        buffer.writeVarInt(payload.maximum);</span>
+<span class="nc" id="L33">        buffer.writeVarInt(payload.sortMode.ordinal());</span>
+<span class="nc" id="L34">        buffer.writeBoolean(payload.descending);</span>
+<span class="nc" id="L35">        buffer.writeVarInt(payload.waypoints.size());</span>
+<span class="nc bnc" id="L36" title="All 2 branches missed.">        for (PortalWaypoint entry : payload.waypoints) {</span>
+<span class="nc" id="L37">            buffer.writeUUID(entry.id());</span>
+<span class="nc" id="L38">            buffer.writeUtf(entry.name(), 32);</span>
+<span class="nc" id="L39">            buffer.writeInt(entry.x()); buffer.writeInt(entry.y()); buffer.writeInt(entry.z());</span>
+<span class="nc" id="L40">            buffer.writeResourceLocation(entry.dimension());</span>
+<span class="nc" id="L41">            buffer.writeBoolean(entry.horizontal());</span>
+<span class="nc" id="L42">            buffer.writeVarInt(entry.color());</span>
+<span class="nc" id="L43">            buffer.writeLong(entry.createdAt());</span>
+<span class="nc" id="L44">        }</span>
+<span class="nc" id="L45">    }</span>
+
+    public static void handle(WaypointListPayload payload, Supplier&lt;NetworkEvent.Context&gt; contextSupplier) {
+<span class="nc" id="L48">        NetworkEvent.Context context = contextSupplier.get();</span>
+<span class="nc" id="L49">        context.enqueueWork(() -&gt; ModNetworking.receiveWaypoints(payload));</span>
+<span class="nc" id="L50">        context.setPacketHandled(true);</span>
+<span class="nc" id="L51">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -45,9 +45,9 @@ public final class ModBlocks {
                     .lightLevel(state -> 4))
     );
 
-    public static final RegistryObject<Block> AETHER_ORE = ore("aether_ore", MapColor.DEEPSLATE, 40.0F);
-    public static final RegistryObject<Block> SUB_AETHER_ORE = ore("sub_aether_ore", MapColor.DEEPSLATE, 50.0F);
-    public static final RegistryObject<Block> SUPER_AETHER_ORE = ore("super_aether_ore", MapColor.DEEPSLATE, 80.0F);
+    public static final RegistryObject<Block> AETHER_ORE = ore("aether_ore", MapColor.COLOR_GRAY, 40.0F);
+    public static final RegistryObject<Block> SUB_AETHER_ORE = ore("sub_aether_ore", MapColor.COLOR_GRAY, 50.0F);
+    public static final RegistryObject<Block> SUPER_AETHER_ORE = ore("super_aether_ore", MapColor.COLOR_GRAY, 80.0F);
 
     private static RegistryObject<Block> ore(String name, MapColor color, float destroyTime) {
         return BLOCKS.register(name, () -> new Block(BlockBehaviour.Properties.of()

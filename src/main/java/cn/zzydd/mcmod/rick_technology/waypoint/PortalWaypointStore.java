@@ -14,6 +14,8 @@ import java.util.UUID;
 public final class PortalWaypointStore {
     private static final String ROOT_KEY = "rick_technology:portal_waypoints";
     private static final String ENTRIES_KEY = "entries";
+    private static final String SORT_MODE_KEY = "sort_mode";
+    private static final String SORT_DESCENDING_KEY = "sort_descending";
 
     public static List<PortalWaypoint> get(ServerPlayer player) {
         List<PortalWaypoint> result = new ArrayList<>();
@@ -35,7 +37,8 @@ public final class PortalWaypointStore {
                                  ResourceLocation dimension, boolean horizontal, int color) {
         List<PortalWaypoint> entries = get(player);
         if (entries.size() >= ServerConfig.maxWaypointsPerPlayer() || !validName(name)) return false;
-        entries.add(new PortalWaypoint(UUID.randomUUID(), name.trim(), x, y, z, dimension,
+        // New waypoints are inserted at the top of the custom order.
+        entries.add(0, new PortalWaypoint(UUID.randomUUID(), name.trim(), x, y, z, dimension,
                 horizontal, Math.max(0, Math.min(color, 15)), System.currentTimeMillis()));
         save(player, entries);
         return true;
@@ -63,6 +66,43 @@ public final class PortalWaypointStore {
         return true;
     }
 
+    public static boolean move(ServerPlayer player, UUID id, int direction) {
+        if (direction != -1 && direction != 1) return false;
+        List<PortalWaypoint> entries = get(player);
+        int index = -1;
+        for (int i = 0; i < entries.size(); i++) {
+            if (entries.get(i).id().equals(id)) {
+                index = i;
+                break;
+            }
+        }
+        int target = index + direction;
+        if (index < 0 || target < 0 || target >= entries.size()) return false;
+        PortalWaypoint moved = entries.remove(index);
+        entries.add(target, moved);
+        save(player, entries);
+        return true;
+    }
+
+    public static WaypointSortMode sortMode(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY);
+        return data.contains(SORT_MODE_KEY, Tag.TAG_INT)
+                ? WaypointSortMode.byId(data.getInt(SORT_MODE_KEY))
+                : WaypointSortMode.TIME;
+    }
+
+    public static boolean sortDescending(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY);
+        return !data.contains(SORT_DESCENDING_KEY, Tag.TAG_BYTE) || data.getBoolean(SORT_DESCENDING_KEY);
+    }
+
+    public static void setSort(ServerPlayer player, WaypointSortMode mode, boolean descending) {
+        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY).copy();
+        data.putInt(SORT_MODE_KEY, mode.ordinal());
+        data.putBoolean(SORT_DESCENDING_KEY, descending);
+        player.getPersistentData().put(ROOT_KEY, data);
+    }
+
     public static void copy(ServerPlayer from, ServerPlayer to) {
         if (from.getPersistentData().contains(ROOT_KEY, Tag.TAG_COMPOUND)) {
             to.getPersistentData().put(ROOT_KEY, from.getPersistentData().getCompound(ROOT_KEY).copy());
@@ -70,11 +110,13 @@ public final class PortalWaypointStore {
     }
 
     private static boolean validName(String name) {
-        return name != null && !name.trim().isEmpty() && name.length() <= PortalWaypoint.MAX_NAME_LENGTH;
+        // The stored name is trimmed; validate the trimmed length so surrounding
+        // spaces are not counted against the limit.
+        return name != null && !name.trim().isEmpty() && name.trim().length() <= PortalWaypoint.MAX_NAME_LENGTH;
     }
 
     private static void save(ServerPlayer player, List<PortalWaypoint> entries) {
-        CompoundTag data = new CompoundTag();
+        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY).copy();
         ListTag list = new ListTag();
         for (PortalWaypoint entry : entries) {
             CompoundTag tag = new CompoundTag();

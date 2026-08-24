@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalGunItem.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.item.gun</a> &gt; <span class="el_source">PortalGunItem.java</span></div><h1>PortalGunItem.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.item.gun;
+
+import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
+import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+public final class PortalGunItem extends Item {
+    private final PortalGunTier tier;
+
+    public PortalGunItem(PortalGunTier tier, Properties properties) {
+<span class="nc" id="L23">        super(properties);</span>
+<span class="nc" id="L24">        this.tier = tier;</span>
+<span class="nc" id="L25">    }</span>
+
+    public PortalGunTier tier() {
+<span class="nc" id="L28">        return tier;</span>
+    }
+
+    @Override
+    public InteractionResultHolder&lt;ItemStack&gt; use(Level level, Player player, InteractionHand usedHand) {
+<span class="nc" id="L33">        ItemStack stack = player.getItemInHand(usedHand);</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">        if (usedHand == InteractionHand.OFF_HAND) {</span>
+<span class="nc" id="L35">            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);</span>
+        }
+<span class="nc bnc" id="L37" title="All 4 branches missed.">        if (!level.isClientSide &amp;&amp; player instanceof ServerPlayer serverPlayer) {</span>
+            // Forge 1.20.1 menus cannot carry extra data through the menu-open
+            // packet; the client-side PortalGunMenu reads the same values from
+            // the held item NBT instead.
+<span class="nc" id="L41">            PortalGunData.Target menuTarget = PortalGunData.target(stack, level.dimension().location());</span>
+<span class="nc" id="L42">            int sourcePortalDistance = PortalGunData.sourcePortalDistance(stack);</span>
+<span class="nc" id="L43">            serverPlayer.openMenu(new SimpleMenuProvider(</span>
+<span class="nc" id="L44">                    (id, inventory, ignored) -&gt; new PortalGunMenu(</span>
+                            id, inventory, usedHand, menuTarget, sourcePortalDistance),
+<span class="nc" id="L46">                    Component.translatable(&quot;container.rick_technology.portal_gun&quot;)));</span>
+        }
+<span class="nc" id="L48">        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);</span>
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List&lt;Component&gt; tooltipComponents,
+                                TooltipFlag tooltipFlag) {
+<span class="nc" id="L54">        String tooltipKey = &quot;item.rick_technology.&quot; + tier.itemId() + &quot;.tooltip.&quot;;</span>
+        // Forge 1.20.1 translatable templates are split into independent fragments at every
+        // %s, and section-sign styles do not cross fragment boundaries. The colour therefore
+        // has to live inside each argument string, not in the template before the %s.
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        String usesColour = tier == PortalGunTier.EVIL_MORTY ? &quot;§6&quot; : &quot;§b&quot;;</span>
+<span class="nc" id="L59">        tooltipComponents.add(Component.translatable(</span>
+                &quot;tooltip.rick_technology.energy&quot;,
+<span class="nc" id="L61">                &quot;§a&quot; + EnergyFormat.compact(PortalGunData.energy(stack)),</span>
+<span class="nc" id="L62">                &quot;§a&quot; + EnergyFormat.compact(tier.defaultEnergyCapacity())));</span>
+<span class="nc" id="L63">        tooltipComponents.add(Component.translatable(</span>
+<span class="nc" id="L64">                &quot;tooltip.rick_technology.portal_uses.&quot; + tier.itemId(),</span>
+<span class="nc" id="L65">                usesColour + PortalGunData.fluid(stack),</span>
+<span class="nc" id="L66">                usesColour + tier.defaultFuelCapacity()));</span>
+
+<span class="nc" id="L68">        tooltipComponents.add(Component.translatable(tooltipKey + &quot;profile&quot;));</span>
+<span class="nc" id="L69">        tooltipComponents.add(Component.translatable(tooltipKey + &quot;status&quot;));</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (tier == PortalGunTier.PROTOTYPE) {</span>
+<span class="nc" id="L71">            tooltipComponents.add(Component.translatable(tooltipKey + &quot;range&quot;,</span>
+<span class="nc" id="L72">                    &quot;§7&quot; + tier.defaultMaxRange()));</span>
+<span class="nc" id="L73">            tooltipComponents.add(Component.translatable(tooltipKey + &quot;overload&quot;));</span>
+        }
+<span class="nc" id="L75">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

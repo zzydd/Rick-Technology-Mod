@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModWorldGen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.world</a> &gt; <span class="el_source">ModWorldGen.java</span></div><h1>ModWorldGen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.world;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/** Central keys for the data-driven ore features. */
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
+public final class ModWorldGen {
+<span class="nc" id="L17">    public static final ResourceKey&lt;ConfiguredFeature&lt;?, ?&gt;&gt; AETHER_ORE = configured(&quot;aether_ore&quot;);</span>
+<span class="nc" id="L18">    public static final ResourceKey&lt;ConfiguredFeature&lt;?, ?&gt;&gt; SUB_AETHER_ORE = configured(&quot;sub_aether_ore&quot;);</span>
+<span class="nc" id="L19">    public static final ResourceKey&lt;ConfiguredFeature&lt;?, ?&gt;&gt; SUPER_AETHER_ORE = configured(&quot;super_aether_ore&quot;);</span>
+<span class="nc" id="L20">    public static final ResourceKey&lt;PlacedFeature&gt; AETHER_ORE_PLACED = placed(&quot;aether_ore&quot;);</span>
+<span class="nc" id="L21">    public static final ResourceKey&lt;PlacedFeature&gt; SUB_AETHER_ORE_PLACED = placed(&quot;sub_aether_ore&quot;);</span>
+<span class="nc" id="L22">    public static final ResourceKey&lt;PlacedFeature&gt; SUPER_AETHER_ORE_PLACED = placed(&quot;super_aether_ore&quot;);</span>
+
+    private static ResourceKey&lt;ConfiguredFeature&lt;?, ?&gt;&gt; configured(String name) {
+<span class="nc" id="L25">        return ResourceKey.create(Registries.CONFIGURED_FEATURE, RickPortalTechnology.id(name));</span>
+    }
+
+    private static ResourceKey&lt;PlacedFeature&gt; placed(String name) {
+<span class="nc" id="L29">        return ResourceKey.create(Registries.PLACED_FEATURE, RickPortalTechnology.id(name));</span>
+    }
+
+    @SubscribeEvent
+    public static void verifyWorldgenRegistration(ServerAboutToStartEvent event) {
+<span class="nc" id="L34">        var registries = event.getServer().registryAccess();</span>
+<span class="nc" id="L35">        var placedFeatures = registries.registryOrThrow(Registries.PLACED_FEATURE);</span>
+<span class="nc" id="L36">        var biomeModifiers = registries.registryOrThrow(ForgeRegistries.Keys.BIOME_MODIFIERS);</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">        boolean featuresLoaded = placedFeatures.containsKey(AETHER_ORE_PLACED.location())</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">                &amp;&amp; placedFeatures.containsKey(SUB_AETHER_ORE_PLACED.location())</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">                &amp;&amp; placedFeatures.containsKey(SUPER_AETHER_ORE_PLACED.location());</span>
+<span class="nc" id="L40">        boolean modifierLoaded = biomeModifiers.containsKey(RickPortalTechnology.id(&quot;aether_ores&quot;));</span>
+<span class="nc" id="L41">        var aetherFeature = placedFeatures.get(AETHER_ORE_PLACED.location());</span>
+<span class="nc" id="L42">        long injectedBiomeCount = registries.registryOrThrow(Registries.BIOME).stream()</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">                .filter(biome -&gt; aetherFeature != null</span>
+<span class="nc bnc" id="L44" title="All 2 branches missed.">                        &amp;&amp; biome.getGenerationSettings().features().size() &gt; GenerationStep.Decoration.UNDERGROUND_ORES.ordinal()</span>
+<span class="nc" id="L45">                        &amp;&amp; biome.getGenerationSettings().features()</span>
+<span class="nc" id="L46">                        .get(GenerationStep.Decoration.UNDERGROUND_ORES.ordinal()).stream()</span>
+<span class="nc bnc" id="L47" title="All 4 branches missed.">                        .anyMatch(holder -&gt; holder.value() == aetherFeature))</span>
+<span class="nc" id="L48">                .count();</span>
+<span class="nc" id="L49">        var configured = registries.registryOrThrow(Registries.CONFIGURED_FEATURE);</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        boolean configuredLoaded = configured.containsKey(AETHER_ORE.location())</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">                &amp;&amp; configured.containsKey(SUB_AETHER_ORE.location())</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">                &amp;&amp; configured.containsKey(SUPER_AETHER_ORE.location());</span>
+<span class="nc" id="L53">        boolean blockRegistered = registries.registryOrThrow(Registries.BLOCK)</span>
+<span class="nc" id="L54">                .containsKey(RickPortalTechnology.id(&quot;super_aether_ore&quot;));</span>
+<span class="nc" id="L55">        RickPortalTechnology.LOGGER.info(</span>
+                &quot;Aether worldgen registry check: placed features loaded={}, biome modifier loaded={}, injected biomes={}, configured loaded={}, super_aether block registered={}&quot;,
+<span class="nc" id="L57">                featuresLoaded, modifierLoaded, injectedBiomeCount, configuredLoaded, blockRegistered);</span>
+<span class="nc" id="L58">    }</span>
+
+    private ModWorldGen() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

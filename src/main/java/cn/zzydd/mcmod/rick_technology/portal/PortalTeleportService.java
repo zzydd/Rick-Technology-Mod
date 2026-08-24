@@ -1,11 +1,14 @@
 package cn.zzydd.mcmod.rick_technology.portal;
 
 import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
 import cn.zzydd.mcmod.rick_technology.util.EntityPortalData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -15,12 +18,21 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.PortalInfo;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
 public final class PortalTeleportService {
+    /*
+     * EntitySectionStorage packs section X/Z into a finite-width long key and
+     * expands every collision query by two blocks. A query touching the edge
+     * of that range can wrap the sorted-set bounds and crash before it returns
+     * any entities. Block collision lookup does not use that entity index.
+     */
+    private static final double MIN_SAFE_ENTITY_SECTION_QUERY = -33_554_429.0;
+    private static final double MAX_SAFE_ENTITY_SECTION_QUERY = 33_554_429.0;
     private static final String CYCLE_PAIR_TAG = "rick_technology:terminal_velocity_pair";
     private static final String CYCLE_START_TAG = "rick_technology:terminal_velocity_start";
     private static final String CYCLE_STEPS_TAG = "rick_technology:terminal_velocity_steps";
@@ -57,7 +69,58 @@ public final class PortalTeleportService {
 
         ServerLevel sourceLevel = (ServerLevel) source.level();
         playTeleportSound(sourceLevel, source.position());
-        Entity moved = entity.changeDimension(targetLevel, new net.minecraftforge.common.util.ITeleporter() {
+
+        boolean extremeDestination = Math.abs(destination.x) >= Level.MAX_LEVEL_SIZE
+                || Math.abs(destination.z) >= Level.MAX_LEVEL_SIZE;
+        if (extremeDestination) {
+            RickPortalTechnology.LOGGER.info(
+                    "[BTC_COORD] Yellow traversal requested: entity={} source={} target={} destination=({}, {}, {})",
+                    entity.getUUID(), source.position(), target.position(),
+                    destination.x, destination.y, destination.z);
+        }
+
+        boolean grantsYellowPass = target.style() == PortalStyle.YELLOW
+                && ServerConfig.evilMortyBypassesWorldBorder();
+        ResourceLocation previousPass = EntityPortalData.hasYellowBorderPass(entity)
+                ? EntityPortalData.yellowBorderPassDimension(entity)
+                : null;
+        // Install destination authorization before applying the transition so
+        // no same-tick movement/collision path can observe an unauthorized
+        // yellow arrival and push it back once.
+        if (grantsYellowPass) {
+            EntityPortalData.setYellowBorderPassDimension(entity, targetLevel.dimension().location());
+        }
+
+        // Same-dimension travel for non-player entities must NOT go through
+        // Entity#changeDimension: that path rebuilds the entity and joins the
+        // fresh instance into the target level, but the old instance (same UUID)
+        // is still registered there, so PersistentEntitySectionManager rejects
+        // the new one ("UUID of added entity already exists") and the entity
+        // vanishes after the old instance is removed. Vanilla portals never
+        // teleport within one level, so vanilla never hits this; our portals do.
+        // Move the existing entity in place instead; cross-dimension travel keeps
+        // changeDimension (target level has no duplicate UUID).
+        if (!(entity instanceof ServerPlayer) && sourceLevel == targetLevel) {
+            entity.moveTo(destination.x, destination.y, destination.z, yaw, pitch);
+            entity.setDeltaMovement(transformedVelocity);
+            entity.fallDistance = 0.0F;
+            entity.setPortalCooldown(20);
+            // The 1.20.1 portal-interaction scan builds the swept AABB from the
+            // previous-tick position (xo/yo/zo). Without syncing them after an
+            // in-place move, the next scan sees a bounding box spanning from the
+            // old to the extreme new position and the chunk index explodes.
+            entity.xo = entity.getX();
+            entity.yo = entity.getY();
+            entity.zo = entity.getZ();
+            EntityPortalData.setExitLock(entity, target.getUUID());
+            if (grantsYellowPass && !targetLevel.getWorldBorder().isWithinBounds(entity.getBoundingBox())) {
+                EntityPortalData.setYellowBorderPassDimension(entity, targetLevel.dimension().location());
+            }
+            playTeleportSound(targetLevel, exit.center());
+            return TraversalResult.TELEPORTED;
+        }
+
+        net.minecraftforge.common.util.ITeleporter teleporter = new net.minecraftforge.common.util.ITeleporter() {
             @Override
             public PortalInfo getPortalInfo(Entity teleported, ServerLevel destLevel,
                                             java.util.function.Function<ServerLevel, PortalInfo> defaultPortalInfo) {
@@ -84,18 +147,47 @@ public final class PortalTeleportService {
                 placed.fallDistance = 0.0F;
                 placed.setPortalCooldown(20);
                 EntityPortalData.setExitLock(placed, target.getUUID());
-                if (target.style() == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder()
-                        && !destLevel.getWorldBorder().isWithinBounds(placed.getBoundingBox())) {
+                if (grantsYellowPass && !destLevel.getWorldBorder().isWithinBounds(placed.getBoundingBox())) {
                     EntityPortalData.setYellowBorderPassDimension(placed, destLevel.dimension().location());
                 }
                 return placed;
             }
-        });
-        if (moved == null) return TraversalResult.BLOCKED;
-        if (moved instanceof ServerPlayer player
-                && target.style() == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder()
-                && !targetLevel.getWorldBorder().isWithinBounds(moved.getBoundingBox())) {
-            ModAdvancements.grant(player, ModAdvancements.BREAK_FINITE_CURVE);
+        };
+        Entity moved = target.style() == PortalStyle.YELLOW
+                ? RickTechnologyApi.withExtremeCoordinateTransition(entity,
+                () -> entity.changeDimension(targetLevel, teleporter))
+                : entity.changeDimension(targetLevel, teleporter);
+        if (moved == null) {
+            if (previousPass == null) EntityPortalData.removeYellowBorderPass(entity);
+            else EntityPortalData.setYellowBorderPassDimension(entity, previousPass);
+            return TraversalResult.BLOCKED;
+        }
+        // Sync the previous-tick position like the in-place branch above: the
+        // 1.20.1 portal-interaction scan builds its swept AABB from xo/yo/zo,
+        // and a stale pre-teleport value would make the next scan span from the
+        // old to the extreme new position, exploding the chunk index.
+        moved.xo = moved.getX();
+        moved.yo = moved.getY();
+        moved.zo = moved.getZ();
+        if (extremeDestination) {
+            RickPortalTechnology.LOGGER.info(
+                    "[BTC_COORD] Yellow traversal applied: entity={} actual=({}, {}, {}) dimension={} extremeAuthorized={}",
+                    moved.getUUID(), moved.getX(), moved.getY(), moved.getZ(),
+                    moved.level().dimension().location(), RickTechnologyApi.mayUseExtremeCoordinates(moved));
+        }
+        if (grantsYellowPass && !targetLevel.getWorldBorder().isWithinBounds(moved.getBoundingBox())) {
+            EntityPortalData.setYellowBorderPassDimension(moved, targetLevel.dimension().location());
+            if (extremeDestination) {
+                RickPortalTechnology.LOGGER.info(
+                        "[BTC_COORD] Yellow border pass granted: entity={} actual=({}, {}, {}) dimension={}",
+                        moved.getUUID(), moved.getX(), moved.getY(), moved.getZ(),
+                        targetLevel.dimension().location());
+            }
+            if (moved instanceof ServerPlayer player) {
+                ModAdvancements.grant(player, ModAdvancements.BREAK_FINITE_CURVE);
+            }
+        } else if (grantsYellowPass) {
+            EntityPortalData.removeYellowBorderPass(moved);
         }
         if (moved instanceof ServerPlayer player) {
             recordTerminalVelocityStep(player, source, target, player.server.overworld().getGameTime());
@@ -176,17 +268,41 @@ public final class PortalTeleportService {
             Vec3 destination = centerToPosition(entity, center);
             AABB candidate = entity.getBoundingBox().move(destination.subtract(entity.position()));
             BlockPos candidateCenter = BlockPos.containing(candidate.getCenter());
-            boolean withinEngineLimits = Level.isInSpawnableBounds(candidateCenter)
+            boolean bypassesEngineLimits = target.style() == PortalStyle.YELLOW
+                    && RickTechnologyApi.extremeCoordinatesEnabled();
+            boolean withinEngineLimits = (bypassesEngineLimits || Level.isInSpawnableBounds(candidateCenter))
                     && candidate.minY >= level.getMinBuildHeight() - 64;
             boolean withinConfiguredBorder = (target.style() == PortalStyle.YELLOW
                     && ServerConfig.evilMortyBypassesWorldBorder())
                     || level.getWorldBorder().isWithinBounds(candidate);
-            if (withinEngineLimits && withinConfiguredBorder
-                    && level.noCollision(entity, candidate)) {
+            boolean collisionFree = bypassesEngineLimits && !supportsEntityCollisionQuery(candidate)
+                    ? noBlockCollision(level, entity, candidate)
+                    : level.noCollision(entity, candidate);
+            if (withinEngineLimits && withinConfiguredBorder && collisionFree) {
                 return new ExitSolution(center, basis);
             }
         }
         return null;
+    }
+
+    private static boolean supportsEntityCollisionQuery(AABB box) {
+        return box.minX >= MIN_SAFE_ENTITY_SECTION_QUERY
+                && box.maxX <= MAX_SAFE_ENTITY_SECTION_QUERY
+                && box.minZ >= MIN_SAFE_ENTITY_SECTION_QUERY
+                && box.maxZ <= MAX_SAFE_ENTITY_SECTION_QUERY;
+    }
+
+    /**
+     * 1.20.1 has no {@code Level.noBlockCollision}; the block-only shape list
+     * returned by {@code CollisionGetter.getBlockCollisions} is an Iterable, so
+     * scan it manually. Used only when the entity-section index would be unsafe
+     * to query at extreme coordinates.
+     */
+    private static boolean noBlockCollision(ServerLevel level, Entity entity, AABB box) {
+        for (VoxelShape shape : level.getBlockCollisions(entity, box)) {
+            if (!shape.isEmpty()) return false;
+        }
+        return true;
     }
 
     private static List<LocalExit> exitCandidates(double preferredU, double preferredV, double maxOffset) {

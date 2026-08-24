@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalWaypointEditScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">PortalWaypointEditScreen.java</span></div><h1>PortalWaypointEditScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointColors;
+import cn.zzydd.mcmod.rick_technology.network.WaypointMutationPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+
+public final class PortalWaypointEditScreen extends Screen {
+    private static final int WIDTH = 260;
+    private static final int HEIGHT = 236;
+    private final PortalWaypointListScreen parent;
+    private final InteractionHand hand;
+    private final PortalWaypoint original;
+    private final boolean creating;
+    private EditBox nameInput;
+    private EditBox xInput;
+    private EditBox yInput;
+    private EditBox zInput;
+<span class="nc" id="L32">    private List&lt;ResourceLocation&gt; dimensions = List.of();</span>
+    private int dimensionIndex;
+    private boolean horizontal;
+    private int color;
+    private Button dimensionButton;
+    private Button directionButton;
+    private Button colorButton;
+
+    public PortalWaypointEditScreen(PortalWaypointListScreen parent, InteractionHand hand,
+                                    PortalWaypoint original, boolean creating) {
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        super(Component.translatable(creating</span>
+<span class="nc" id="L43">                ? &quot;gui.rick_technology.waypoint_create_title&quot;</span>
+<span class="nc" id="L44">                : &quot;gui.rick_technology.waypoint_edit_title&quot;));</span>
+<span class="nc" id="L45">        this.parent = parent;</span>
+<span class="nc" id="L46">        this.hand = hand;</span>
+<span class="nc" id="L47">        this.original = original;</span>
+<span class="nc" id="L48">        this.creating = creating;</span>
+<span class="nc" id="L49">    }</span>
+
+    @Override
+    protected void init() {
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        String currentName = nameInput == null ? original.name() : nameInput.getValue();</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        String currentX = xInput == null ? Integer.toString(original.x()) : xInput.getValue();</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        String currentY = yInput == null ? Integer.toString(original.y()) : yInput.getValue();</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        String currentZ = zInput == null ? Integer.toString(original.z()) : zInput.getValue();</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        ResourceLocation currentDimension = dimensionButton == null ? original.dimension() : dimensions.get(dimensionIndex);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">        boolean currentHorizontal = directionButton == null ? original.horizontal() : horizontal;</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        int currentColor = colorButton == null ? original.color() : color;</span>
+<span class="nc" id="L60">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L61">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L62">        nameInput = new EditBox(font, left + 72, top + 30, 174, 18, Component.empty());</span>
+<span class="nc" id="L63">        nameInput.setMaxLength(PortalWaypoint.MAX_NAME_LENGTH);</span>
+<span class="nc" id="L64">        nameInput.setValue(currentName);</span>
+<span class="nc" id="L65">        addRenderableWidget(nameInput);</span>
+<span class="nc" id="L66">        xInput = coordinateBox(left + 30, top + 67, currentX);</span>
+<span class="nc" id="L67">        yInput = coordinateBox(left + 105, top + 67, currentY);</span>
+<span class="nc" id="L68">        zInput = coordinateBox(left + 180, top + 67, currentZ);</span>
+
+<span class="nc" id="L70">        ArrayList&lt;ResourceLocation&gt; available = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L71" title="All 4 branches missed.">        if (minecraft != null &amp;&amp; minecraft.getConnection() != null) {</span>
+<span class="nc" id="L72">            minecraft.getConnection().levels().stream().map(key -&gt; key.location())</span>
+<span class="nc" id="L73">                    .sorted(Comparator.comparing(ResourceLocation::toString)).forEach(available::add);</span>
+        }
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        if (!available.contains(currentDimension)) available.add(currentDimension);</span>
+<span class="nc" id="L76">        dimensions = List.copyOf(available);</span>
+<span class="nc" id="L77">        dimensionIndex = Math.max(0, dimensions.indexOf(currentDimension));</span>
+<span class="nc" id="L78">        dimensionButton = addRenderableWidget(Button.builder(dimensionText(), button -&gt; {</span>
+<span class="nc" id="L79">            dimensionIndex = (dimensionIndex + 1) % dimensions.size();</span>
+<span class="nc" id="L80">            button.setMessage(dimensionText());</span>
+<span class="nc" id="L81">        }).bounds(left + 72, top + 97, 174, 20).build());</span>
+
+<span class="nc" id="L83">        horizontal = currentHorizontal;</span>
+<span class="nc" id="L84">        directionButton = addRenderableWidget(Button.builder(directionText(), button -&gt; {</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            horizontal = !horizontal;</span>
+<span class="nc" id="L86">            button.setMessage(directionText());</span>
+<span class="nc" id="L87">        }).bounds(left + 72, top + 123, 174, 20).build());</span>
+
+<span class="nc" id="L89">        color = currentColor;</span>
+<span class="nc" id="L90">        colorButton = addRenderableWidget(Button.builder(colorText(), button -&gt; {</span>
+<span class="nc" id="L91">            color = (color + 1) % PortalWaypoint.COLOR_COUNT;</span>
+<span class="nc" id="L92">            button.setMessage(colorText());</span>
+<span class="nc" id="L93">        }).bounds(left + 72, top + 149, 174, 20).build());</span>
+
+<span class="nc" id="L95">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.confirm&quot;), button -&gt; save())</span>
+<span class="nc" id="L96">                .bounds(left + 42, top + 201, 78, 20).build());</span>
+<span class="nc" id="L97">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.cancel&quot;), button -&gt; cancel())</span>
+<span class="nc" id="L98">                .bounds(left + 140, top + 201, 78, 20).build());</span>
+<span class="nc" id="L99">    }</span>
+
+    private EditBox coordinateBox(int x, int y, String value) {
+<span class="nc" id="L102">        EditBox box = new EditBox(font, x, y, 58, 18, Component.empty());</span>
+<span class="nc" id="L103">        box.setMaxLength(11);</span>
+<span class="nc bnc" id="L104" title="All 6 branches missed.">        box.setFilter(text -&gt; text.isEmpty() || text.equals(&quot;-&quot;) || text.matches(&quot;-?\\d+&quot;));</span>
+<span class="nc" id="L105">        box.setValue(value);</span>
+<span class="nc" id="L106">        addRenderableWidget(box);</span>
+<span class="nc" id="L107">        return box;</span>
+    }
+
+    private Component dimensionText() {
+<span class="nc" id="L111">        return Component.literal(dimensions.get(dimensionIndex).toString());</span>
+    }
+
+    private Component directionText() {
+<span class="nc bnc" id="L115" title="All 2 branches missed.">        return Component.translatable(horizontal</span>
+<span class="nc" id="L116">                ? &quot;gui.rick_technology.terminal_horizontal&quot;</span>
+<span class="nc" id="L117">                : &quot;gui.rick_technology.terminal_vertical&quot;);</span>
+    }
+
+    private Component colorText() {
+<span class="nc" id="L121">        return Component.translatable(&quot;gui.rick_technology.waypoint_color_value&quot;, color + 1);</span>
+    }
+
+    private void save() {
+        try {
+<span class="nc" id="L126">            String name = nameInput.getValue().trim();</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">            if (name.isEmpty()) throw new IllegalArgumentException();</span>
+<span class="nc" id="L128">            ModNetworking.channel().sendToServer(new WaypointMutationPayload(</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">                    creating ? WaypointMutationPayload.Action.CREATE : WaypointMutationPayload.Action.UPDATE,</span>
+<span class="nc" id="L130">                    hand, original.id(), name, Integer.parseInt(xInput.getValue()),</span>
+<span class="nc" id="L131">                    Integer.parseInt(yInput.getValue()), Integer.parseInt(zInput.getValue()),</span>
+<span class="nc" id="L132">                    dimensions.get(dimensionIndex), horizontal, color));</span>
+<span class="nc" id="L133">            minecraft.setScreen(parent);</span>
+<span class="nc" id="L134">        } catch (IllegalArgumentException ignored) {</span>
+<span class="nc bnc" id="L135" title="All 4 branches missed.">            if (minecraft != null &amp;&amp; minecraft.player != null) minecraft.player.displayClientMessage(</span>
+<span class="nc" id="L136">                    Component.translatable(&quot;message.rick_technology.invalid_waypoint&quot;), true);</span>
+<span class="nc" id="L137">        }</span>
+<span class="nc" id="L138">    }</span>
+
+    private boolean changed() {
+        try {
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            return !nameInput.getValue().trim().equals(original.name())</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">                    || Integer.parseInt(xInput.getValue()) != original.x()</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">                    || Integer.parseInt(yInput.getValue()) != original.y()</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">                    || Integer.parseInt(zInput.getValue()) != original.z()</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                    || !dimensions.get(dimensionIndex).equals(original.dimension())</span>
+<span class="nc bnc" id="L147" title="All 4 branches missed.">                    || horizontal != original.horizontal() || color != original.color();</span>
+<span class="nc" id="L148">        } catch (NumberFormatException ignored) {</span>
+<span class="nc" id="L149">            return true;</span>
+        }
+    }
+
+    private void cancel() {
+<span class="nc bnc" id="L154" title="All 2 branches missed.">        if (!changed()) minecraft.setScreen(parent);</span>
+<span class="nc bnc" id="L155" title="All 2 branches missed.">        else minecraft.setScreen(new ClearConfirmScreen(confirmed -&gt; minecraft.setScreen(confirmed ? parent : this),</span>
+<span class="nc" id="L156">                Component.translatable(&quot;gui.rick_technology.waypoint_discard_title&quot;),</span>
+<span class="nc" id="L157">                Component.translatable(&quot;gui.rick_technology.waypoint_discard_prompt&quot;)));</span>
+<span class="nc" id="L158">    }</span>
+
+    @Override
+<span class="nc" id="L161">    public void onClose() { cancel(); }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L165">        graphics.fill(0, 0, width, height, 0x88000000);</span>
+<span class="nc" id="L166">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L167">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L168">        graphics.fill(left, top, left + WIDTH, top + HEIGHT, 0xF0131B22);</span>
+<span class="nc" id="L169">        graphics.fill(left + 3, top + 3, left + WIDTH - 3, top + HEIGHT - 3, 0xFF24343D);</span>
+<span class="nc" id="L170">        graphics.drawString(font, title, left + 10, top + 10, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L171">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.waypoint_name&quot;), left + 12, top + 35, 0xFFB9CED7, false);</span>
+<span class="nc" id="L172">        graphics.drawString(font, &quot;X&quot;, left + 18, top + 72, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L173">        graphics.drawString(font, &quot;Y&quot;, left + 93, top + 72, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L174">        graphics.drawString(font, &quot;Z&quot;, left + 168, top + 72, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L175">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.dimension&quot;), left + 12, top + 103, 0xFFB9CED7, false);</span>
+<span class="nc" id="L176">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.waypoint_direction&quot;), left + 12, top + 129, 0xFFB9CED7, false);</span>
+<span class="nc" id="L177">        graphics.fill(left + 14, top + 154, left + 27, top + 167, WaypointColors.argb(color));</span>
+<span class="nc" id="L178">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.waypoint_color&quot;), left + 32, top + 156, 0xFFB9CED7, false);</span>
+<span class="nc" id="L179">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.waypoint_created&quot;,</span>
+<span class="nc" id="L180">                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(original.createdAt()))),</span>
+                left + 12, top + 179, 0xFFB9CED7, false);
+<span class="nc" id="L182">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L183">    }</span>
+
+    @Override
+    public void renderBackground(GuiGraphics graphics) {
+        // The panel draws its own clear dim layer before Screen.render() is called.
+        // Keeping this empty prevents Screen.render() from applying the vanilla blur a second time.
+<span class="nc" id="L189">    }</span>
+
+    @Override
+    public boolean isPauseScreen() {
+<span class="nc" id="L193">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

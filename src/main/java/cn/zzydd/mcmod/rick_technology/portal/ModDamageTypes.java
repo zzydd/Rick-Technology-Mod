@@ -14,6 +14,10 @@ public final class ModDamageTypes {
             Registries.DAMAGE_TYPE,
             RickPortalTechnology.id("portal_severance"));
 
+    public static final ResourceKey<DamageType> EMERGENCY_RETURN = ResourceKey.create(
+            Registries.DAMAGE_TYPE,
+            RickPortalTechnology.id("emergency_return"));
+
     private ModDamageTypes() {
     }
 }

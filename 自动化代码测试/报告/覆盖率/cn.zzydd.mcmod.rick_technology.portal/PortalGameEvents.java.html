@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalGameEvents.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.portal</a> &gt; <span class="el_source">PortalGameEvents.java</span></div><h1>PortalGameEvents.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.portal;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.util.EntityPortalData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
+public final class PortalGameEvents {
+    /**
+     * Portal lifecycle is driven here (once per server tick) instead of the entity
+     * tick: on 1.20.1 an endpoint in an extreme chunk that is not fully loaded is
+     * never entity-ticked, freezing the portal in OPENING (invisible + wall).
+     */
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+<span class="nc bnc" id="L32" title="All 2 branches missed.">        if (event.phase == TickEvent.Phase.END) {</span>
+<span class="nc" id="L33">            PortalPairService.tickPortals(event.getServer());</span>
+        }
+<span class="nc" id="L35">    }</span>
+
+    /**
+     * Forge 1.20.1 has no generic entity-tick event. Portal interaction is
+     * instead evaluated from the level tick, scanning only the small set of
+     * chunks that actually contain portal endpoints (the spatial index), so the
+     * per-tick cost stays proportional to the number of loaded portals.
+     */
+    @SubscribeEvent
+    public static void afterLevelTick(TickEvent.LevelTickEvent event) {
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (event.phase != TickEvent.Phase.END) return;</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">        if (!(event.level instanceof ServerLevel serverLevel)) return;</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (!PortalPairService.hasLoadedPortals(serverLevel)) return;</span>
+
+<span class="nc" id="L49">        Set&lt;Entity&gt; processed = new HashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        for (long chunkKey : PortalPairService.loadedPortalChunkKeys(serverLevel)) {</span>
+<span class="nc" id="L51">            int[] yBounds = PortalPairService.portalYBounds(serverLevel, chunkKey);</span>
+<span class="nc bnc" id="L52" title="All 2 branches missed.">            if (yBounds == null) continue;</span>
+<span class="nc" id="L53">            int chunkMinX = ChunkPos.getX(chunkKey) * 16;</span>
+<span class="nc" id="L54">            int chunkMinZ = ChunkPos.getZ(chunkKey) * 16;</span>
+            // One extra block on every side covers sweeps crossing chunk borders.
+            // The vertical range is limited to one section around the doors: a
+            // portal face is a fixed-height disc, so an entity must pass within
+            // a few blocks of its centre to interact (sweeps are small).
+<span class="nc" id="L59">            int minY = Math.max(serverLevel.getMinBuildHeight(), yBounds[0] - 16);</span>
+<span class="nc" id="L60">            int maxY = Math.min(serverLevel.getMaxBuildHeight(), yBounds[1] + 16);</span>
+<span class="nc" id="L61">            AABB area = new AABB(chunkMinX - 1, minY, chunkMinZ - 1,</span>
+                    chunkMinX + 17, maxY, chunkMinZ + 17);
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            for (Entity entity : serverLevel.getEntitiesOfClass(Entity.class, area,</span>
+<span class="nc bnc" id="L64" title="All 6 branches missed.">                    e -&gt; !(e instanceof PortalEntity) &amp;&amp; !e.isSpectator() &amp;&amp; !e.isRemoved())) {</span>
+<span class="nc bnc" id="L65" title="All 2 branches missed.">                if (processed.add(entity)) tickPortalInteraction(entity, serverLevel);</span>
+<span class="nc" id="L66">            }</span>
+<span class="nc" id="L67">        }</span>
+<span class="nc" id="L68">    }</span>
+
+    private static void tickPortalInteraction(Entity entity, ServerLevel serverLevel) {
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        if (EntityPortalData.hasYellowBorderPass(entity)</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">                &amp;&amp; !RickTechnologyApi.hasYellowBorderPass(entity)) {</span>
+<span class="nc" id="L73">            EntityPortalData.removeYellowBorderPass(entity);</span>
+        }
+
+<span class="nc" id="L76">        PortalEntity lockedExit = null;</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if (EntityPortalData.hasExitLock(entity)) {</span>
+<span class="nc" id="L78">            Entity locked = serverLevel.getEntity(EntityPortalData.exitLock(entity));</span>
+<span class="nc bnc" id="L79" title="All 4 branches missed.">            if (locked instanceof PortalEntity portal &amp;&amp; !portal.isRemoved()) lockedExit = portal;</span>
+        }
+
+        // The swept bounds must stay small: the portal chunk index iterates every
+        // chunk the AABB touches. A stale previous-tick position (e.g. right after
+        // an extreme teleport before xo/yo/zo are synced) would otherwise span
+        // millions of chunks and freeze the server tick.
+<span class="nc" id="L86">        Vec3 moveDelta = new Vec3(entity.xo, entity.yo, entity.zo).subtract(entity.position());</span>
+<span class="nc" id="L87">        moveDelta = new Vec3(</span>
+<span class="nc" id="L88">                net.minecraft.util.Mth.clamp(moveDelta.x, -1024.0, 1024.0),</span>
+<span class="nc" id="L89">                net.minecraft.util.Mth.clamp(moveDelta.y, -1024.0, 1024.0),</span>
+<span class="nc" id="L90">                net.minecraft.util.Mth.clamp(moveDelta.z, -1024.0, 1024.0));</span>
+<span class="nc" id="L91">        var sweptBounds = entity.getBoundingBox().expandTowards(moveDelta).inflate(0.25);</span>
+<span class="nc" id="L92">        List&lt;PortalEntity&gt; nearby = PortalPairService.nearbyPortals(serverLevel, sweptBounds);</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        for (PortalEntity portal : nearby) {</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">            if (portal.phase() != PortalEntity.PHASE_STABLE) continue;</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">            if (lockedExit != null &amp;&amp; portal.getUUID().equals(lockedExit.getUUID())) continue;</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">            if (portal.transmissionEnabled()) {</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">                if (!portal.crossedPassage(entity)) continue;</span>
+<span class="nc" id="L98">                PortalTeleportService.TraversalResult result = PortalTeleportService.tryTeleport(entity, portal);</span>
+<span class="nc bnc" id="L99" title="All 2 branches missed.">                if (result == PortalTeleportService.TraversalResult.TELEPORTED) return;</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">            } else if (!portal.intersectsPassage(entity)) {</span>
+<span class="nc" id="L101">                continue;</span>
+            }
+<span class="nc" id="L103">            portal.resolveRigidCollision(entity);</span>
+<span class="nc" id="L104">        }</span>
+
+<span class="nc bnc" id="L106" title="All 4 branches missed.">        if (lockedExit == null || !lockedExit.holdsExitLock(entity)) {</span>
+<span class="nc" id="L107">            EntityPortalData.removeExitLock(entity);</span>
+        }
+<span class="nc" id="L109">    }</span>
+
+    /**
+     * Forge 1.20.1 fires LivingHurtEvent inside actuallyHurt, after hurt() has
+     * already decided to broadcast damage events and play the hurt sound. Cancelling
+     * it removes the damage but leaves the sound. LivingAttackEvent fires first in
+     * hurt(), so cancelling there fully suppresses both damage and sound.
+     */
+    @SubscribeEvent
+    public static void onIncomingAttack(LivingAttackEvent event) {
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        if (event.getSource().is(DamageTypes.OUTSIDE_BORDER)</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">                &amp;&amp; RickTechnologyApi.hasYellowBorderPass(event.getEntity())) {</span>
+<span class="nc" id="L121">            event.setCanceled(true);</span>
+        }
+<span class="nc" id="L123">    }</span>
+
+    @SubscribeEvent
+    public static void onIncomingDamage(LivingHurtEvent event) {
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        if (event.getSource().is(DamageTypes.OUTSIDE_BORDER)</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">                &amp;&amp; RickTechnologyApi.hasYellowBorderPass(event.getEntity())) {</span>
+<span class="nc" id="L129">            event.setCanceled(true);</span>
+        }
+<span class="nc" id="L131">    }</span>
+
+    private PortalGameEvents() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

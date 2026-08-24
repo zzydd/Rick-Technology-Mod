@@ -17,7 +17,7 @@ public record WaypointListRequestPayload(InteractionHand hand) {
 
     public static void handle(WaypointListRequestPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> ModNetworking.handleWaypointListRequest(payload, context.getSender()));
+        context.enqueueWork(() -> ModNetworking.requestWaypoints(payload, context.getSender()));
         context.setPacketHandled(true);
     }
 }

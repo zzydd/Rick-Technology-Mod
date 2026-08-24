@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RickPortalTechnology.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology</a> &gt; <span class="el_source">RickPortalTechnology.java</span></div><h1>RickPortalTechnology.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology;
+
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.portal.ModChunkTickets;
+import cn.zzydd.mcmod.rick_technology.registry.ModCapabilities;
+import cn.zzydd.mcmod.rick_technology.registry.ModRegistries;
+import com.mojang.logging.LogUtils;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+@Mod(RickPortalTechnology.MOD_ID)
+public final class RickPortalTechnology {
+    public static final String MOD_ID = &quot;rick_technology&quot;;
+<span class="nc" id="L20">    public static final Logger LOGGER = LogUtils.getLogger();</span>
+
+    @SuppressWarnings(&quot;removal&quot;)
+<span class="nc" id="L23">    public RickPortalTechnology() {</span>
+<span class="nc" id="L24">        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();</span>
+<span class="nc" id="L25">        ModRegistries.register(modBus);</span>
+<span class="nc" id="L26">        ModCapabilities.register();</span>
+<span class="nc" id="L27">        ModChunkTickets.register();</span>
+        // Forge 1.20.1 locks NetworkRegistry channel registration after the mod
+        // loading phase. The SimpleChannel must be created eagerly here, not lazily
+        // on first use (which would happen at runtime and crash with
+        // &quot;Registration of impl channels is locked&quot;).
+<span class="nc" id="L32">        ModNetworking.channel();</span>
+<span class="nc" id="L33">        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);</span>
+<span class="nc" id="L34">        LOGGER.info(&quot;Initializing Rick Technology&quot;);</span>
+<span class="nc" id="L35">    }</span>
+
+    /** Non-deprecated 1.20.1 helper for building mod-namespace resource locations. */
+    public static ResourceLocation id(String path) {
+<span class="nc" id="L39">        ResourceLocation id = ResourceLocation.tryBuild(MOD_ID, path);</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if (id == null) throw new IllegalArgumentException(&quot;Invalid mod resource path: &quot; + path);</span>
+<span class="nc" id="L41">        return id;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

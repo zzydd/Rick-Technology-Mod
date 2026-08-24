@@ -8,7 +8,7 @@ public final class WaypointClientState {
     public static void receive(WaypointListPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof PortalWaypointListScreen screen && screen.hand() == payload.hand()) {
-            screen.acceptWaypoints(payload.maximum(), payload.waypoints());
+            screen.acceptWaypoints(payload.maximum(), payload.sortMode(), payload.descending(), payload.waypoints());
         }
     }
 

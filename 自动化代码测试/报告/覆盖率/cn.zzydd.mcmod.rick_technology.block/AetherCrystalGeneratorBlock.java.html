@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AetherCrystalGeneratorBlock.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.block</a> &gt; <span class="el_source">AetherCrystalGeneratorBlock.java</span></div><h1>AetherCrystalGeneratorBlock.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.block;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.AetherCrystalGeneratorBlockEntity;
+import cn.zzydd.mcmod.rick_technology.registry.ModBlockEntities;
+import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
+import cn.zzydd.mcmod.rick_technology.util.NbtKeys;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+public final class AetherCrystalGeneratorBlock extends Block implements EntityBlock {
+    public AetherCrystalGeneratorBlock(Properties properties) {
+<span class="nc" id="L35">        super(properties);</span>
+<span class="nc" id="L36">    }</span>
+
+<span class="nc" id="L38">    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }</span>
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+<span class="nc" id="L43">        return new AetherCrystalGeneratorBlockEntity(pos, state);</span>
+    }
+
+    @Nullable
+    @Override
+    public &lt;T extends BlockEntity&gt; BlockEntityTicker&lt;T&gt; getTicker(Level level, BlockState state, BlockEntityType&lt;T&gt; type) {
+<span class="nc bnc" id="L49" title="All 4 branches missed.">        if (level.isClientSide || type != ModBlockEntities.AETHER_CRYSTAL_GENERATOR.get()) return null;</span>
+<span class="nc" id="L50">        return (tickerLevel, pos, tickerState, blockEntity) -&gt; AetherCrystalGeneratorBlockEntity.serverTick(</span>
+                tickerLevel, pos, tickerState, (AetherCrystalGeneratorBlockEntity) blockEntity);
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hitResult) {
+<span class="nc bnc" id="L57" title="All 4 branches missed.">        if (!level.isClientSide &amp;&amp; player instanceof ServerPlayer serverPlayer</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">                &amp;&amp; level.getBlockEntity(pos) instanceof AetherCrystalGeneratorBlockEntity generator) {</span>
+<span class="nc" id="L59">            generator.recordUser(serverPlayer);</span>
+<span class="nc" id="L60">            serverPlayer.openMenu(generator);</span>
+<span class="nc" id="L61">            cn.zzydd.mcmod.rick_technology.network.ModNetworking.channel().send(</span>
+<span class="nc" id="L62">                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -&gt; serverPlayer),</span>
+                    new cn.zzydd.mcmod.rick_technology.network.MenuOpenDataPayload(
+<span class="nc" id="L64">                            hand.ordinal(), pos, 0, 0, 0));</span>
+        }
+<span class="nc" id="L66">        return InteractionResult.sidedSuccess(level.isClientSide);</span>
+    }
+
+    @Override
+    public List&lt;ItemStack&gt; getDrops(BlockState state, LootParams.Builder params) {
+<span class="nc" id="L71">        List&lt;ItemStack&gt; drops = super.getDrops(state, params);</span>
+<span class="nc" id="L72">        BlockEntity blockEntity = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        if (blockEntity instanceof AetherCrystalGeneratorBlockEntity generator</span>
+<span class="nc bnc" id="L74" title="All 4 branches missed.">                &amp;&amp; (generator.getEnergyStored() &gt; 0 || generator.burnTimeRemaining() &gt; 0)) {</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">            for (ItemStack drop : drops) {</span>
+<span class="nc bnc" id="L76" title="All 2 branches missed.">                if (drop.is(asItem())) {</span>
+<span class="nc" id="L77">                    drop.getOrCreateTag().putInt(NbtKeys.GENERATOR_ENERGY, generator.getEnergyStored());</span>
+<span class="nc" id="L78">                    drop.getOrCreateTag().putInt(NbtKeys.GENERATOR_FUEL_ENERGY, generator.burnTimeRemaining());</span>
+                }
+<span class="nc" id="L80">            }</span>
+        }
+<span class="nc" id="L82">        return drops;</span>
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+<span class="nc" id="L87">        super.setPlacedBy(level, pos, state, placer, stack);</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (!level.isClientSide</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">                &amp;&amp; level.getBlockEntity(pos) instanceof AetherCrystalGeneratorBlockEntity generator) {</span>
+<span class="nc" id="L90">            generator.restoreStoredState(</span>
+<span class="nc" id="L91">                    stack.getOrCreateTag().getInt(NbtKeys.GENERATOR_ENERGY),</span>
+<span class="nc" id="L92">                    stack.getOrCreateTag().getInt(NbtKeys.GENERATOR_FUEL_ENERGY));</span>
+        }
+<span class="nc" id="L94">    }</span>
+
+    @Override
+    public void appendHoverText(ItemStack stack, @Nullable net.minecraft.world.level.BlockGetter level,
+                                List&lt;Component&gt; tooltipComponents, TooltipFlag tooltipFlag) {
+<span class="nc" id="L99">        super.appendHoverText(stack, level, tooltipComponents, tooltipFlag);</span>
+<span class="nc" id="L100">        int storedEnergy = stack.getOrCreateTag().getInt(NbtKeys.GENERATOR_ENERGY);</span>
+<span class="nc" id="L101">        int fuelEnergy = stack.getOrCreateTag().getInt(NbtKeys.GENERATOR_FUEL_ENERGY);</span>
+<span class="nc bnc" id="L102" title="All 4 branches missed.">        if (storedEnergy &lt;= 0 &amp;&amp; fuelEnergy &lt;= 0) {</span>
+<span class="nc" id="L103">            return;</span>
+        }
+
+        // Forge 1.20.1: section-sign colours must live inside the translatable arguments.
+<span class="nc" id="L107">        tooltipComponents.add(Component.translatable(</span>
+                &quot;tooltip.rick_technology.generator_energy&quot;,
+<span class="nc" id="L109">                &quot;§a&quot; + EnergyFormat.compact(storedEnergy),</span>
+<span class="nc" id="L110">                &quot;§a&quot; + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.capacity())));</span>
+<span class="nc" id="L111">        tooltipComponents.add(Component.translatable(</span>
+                &quot;tooltip.rick_technology.generator_fuel&quot;,
+<span class="nc" id="L113">                &quot;§b&quot; + EnergyFormat.compact(fuelEnergy),</span>
+<span class="nc" id="L114">                &quot;§b&quot; + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.maxFuelEnergy())));</span>
+<span class="nc" id="L115">    }</span>
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+<span class="nc bnc" id="L119" title="All 4 branches missed.">        if (level instanceof ServerLevel &amp;&amp; !state.is(newState.getBlock())</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">                &amp;&amp; level.getBlockEntity(pos) instanceof AetherCrystalGeneratorBlockEntity generator) {</span>
+<span class="nc" id="L121">            Containers.dropContents(level, pos, generator.asContainer());</span>
+        }
+<span class="nc" id="L123">        super.onRemove(state, level, pos, newState, movedByPiston);</span>
+<span class="nc" id="L124">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

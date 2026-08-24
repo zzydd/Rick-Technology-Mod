@@ -59,3 +59,8 @@ Release/output/
 测试客户端/
 测试服务端/
 成品/
+
+### Build and run logs ###
+*.log
+logs/
+

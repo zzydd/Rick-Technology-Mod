@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmitterTier.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.block.entity</a> &gt; <span class="el_source">EmitterTier.java</span></div><h1>EmitterTier.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.block.entity;
+
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import net.minecraft.util.Mth;
+
+<span class="nc" id="L6">public enum EmitterTier {</span>
+<span class="nc" id="L7">    SUB_AETHER(2_000_000, 1_000, 8, 64, false),</span>
+<span class="nc" id="L8">    SUPER_AETHER(100_000_000, 5_000, 8, 128, true);</span>
+
+    private final int defaultCapacity;
+    private final int defaultMaxRadius;
+    private final int minRadius;
+    private final int defaultRadius;
+    private final boolean blocksAllPortalGuns;
+
+    EmitterTier(int defaultCapacity, int defaultMaxRadius, int minRadius,
+<span class="nc" id="L17">                int defaultRadius, boolean blocksAllPortalGuns) {</span>
+<span class="nc" id="L18">        this.defaultCapacity = defaultCapacity;</span>
+<span class="nc" id="L19">        this.defaultMaxRadius = defaultMaxRadius;</span>
+<span class="nc" id="L20">        this.minRadius = minRadius;</span>
+<span class="nc" id="L21">        this.defaultRadius = defaultRadius;</span>
+<span class="nc" id="L22">        this.blocksAllPortalGuns = blocksAllPortalGuns;</span>
+<span class="nc" id="L23">    }</span>
+
+    // Capacity and radius are server-configurable; the fields above only serve
+    // as documentation of the default values used by ServerConfig.
+<span class="nc" id="L27">    public int capacity() { return ServerConfig.emitterCapacity(this); }</span>
+<span class="nc" id="L28">    public int maxRadius() { return ServerConfig.maxEmitterRadius(this); }</span>
+<span class="nc" id="L29">    public int minRadius() { return minRadius; }</span>
+<span class="nc" id="L30">    public int defaultRadius() { return defaultRadius; }</span>
+<span class="nc" id="L31">    public boolean blocksAllPortalGuns() { return blocksAllPortalGuns; }</span>
+
+    /**
+     * Energy cost per tick. The configured standard is the cost at radius 16:
+     * &lt;ul&gt;
+     *   &lt;li&gt;MULTIPLE: cost = standard * (radius / 16)&lt;/li&gt;
+     *   &lt;li&gt;EXPONENT: cost = standard * (radius / 16)^2&lt;/li&gt;
+     * &lt;/ul&gt;
+     */
+    public int energyCost(int radius) {
+<span class="nc" id="L41">        double standard = ServerConfig.emitterStandardPerTickFE(this);</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        double factor = switch (ServerConfig.emitterCalculationMode(this)) {</span>
+<span class="nc" id="L43">            case MULTIPLE -&gt; radius / 16.0;</span>
+<span class="nc" id="L44">            case EXPONENT -&gt; (radius / 16.0) * (radius / 16.0);</span>
+        };
+<span class="nc" id="L46">        return Math.max(1, (int)Math.round(standard * factor));</span>
+    }
+
+    public static EmitterTier byId(int id) {
+<span class="nc" id="L50">        return values()[Mth.clamp(id, 0, values().length - 1)];</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

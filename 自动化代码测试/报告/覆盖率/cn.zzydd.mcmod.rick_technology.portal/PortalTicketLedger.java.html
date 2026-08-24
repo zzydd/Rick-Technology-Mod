@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalTicketLedger.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.portal</a> &gt; <span class="el_source">PortalTicketLedger.java</span></div><h1>PortalTicketLedger.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.portal;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Authoritative list of portal entities that are allowed to own persistent chunk
+ * tickets. The one-time bootstrap preserves tickets created by builds from before
+ * this ledger existed. Forge 1.20.1 SavedData uses a load Function + constructor
+ * Supplier instead of the NeoForge Factory style.
+ */
+<span class="nc" id="L21">public final class PortalTicketLedger extends SavedData {</span>
+    private static final String DATA_NAME = &quot;rick_technology_portal_ticket_ledger&quot;;
+
+<span class="nc" id="L24">    private final Set&lt;UUID&gt; owners = new LinkedHashSet&lt;&gt;();</span>
+    private boolean initialized;
+
+    public static PortalTicketLedger get(ServerLevel level) {
+<span class="nc" id="L28">        return level.getDataStorage().computeIfAbsent(PortalTicketLedger::load, PortalTicketLedger::new, DATA_NAME);</span>
+    }
+
+    public boolean initialized() {
+<span class="nc" id="L32">        return initialized;</span>
+    }
+
+    public void importExisting(Collection&lt;UUID&gt; existingOwners) {
+<span class="nc" id="L36">        initialized = true;</span>
+<span class="nc" id="L37">        boolean changed = false;</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">        for (UUID owner : existingOwners) {</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">            if (owners.add(owner)) changed = true;</span>
+<span class="nc" id="L40">        }</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (changed) setDirty();</span>
+<span class="nc" id="L42">    }</span>
+
+    public boolean contains(UUID owner) {
+<span class="nc" id="L45">        return owners.contains(owner);</span>
+    }
+
+    public void add(UUID owner) {
+<span class="nc" id="L49">        initialized = true;</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if (owners.add(owner)) setDirty();</span>
+<span class="nc" id="L51">    }</span>
+
+    public void remove(UUID owner) {
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if (owners.remove(owner)) setDirty();</span>
+<span class="nc" id="L55">    }</span>
+
+    private static PortalTicketLedger load(CompoundTag tag) {
+<span class="nc" id="L58">        PortalTicketLedger ledger = new PortalTicketLedger();</span>
+<span class="nc" id="L59">        ledger.initialized = tag.getBoolean(&quot;Initialized&quot;);</span>
+<span class="nc" id="L60">        ListTag list = tag.getList(&quot;Owners&quot;, Tag.TAG_STRING);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        for (int i = 0; i &lt; list.size(); i++) {</span>
+            try {
+<span class="nc" id="L63">                ledger.owners.add(UUID.fromString(list.getString(i)));</span>
+<span class="nc" id="L64">            } catch (IllegalArgumentException ignored) {</span>
+<span class="nc" id="L65">            }</span>
+        }
+<span class="nc" id="L67">        return ledger;</span>
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+<span class="nc" id="L72">        tag.putBoolean(&quot;Initialized&quot;, initialized);</span>
+<span class="nc" id="L73">        ListTag list = new ListTag();</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        for (UUID owner : owners) list.add(StringTag.valueOf(owner.toString()));</span>
+<span class="nc" id="L75">        tag.put(&quot;Owners&quot;, list);</span>
+<span class="nc" id="L76">        return tag;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

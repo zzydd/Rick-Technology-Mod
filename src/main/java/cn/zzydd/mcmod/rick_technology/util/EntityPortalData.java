@@ -38,8 +38,10 @@ public final class EntityPortalData {
 
     public static ResourceLocation yellowBorderPassDimension(Entity entity) {
         ResourceLocation parsed = ResourceLocation.tryParse(entity.getPersistentData().getString(YELLOW_BORDER_KEY));
-        return parsed != null ? parsed : ResourceLocation.tryParse("overworld");
-    }    public static void setYellowBorderPassDimension(Entity entity, ResourceLocation dimension) {
+        return parsed != null ? parsed : ResourceLocation.fromNamespaceAndPath("minecraft", "overworld");
+    }
+
+    public static void setYellowBorderPassDimension(Entity entity, ResourceLocation dimension) {
         entity.getPersistentData().putString(YELLOW_BORDER_KEY, dimension.toString());
     }
 

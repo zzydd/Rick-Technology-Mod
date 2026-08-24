@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SubAetherEmitterBlockEntity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.block.entity</a> &gt; <span class="el_source">SubAetherEmitterBlockEntity.java</span></div><h1>SubAetherEmitterBlockEntity.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.block.entity;
+
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.menu.SubAetherEmitterMenu;
+import cn.zzydd.mcmod.rick_technology.registry.ModBlockEntities;
+import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
+import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+import org.jetbrains.annotations.Nullable;
+
+public final class SubAetherEmitterBlockEntity extends BlockEntity implements MenuProvider, IEnergyStorage {
+    private int energy;
+    private int radius;
+    private boolean active;
+<span class="nc" id="L30">    private boolean interferenceScanRequired = true;</span>
+<span class="nc" id="L31">    private EmitterRedstoneMode redstoneMode = EmitterRedstoneMode.IGNORED;</span>
+
+    public SubAetherEmitterBlockEntity(BlockPos pos, BlockState state) {
+<span class="nc" id="L34">        super(ModBlockEntities.SUB_AETHER_EMITTER.get(), pos, state);</span>
+<span class="nc" id="L35">        radius = tier().defaultRadius();</span>
+<span class="nc" id="L36">    }</span>
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, SubAetherEmitterBlockEntity emitter) {
+<span class="nc bnc" id="L39" title="All 2 branches missed.">        if (emitter.radius &gt; ServerConfig.maxEmitterRadius(emitter.tier())) {</span>
+<span class="nc" id="L40">            emitter.setRadius(emitter.radius);</span>
+        }
+<span class="nc" id="L42">        int cost = emitter.energyCost();</span>
+<span class="nc" id="L43">        boolean wasActive = emitter.active;</span>
+<span class="nc bnc" id="L44" title="All 4 branches missed.">        emitter.active = emitter.energy &gt;= cost &amp;&amp; emitter.redstoneMode.allowsOperation(level, pos);</span>
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (emitter.active) {</span>
+<span class="nc" id="L46">            emitter.energy -= cost;</span>
+<span class="nc" id="L47">            emitter.setChanged();</span>
+<span class="nc bnc" id="L48" title="All 4 branches missed.">            if (!wasActive || emitter.interferenceScanRequired) {</span>
+<span class="nc" id="L49">                PortalPairService.closeInterferedPortals(</span>
+<span class="nc" id="L50">                        level, pos.getCenter(), emitter.radius, emitter.tier().blocksAllPortalGuns());</span>
+<span class="nc" id="L51">                emitter.interferenceScanRequired = false;</span>
+            }
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        } else if (wasActive) {</span>
+<span class="nc" id="L54">            emitter.interferenceScanRequired = true;</span>
+<span class="nc" id="L55">            emitter.setChanged();</span>
+        }
+<span class="nc" id="L57">    }</span>
+
+<span class="nc" id="L59">    public int radius() { return radius; }</span>
+<span class="nc" id="L60">    public boolean active() { return active; }</span>
+<span class="nc" id="L61">    public EmitterRedstoneMode redstoneMode() { return redstoneMode; }</span>
+    public EmitterTier tier() {
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        return getBlockState().is(cn.zzydd.mcmod.rick_technology.registry.ModBlocks.SUPER_AETHER_EMITTER.get())</span>
+<span class="nc" id="L64">                ? EmitterTier.SUPER_AETHER : EmitterTier.SUB_AETHER;</span>
+    }
+<span class="nc" id="L66">    public int energyCost() { return tier().energyCost(radius); }</span>
+
+    public void setRadius(int radius) {
+<span class="nc" id="L69">        this.radius = Mth.clamp(radius, tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));</span>
+<span class="nc" id="L70">        interferenceScanRequired = true;</span>
+<span class="nc" id="L71">        setChanged();</span>
+<span class="nc" id="L72">    }</span>
+
+    public void setRedstoneMode(EmitterRedstoneMode redstoneMode) {
+<span class="nc" id="L75">        this.redstoneMode = redstoneMode;</span>
+<span class="nc" id="L76">        interferenceScanRequired = true;</span>
+<span class="nc" id="L77">        setChanged();</span>
+<span class="nc" id="L78">    }</span>
+
+    @Override
+    public void onLoad() {
+<span class="nc" id="L82">        super.onLoad();</span>
+<span class="nc bnc" id="L83" title="All 4 branches missed.">        if (level != null &amp;&amp; !level.isClientSide) {</span>
+<span class="nc" id="L84">            active = false;</span>
+<span class="nc" id="L85">            interferenceScanRequired = true;</span>
+<span class="nc" id="L86">            SubAetherInterference.register(this);</span>
+        }
+<span class="nc" id="L88">    }</span>
+
+    @Override
+    public void setRemoved() {
+<span class="nc" id="L92">        SubAetherInterference.unregister(this);</span>
+<span class="nc" id="L93">        super.setRemoved();</span>
+<span class="nc" id="L94">    }</span>
+
+    @Override
+    public Component getDisplayName() {
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        return Component.translatable(tier() == EmitterTier.SUPER_AETHER</span>
+<span class="nc" id="L99">                ? &quot;container.rick_technology.super_aether_emitter&quot;</span>
+<span class="nc" id="L100">                : &quot;container.rick_technology.sub_aether_emitter&quot;);</span>
+    }
+
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+<span class="nc" id="L106">        return new SubAetherEmitterMenu(containerId, inventory, this);</span>
+    }
+
+    @Override
+    public &lt;T&gt; LazyOptional&lt;T&gt; getCapability(Capability&lt;T&gt; capability, @Nullable Direction side) {
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        if (capability == ForgeCapabilities.ENERGY) {</span>
+<span class="nc" id="L112">            return ForgeCapabilities.ENERGY.orEmpty(capability, LazyOptional.of(() -&gt; (IEnergyStorage) this));</span>
+        }
+<span class="nc" id="L114">        return super.getCapability(capability, side);</span>
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+<span class="nc" id="L119">        super.load(tag);</span>
+<span class="nc" id="L120">        energy = Mth.clamp(tag.getInt(&quot;Energy&quot;), 0, tier().capacity());</span>
+<span class="nc" id="L121">        radius = Mth.clamp(tag.getInt(&quot;Radius&quot;), tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (!tag.contains(&quot;Radius&quot;)) radius = tier().defaultRadius();</span>
+<span class="nc" id="L123">        active = false;</span>
+<span class="nc" id="L124">        interferenceScanRequired = true;</span>
+<span class="nc" id="L125">        redstoneMode = EmitterRedstoneMode.byId(tag.getInt(&quot;RedstoneMode&quot;));</span>
+<span class="nc" id="L126">    }</span>
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+<span class="nc" id="L130">        super.saveAdditional(tag);</span>
+<span class="nc" id="L131">        tag.putInt(&quot;Energy&quot;, energy);</span>
+<span class="nc" id="L132">        tag.putInt(&quot;Radius&quot;, radius);</span>
+<span class="nc" id="L133">        tag.putInt(&quot;RedstoneMode&quot;, redstoneMode.ordinal());</span>
+<span class="nc" id="L134">    }</span>
+
+    @Override
+    public int receiveEnergy(int maxReceive, boolean simulate) {
+        // Ported from 1.21.1: no per-tick receive cap; only the caller's offered
+        // amount and the remaining capacity limit how much can be inserted.
+<span class="nc" id="L140">        int received = Math.min(Math.max(0, maxReceive), tier().capacity() - energy);</span>
+<span class="nc bnc" id="L141" title="All 4 branches missed.">        if (!simulate &amp;&amp; received &gt; 0) {</span>
+<span class="nc" id="L142">            energy += received;</span>
+<span class="nc" id="L143">            setChanged();</span>
+        }
+<span class="nc" id="L145">        return received;</span>
+    }
+
+<span class="nc" id="L148">    @Override public int extractEnergy(int maxExtract, boolean simulate) { return 0; }</span>
+<span class="nc" id="L149">    @Override public int getEnergyStored() { return energy; }</span>
+<span class="nc" id="L150">    @Override public int getMaxEnergyStored() { return tier().capacity(); }</span>
+<span class="nc" id="L151">    @Override public boolean canExtract() { return false; }</span>
+<span class="nc" id="L152">    @Override public boolean canReceive() { return true; }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

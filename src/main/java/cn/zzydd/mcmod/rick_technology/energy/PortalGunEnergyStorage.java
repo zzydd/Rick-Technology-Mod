@@ -17,7 +17,7 @@ public final class PortalGunEnergyStorage implements IEnergyStorage {
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
         int stored = getEnergyStored();
-        int received = Math.min(Math.max(0, maxReceive), getMaxEnergyStored() - stored);
+        int received = Math.min(Math.max(0, maxReceive), Math.max(0, getMaxEnergyStored() - stored));
         if (!simulate && received > 0) PortalGunData.setEnergy(stack, stored + received, item.tier());
         return received;
     }

@@ -15,11 +15,7 @@ public record ClosePortalPayload() {
 
     public static void handle(ClosePortalPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> {
-            if (context.getSender() != null) {
-                cn.zzydd.mcmod.rick_technology.portal.PortalPairService.closeOwned(context.getSender(), context.getSender());
-            }
-        });
+        context.enqueueWork(() -> ModNetworking.closePortal(payload, context.getSender()));
         context.setPacketHandled(true);
     }
 }

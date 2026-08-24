@@ -17,7 +17,7 @@ public record FirePortalPayload(InteractionHand hand) {
 
     public static void handle(FirePortalPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> ModNetworking.handleFire(payload, context.getSender()));
+        context.enqueueWork(() -> ModNetworking.fire(payload, context.getSender()));
         context.setPacketHandled(true);
     }
 }

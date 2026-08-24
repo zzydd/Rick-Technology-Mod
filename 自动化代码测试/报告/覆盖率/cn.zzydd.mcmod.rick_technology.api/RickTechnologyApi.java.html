@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RickTechnologyApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.api</a> &gt; <span class="el_source">RickTechnologyApi.java</span></div><h1>RickTechnologyApi.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.api;
+
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.util.EntityPortalData;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+
+/**
+ * Small, stable integration surface for optional Rick Technology extensions.
+ * The main mod never loads extension classes directly.
+ *
+ * Forge 1.20.1 port: the 1.21.1 build read the yellow-border pass from
+ * NeoForge Data Attachments; 1.20.1 reads the same value from the entity
+ * persistent data compound via {@link EntityPortalData}.
+ */
+public final class RickTechnologyApi {
+    private static volatile boolean extremeCoordinatesEnabled;
+<span class="nc" id="L24">    private static final ThreadLocal&lt;Entity&gt; EXTREME_TRANSITION = new ThreadLocal&lt;&gt;();</span>
+<span class="nc" id="L25">    private static volatile ExternalDimensionResolver externalDimensionResolver = (server, dimension) -&gt; false;</span>
+<span class="nc" id="L26">    private static volatile ExternalDimensionAsyncPreparer externalDimensionAsyncPreparer = (server, dimension) -&gt; null;</span>
+<span class="nc" id="L27">    private static volatile ExtremePortalFootprintValidator extremePortalFootprintValidator =</span>
+<span class="nc" id="L28">            (centerX, centerZ, radius) -&gt; true;</span>
+
+    @FunctionalInterface
+    public interface ExternalDimensionResolver {
+        boolean ensureAvailable(MinecraftServer server, ResourceLocation dimension);
+    }
+
+    @FunctionalInterface
+    public interface ExtremePortalFootprintValidator {
+        boolean isSafe(double centerX, double centerZ, double radius);
+    }
+
+    /**
+     * Optional asynchronous preparation for a dimension that is not yet loaded
+     * (for example an external-save dimension that still has to be mounted).
+     * The returned future completes with true once the dimension is usable, or
+     * with false on failure. Returning null means this dimension cannot be
+     * prepared asynchronously and the portal request fails immediately.
+     */
+    @FunctionalInterface
+    public interface ExternalDimensionAsyncPreparer {
+        CompletableFuture&lt;Boolean&gt; prepare(MinecraftServer server, ResourceLocation dimension);
+    }
+
+    public static void registerExternalDimensionAsyncPreparer(ExternalDimensionAsyncPreparer preparer) {
+<span class="nc" id="L53">        externalDimensionAsyncPreparer = java.util.Objects.requireNonNull(preparer);</span>
+<span class="nc" id="L54">    }</span>
+
+    public static CompletableFuture&lt;Boolean&gt; prepareExternalDimension(
+            MinecraftServer server, ResourceLocation dimension) {
+<span class="nc" id="L58">        return externalDimensionAsyncPreparer.prepare(server, dimension);</span>
+    }
+
+    public static void registerExternalDimensionResolver(ExternalDimensionResolver resolver) {
+<span class="nc" id="L62">        externalDimensionResolver = java.util.Objects.requireNonNull(resolver);</span>
+<span class="nc" id="L63">    }</span>
+
+    public static boolean ensureDimensionAvailable(MinecraftServer server, ResourceLocation dimension) {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        return server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension)) != null</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">                || externalDimensionResolver.ensureAvailable(server, dimension);</span>
+    }
+
+    /**
+     * Lets an optional extreme-coordinate extension reject a portal footprint
+     * before the parent submits any chunk-generation work. The default parent
+     * implementation imposes no additional restriction.
+     */
+    public static void registerExtremePortalFootprintValidator(ExtremePortalFootprintValidator validator) {
+<span class="nc" id="L76">        extremePortalFootprintValidator = java.util.Objects.requireNonNull(validator);</span>
+<span class="nc" id="L77">    }</span>
+
+    public static boolean isExtremePortalFootprintSafe(double centerX, double centerZ, double radius) {
+<span class="nc bnc" id="L80" title="All 4 branches missed.">        return !extremeCoordinatesEnabled || extremePortalFootprintValidator.isSafe(centerX, centerZ, radius);</span>
+    }
+
+    /**
+     * Returns whether an entity currently owns a valid yellow-portal pass for
+     * interacting outside the configured border of its current dimension.
+     */
+    public static boolean hasYellowBorderPass(Entity entity) {
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (!ServerConfig.evilMortyBypassesWorldBorder()</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">                || entity.level().getWorldBorder().isWithinBounds(entity.getBoundingBox())) {</span>
+<span class="nc" id="L90">            return false;</span>
+        }
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        return EntityPortalData.hasYellowBorderPass(entity)</span>
+<span class="nc" id="L93">                &amp;&amp; EntityPortalData.yellowBorderPassDimension(entity)</span>
+<span class="nc bnc" id="L94" title="All 2 branches missed.">                .equals(entity.level().dimension().location());</span>
+    }
+
+    /**
+     * Enables the opt-in extreme-coordinate integration point. Intended for
+     * optional extensions; the parent mod keeps vanilla limits unless called.
+     */
+    public static void enableExtremeCoordinates() {
+<span class="nc" id="L102">        extremeCoordinatesEnabled = true;</span>
+<span class="nc" id="L103">    }</span>
+
+    public static boolean extremeCoordinatesEnabled() {
+<span class="nc" id="L106">        return extremeCoordinatesEnabled;</span>
+    }
+
+    /**
+     * True while an authorized yellow-portal transition is being applied, or
+     * after the entity has legitimately arrived outside the configured border.
+     */
+    public static boolean mayUseExtremeCoordinates(Entity entity) {
+<span class="nc bnc" id="L114" title="All 2 branches missed.">        return extremeCoordinatesEnabled</span>
+<span class="nc bnc" id="L115" title="All 4 branches missed.">                &amp;&amp; (EXTREME_TRANSITION.get() == entity || hasYellowBorderPass(entity));</span>
+    }
+
+    /** Runs one yellow-portal entity transition with the optional clamp bypass active. */
+    public static &lt;T&gt; T withExtremeCoordinateTransition(Entity entity, Supplier&lt;T&gt; transition) {
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (!extremeCoordinatesEnabled) return transition.get();</span>
+<span class="nc" id="L121">        Entity previous = EXTREME_TRANSITION.get();</span>
+<span class="nc" id="L122">        EXTREME_TRANSITION.set(entity);</span>
+        try {
+<span class="nc" id="L124">            return transition.get();</span>
+        } finally {
+<span class="nc bnc" id="L126" title="All 2 branches missed.">            if (previous == null) EXTREME_TRANSITION.remove();</span>
+<span class="nc" id="L127">            else EXTREME_TRANSITION.set(previous);</span>
+        }
+    }
+
+    private RickTechnologyApi() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

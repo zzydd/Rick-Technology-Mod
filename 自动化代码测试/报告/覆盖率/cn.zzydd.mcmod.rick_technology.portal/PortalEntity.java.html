@@ -1,0 +1,548 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalEntity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.portal</a> &gt; <span class="el_source">PortalEntity.java</span></div><h1>PortalEntity.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.portal;
+
+import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+
+public final class PortalEntity extends Entity {
+    public static final float PASSAGE_RADIUS = 1.5F;
+    public static final float OUTER_RADIUS = 1.65F;
+    public static final int PHASE_OPENING = 0;
+    public static final int PHASE_STABLE = 1;
+    public static final int PHASE_CLOSING = 2;
+
+<span class="nc" id="L37">    private static final EntityDataAccessor&lt;Integer&gt; STYLE =</span>
+<span class="nc" id="L38">            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);</span>
+<span class="nc" id="L39">    private static final EntityDataAccessor&lt;Direction&gt; NORMAL =</span>
+<span class="nc" id="L40">            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.DIRECTION);</span>
+<span class="nc" id="L41">    private static final EntityDataAccessor&lt;Integer&gt; PHASE =</span>
+<span class="nc" id="L42">            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);</span>
+<span class="nc" id="L43">    private static final EntityDataAccessor&lt;Integer&gt; PHASE_TICKS =</span>
+<span class="nc" id="L44">            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.INT);</span>
+<span class="nc" id="L45">    private static final EntityDataAccessor&lt;Boolean&gt; TRANSMISSION_ENABLED =</span>
+<span class="nc" id="L46">            SynchedEntityData.defineId(PortalEntity.class, EntityDataSerializers.BOOLEAN);</span>
+
+<span class="nc" id="L48">    private UUID ownerId = new UUID(0L, 0L);</span>
+<span class="nc" id="L49">    private UUID pairId = new UUID(0L, 0L);</span>
+<span class="nc" id="L50">    private UUID partnerId = new UUID(0L, 0L);</span>
+<span class="nc" id="L51">    private ResourceLocation partnerDimension = Level.OVERWORLD.location();</span>
+    private int lifetimeTicks;
+    private boolean ticketHeld;
+    private boolean ticketValidated;
+    private boolean awaitingPartner;
+<span class="nc" id="L56">    private int clientVisualPhase = -1;</span>
+    private float clientVisualTicks;
+
+    public PortalEntity(EntityType&lt;? extends PortalEntity&gt; type, Level level) {
+<span class="nc" id="L60">        super(type, level);</span>
+<span class="nc" id="L61">        noPhysics = true;</span>
+<span class="nc" id="L62">        noCulling = true;</span>
+<span class="nc" id="L63">        blocksBuilding = true;</span>
+<span class="nc" id="L64">    }</span>
+
+    public void configure(UUID ownerId, UUID pairId, UUID partnerId, ResourceLocation partnerDimension,
+                          PortalStyle style, Direction normal, Vec3 center) {
+<span class="nc" id="L68">        this.ownerId = ownerId;</span>
+<span class="nc" id="L69">        this.pairId = pairId;</span>
+<span class="nc" id="L70">        this.partnerId = partnerId;</span>
+<span class="nc" id="L71">        this.partnerDimension = partnerDimension;</span>
+<span class="nc" id="L72">        entityData.set(STYLE, style.ordinal());</span>
+<span class="nc" id="L73">        entityData.set(NORMAL, normal);</span>
+<span class="nc" id="L74">        entityData.set(PHASE, PHASE_OPENING);</span>
+<span class="nc" id="L75">        entityData.set(PHASE_TICKS, 0);</span>
+<span class="nc" id="L76">        entityData.set(TRANSMISSION_ENABLED, false);</span>
+<span class="nc" id="L77">        setPos(center.x, center.y, center.z);</span>
+<span class="nc" id="L78">    }</span>
+
+    @Override
+    protected void defineSynchedData() {
+<span class="nc" id="L82">        entityData.define(STYLE, PortalStyle.GREEN.ordinal());</span>
+<span class="nc" id="L83">        entityData.define(NORMAL, Direction.SOUTH);</span>
+<span class="nc" id="L84">        entityData.define(PHASE, PHASE_OPENING);</span>
+<span class="nc" id="L85">        entityData.define(PHASE_TICKS, 0);</span>
+<span class="nc" id="L86">        entityData.define(TRANSMISSION_ENABLED, false);</span>
+<span class="nc" id="L87">    }</span>
+
+    @Override
+    public void tick() {
+<span class="nc" id="L91">        super.tick();</span>
+<span class="nc" id="L92">        setDeltaMovement(Vec3.ZERO);</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (level().isClientSide) {</span>
+<span class="nc" id="L94">            int syncedPhase = phase();</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            if (clientVisualPhase != syncedPhase) {</span>
+<span class="nc" id="L96">                clientVisualPhase = syncedPhase;</span>
+<span class="nc" id="L97">                clientVisualTicks = Math.max(0, phaseTicks());</span>
+            } else {
+<span class="nc" id="L99">                clientVisualTicks += 1.0F;</span>
+            }
+        }
+        // Server-side lifecycle is NOT driven from the entity tick: on 1.20.1 an
+        // endpoint sitting in an extreme chunk that is not fully loaded is never
+        // entity-ticked, which would freeze the portal in its OPENING phase
+        // (invisible + transmission disabled =&gt; wall). PortalPairService.tickPortals
+        // drives the lifecycle once per server tick instead.
+<span class="nc" id="L107">    }</span>
+
+    /** Server-side lifecycle, driven once per server tick by {@link PortalPairService#tickPortals}. */
+    public void tickServerLifecycle() {
+<span class="nc bnc" id="L111" title="All 4 branches missed.">        if (level().isClientSide || isRemoved()) return;</span>
+        // Forge 1.20.1 has no TicketController; persistent ForgeChunkManager
+        // tickets are re-validated on the first live server tick after a
+        // dimension/world reload, replacing the saved entries with the exact
+        // footprint this portal currently needs.
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (!ticketValidated) {</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">            if (phase() == PHASE_CLOSING) ticketValidated = true;</span>
+<span class="nc" id="L118">            else acquireChunkTickets();</span>
+        }
+<span class="nc" id="L120">        int phase = phase();</span>
+<span class="nc" id="L121">        int phaseTicks = phaseTicks();</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (phase != PHASE_STABLE) {</span>
+<span class="nc" id="L123">            phaseTicks++;</span>
+<span class="nc" id="L124">            entityData.set(PHASE_TICKS, phaseTicks);</span>
+        }
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (!awaitingPartner) lifetimeTicks++;</span>
+
+<span class="nc bnc" id="L128" title="All 4 branches missed.">        if (phase == PHASE_OPENING &amp;&amp; phaseTicks &gt;= cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalOpenTicks()) {</span>
+<span class="nc" id="L129">            entityData.set(PHASE, PHASE_STABLE);</span>
+<span class="nc" id="L130">            entityData.set(PHASE_TICKS, 0);</span>
+<span class="nc bnc" id="L131" title="All 4 branches missed.">        } else if (phase == PHASE_STABLE &amp;&amp; !awaitingPartner</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">                &amp;&amp; lifetimeTicks &gt;= ServerConfig.maxPortalOpenTicks()) {</span>
+<span class="nc" id="L133">            PortalPairService.beginClosing(this, null);</span>
+<span class="nc bnc" id="L134" title="All 4 branches missed.">        } else if (phase == PHASE_CLOSING &amp;&amp; phaseTicks &gt;= cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalCloseTicks()) {</span>
+<span class="nc" id="L135">            discard();</span>
+        }
+        // 1.20.1: refresh from BOTH ends. The 1.21.1 original only refreshed from
+        // the smaller-UUID endpoint, but on 1.20.1 an endpoint sitting in a not
+        // yet loaded extreme chunk (section key beyond the 2^21 seam) is never
+        // entity-ticked, so a pair whose refresh side is that endpoint would stay
+        // transmission-disabled forever (an impenetrable wall). refreshTransmissionState
+        // is idempotent and computes the same value on both sides.
+<span class="nc" id="L143">        long gameTime = level().getGameTime();</span>
+<span class="nc bnc" id="L144" title="All 4 branches missed.">        if (phase() == PHASE_STABLE &amp;&amp; gameTime % 5 == 0) {</span>
+<span class="nc" id="L145">            PortalPairService.refreshTransmissionState(this);</span>
+        }
+<span class="nc" id="L147">    }</span>
+
+    public void beginClosing(@Nullable LivingEntity closer) {
+<span class="nc bnc" id="L150" title="All 4 branches missed.">        if (phase() == PHASE_CLOSING || isRemoved()) return;</span>
+        // The closing animation no longer needs cross-dimensional access.
+        // Release the temporary footprint immediately instead of retaining it
+        // until the entity is discarded at the end of the animation.
+<span class="nc" id="L154">        releaseTicket();</span>
+<span class="nc" id="L155">        entityData.set(PHASE, PHASE_CLOSING);</span>
+<span class="nc" id="L156">        entityData.set(PHASE_TICKS, 0);</span>
+<span class="nc bnc" id="L157" title="All 2 branches missed.">        if (ServerConfig.portalClosingDamageMode() != cn.zzydd.mcmod.rick_technology.config.PortalClosingDamageMode.OFF) {</span>
+<span class="nc" id="L158">            severIntersectingEntities(closer);</span>
+        }
+<span class="nc" id="L160">        level().playSound(null, blockPosition(), ModSoundEvents.PORTAL_CLOSE.get(),</span>
+                SoundSource.BLOCKS, 1.0F, 1.0F);
+<span class="nc" id="L162">    }</span>
+
+    private void severIntersectingEntities(@Nullable LivingEntity closer) {
+<span class="nc bnc" id="L165" title="All 2 branches missed.">        if (!(level() instanceof ServerLevel serverLevel)) return;</span>
+<span class="nc" id="L166">        var damageType = serverLevel.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)</span>
+<span class="nc" id="L167">                .getHolderOrThrow(ModDamageTypes.PORTAL_SEVERANCE);</span>
+<span class="nc" id="L168">        var source = new PortalSeveranceDamageSource(damageType, closer);</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        for (LivingEntity living : serverLevel.getEntitiesOfClass(</span>
+<span class="nc" id="L170">                LivingEntity.class, getBoundingBox().inflate(0.08),</span>
+<span class="nc bnc" id="L171" title="All 2 branches missed.">                living -&gt; living.isAlive()</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">                        &amp;&amp; ServerConfig.portalClosingDamageMode().canSever(living)</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">                        &amp;&amp; intersectsPassageCircle(living.getBoundingBox()))) {</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">            if (living instanceof net.minecraft.server.level.ServerPlayer player) {</span>
+<span class="nc" id="L175">                ModAdvancements.grant(player, ModAdvancements.SEASON_9_EPISODE_6);</span>
+            }
+<span class="nc" id="L177">            living.hurt(source, Float.MAX_VALUE);</span>
+<span class="nc" id="L178">        }</span>
+<span class="nc" id="L179">    }</span>
+
+    private boolean intersectsPassageCircle(AABB box) {
+        double first;
+        double second;
+<span class="nc bnc" id="L184" title="All 4 branches missed.">        switch (normal().getAxis()) {</span>
+            case X -&gt; {
+<span class="nc" id="L186">                first = axisDistance(getY(), box.minY, box.maxY);</span>
+<span class="nc" id="L187">                second = axisDistance(getZ(), box.minZ, box.maxZ);</span>
+<span class="nc" id="L188">            }</span>
+            case Y -&gt; {
+<span class="nc" id="L190">                first = axisDistance(getX(), box.minX, box.maxX);</span>
+<span class="nc" id="L191">                second = axisDistance(getZ(), box.minZ, box.maxZ);</span>
+<span class="nc" id="L192">            }</span>
+            case Z -&gt; {
+<span class="nc" id="L194">                first = axisDistance(getX(), box.minX, box.maxX);</span>
+<span class="nc" id="L195">                second = axisDistance(getY(), box.minY, box.maxY);</span>
+<span class="nc" id="L196">            }</span>
+<span class="nc" id="L197">            default -&gt; throw new IllegalStateException(&quot;Unexpected portal axis&quot;);</span>
+        }
+<span class="nc bnc" id="L199" title="All 2 branches missed.">        return first * first + second * second &lt;= PASSAGE_RADIUS * PASSAGE_RADIUS;</span>
+    }
+
+    private static double axisDistance(double center, double min, double max) {
+<span class="nc bnc" id="L203" title="All 4 branches missed.">        return center &lt; min ? min - center : center &gt; max ? center - max : 0.0;</span>
+    }
+
+    public boolean blocksEntities() {
+<span class="nc bnc" id="L207" title="All 6 branches missed.">        return phase() == PHASE_STABLE &amp;&amp; !transmissionEnabled() &amp;&amp; !isRemoved();</span>
+    }
+
+    public double signedPlaneDistance(Vec3 point) {
+<span class="nc" id="L211">        return point.subtract(position()).dot(Vec3.atLowerCornerOf(normal().getNormal()));</span>
+    }
+
+    public boolean crossedPassage(Entity entity) {
+<span class="nc" id="L215">        Vec3 previous = new Vec3(entity.xo, entity.yo + entity.getBbHeight() * 0.5, entity.zo);</span>
+<span class="nc" id="L216">        Vec3 current = entity.getBoundingBox().getCenter();</span>
+<span class="nc" id="L217">        double before = signedPlaneDistance(previous);</span>
+<span class="nc" id="L218">        double after = signedPlaneDistance(current);</span>
+<span class="nc bnc" id="L219" title="All 6 branches missed.">        boolean crossesPlane = Math.abs(before - after) &gt; 1.0E-6</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">                &amp;&amp; (before == 0.0 || after == 0.0 || Math.signum(before) != Math.signum(after));</span>
+<span class="nc" id="L221">        boolean touchesSurface = getBoundingBox().intersects(entity.getBoundingBox());</span>
+<span class="nc bnc" id="L222" title="All 4 branches missed.">        if (!crossesPlane &amp;&amp; !touchesSurface) return false;</span>
+
+        Vec3 intersection;
+<span class="nc bnc" id="L225" title="All 2 branches missed.">        if (crossesPlane) {</span>
+<span class="nc" id="L226">            double denominator = before - after;</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">            double progress = Math.abs(denominator) &lt; 1.0E-6</span>
+<span class="nc" id="L228">                    ? 1.0 : Mth.clamp(before / denominator, 0.0, 1.0);</span>
+<span class="nc" id="L229">            intersection = previous.lerp(current, progress);</span>
+<span class="nc" id="L230">        } else {</span>
+<span class="nc" id="L231">            intersection = current.subtract(Vec3.atLowerCornerOf(normal().getNormal()).scale(after));</span>
+        }
+        double first;
+        double second;
+<span class="nc bnc" id="L235" title="All 4 branches missed.">        switch (normal().getAxis()) {</span>
+            case X -&gt; {
+<span class="nc" id="L237">                first = intersection.y - getY();</span>
+<span class="nc" id="L238">                second = intersection.z - getZ();</span>
+<span class="nc" id="L239">            }</span>
+            case Y -&gt; {
+<span class="nc" id="L241">                first = intersection.x - getX();</span>
+<span class="nc" id="L242">                second = intersection.z - getZ();</span>
+<span class="nc" id="L243">            }</span>
+            case Z -&gt; {
+<span class="nc" id="L245">                first = intersection.x - getX();</span>
+<span class="nc" id="L246">                second = intersection.y - getY();</span>
+<span class="nc" id="L247">            }</span>
+<span class="nc" id="L248">            default -&gt; throw new IllegalStateException(&quot;Unexpected portal axis&quot;);</span>
+        }
+<span class="nc bnc" id="L250" title="All 2 branches missed.">        return first * first + second * second &lt;= PASSAGE_RADIUS * PASSAGE_RADIUS;</span>
+    }
+
+    public boolean intersectsPassage(Entity entity) {
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        return getBoundingBox().intersects(entity.getBoundingBox())</span>
+<span class="nc bnc" id="L255" title="All 2 branches missed.">                &amp;&amp; intersectsPassageCircle(entity.getBoundingBox());</span>
+    }
+
+    public boolean holdsExitLock(Entity entity) {
+<span class="nc" id="L259">        AABB box = entity.getBoundingBox();</span>
+<span class="nc" id="L260">        Vec3 center = box.getCenter();</span>
+<span class="nc bnc" id="L261" title="All 3 branches missed.">        double normalExtent = switch (normal().getAxis()) {</span>
+<span class="nc" id="L262">            case X -&gt; box.getXsize() * 0.5;</span>
+<span class="nc" id="L263">            case Y -&gt; box.getYsize() * 0.5;</span>
+<span class="nc" id="L264">            case Z -&gt; box.getZsize() * 0.5;</span>
+        };
+<span class="nc bnc" id="L266" title="All 2 branches missed.">        if (Math.abs(signedPlaneDistance(center)) &gt; normalExtent + 0.75) return false;</span>
+
+        double first;
+        double second;
+<span class="nc bnc" id="L270" title="All 4 branches missed.">        switch (normal().getAxis()) {</span>
+            case X -&gt; {
+<span class="nc" id="L272">                first = center.y - getY();</span>
+<span class="nc" id="L273">                second = center.z - getZ();</span>
+<span class="nc" id="L274">            }</span>
+            case Y -&gt; {
+<span class="nc" id="L276">                first = center.x - getX();</span>
+<span class="nc" id="L277">                second = center.z - getZ();</span>
+<span class="nc" id="L278">            }</span>
+            case Z -&gt; {
+<span class="nc" id="L280">                first = center.x - getX();</span>
+<span class="nc" id="L281">                second = center.y - getY();</span>
+<span class="nc" id="L282">            }</span>
+<span class="nc" id="L283">            default -&gt; throw new IllegalStateException(&quot;Unexpected portal axis&quot;);</span>
+        }
+<span class="nc" id="L285">        double radialAllowance = Math.min(0.45, entity.getBbWidth() * 0.5);</span>
+<span class="nc" id="L286">        double radius = OUTER_RADIUS + radialAllowance;</span>
+<span class="nc bnc" id="L287" title="All 2 branches missed.">        return first * first + second * second &lt;= radius * radius;</span>
+    }
+
+    public void resolveRigidCollision(Entity entity) {
+<span class="nc" id="L291">        AABB wall = getBoundingBox();</span>
+<span class="nc" id="L292">        AABB box = entity.getBoundingBox();</span>
+        // Also used when the pair is active but this entity has no safe exit.
+        // In that case the portal surface must fall back to a rigid wall.
+<span class="nc bnc" id="L295" title="All 6 branches missed.">        if (phase() != PHASE_STABLE || isRemoved() || !wall.intersects(box)</span>
+<span class="nc bnc" id="L296" title="All 2 branches missed.">                || !intersectsPassageCircle(box)) return;</span>
+
+<span class="nc" id="L298">        double[] shifts = {</span>
+                wall.minX - box.maxX, wall.maxX - box.minX,
+                wall.minY - box.maxY, wall.maxY - box.minY,
+                wall.minZ - box.maxZ, wall.maxZ - box.minZ
+        };
+<span class="nc" id="L303">        int best = 0;</span>
+<span class="nc bnc" id="L304" title="All 2 branches missed.">        for (int i = 1; i &lt; shifts.length; i++) {</span>
+<span class="nc bnc" id="L305" title="All 2 branches missed.">            if (Math.abs(shifts[i]) &lt; Math.abs(shifts[best])) best = i;</span>
+        }
+
+<span class="nc bnc" id="L308" title="All 3 branches missed.">        Vec3 correction = switch (best / 2) {</span>
+<span class="nc" id="L309">            case 0 -&gt; new Vec3(shifts[best], 0.0, 0.0);</span>
+<span class="nc" id="L310">            case 1 -&gt; new Vec3(0.0, shifts[best], 0.0);</span>
+<span class="nc" id="L311">            default -&gt; new Vec3(0.0, 0.0, shifts[best]);</span>
+        };
+<span class="nc" id="L313">        double correctedX = entity.getX() + correction.x;</span>
+<span class="nc" id="L314">        double correctedY = entity.getY() + correction.y;</span>
+<span class="nc" id="L315">        double correctedZ = entity.getZ() + correction.z;</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">        if (entity instanceof ServerPlayer player) {</span>
+<span class="nc" id="L317">            player.connection.teleport(correctedX, correctedY, correctedZ, player.getYRot(), player.getXRot());</span>
+        } else {
+<span class="nc" id="L319">            entity.setPos(correctedX, correctedY, correctedZ);</span>
+        }
+
+<span class="nc" id="L322">        Vec3 motion = entity.getDeltaMovement();</span>
+<span class="nc bnc" id="L323" title="All 3 branches missed.">        entity.setDeltaMovement(switch (best / 2) {</span>
+<span class="nc" id="L324">            case 0 -&gt; new Vec3(0.0, motion.y, motion.z);</span>
+<span class="nc" id="L325">            case 1 -&gt; new Vec3(motion.x, 0.0, motion.z);</span>
+<span class="nc" id="L326">            default -&gt; new Vec3(motion.x, motion.y, 0.0);</span>
+        });
+<span class="nc bnc" id="L328" title="All 2 branches missed.">        if (best == 3) entity.fallDistance = 0.0F;</span>
+<span class="nc" id="L329">    }</span>
+
+    public float visualScale(float partialTick) {
+<span class="nc bnc" id="L332" title="All 4 branches missed.">        float ticks = level().isClientSide &amp;&amp; clientVisualPhase == phase()</span>
+<span class="nc" id="L333">                ? clientVisualTicks + partialTick</span>
+<span class="nc" id="L334">                : phaseTicks() + partialTick;</span>
+<span class="nc bnc" id="L335" title="All 2 branches missed.">        if (phase() == PHASE_OPENING) {</span>
+<span class="nc" id="L336">            float progress = Mth.clamp(ticks / cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalOpenTicks(), 0.0F, 1.0F);</span>
+<span class="nc" id="L337">            return progress * progress * (3.0F - 2.0F * progress);</span>
+        }
+<span class="nc bnc" id="L339" title="All 2 branches missed.">        if (phase() == PHASE_CLOSING) {</span>
+<span class="nc" id="L340">            float progress = Mth.clamp(ticks / cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalCloseTicks(), 0.0F, 1.0F);</span>
+<span class="nc" id="L341">            return 1.0F - progress * progress;</span>
+        }
+<span class="nc" id="L343">        return 1.0F + (float)Math.sin((tickCount + partialTick) * 0.12F) * 0.006F;</span>
+    }
+
+    public PortalStyle style() {
+<span class="nc" id="L347">        return PortalStyle.byId(entityData.get(STYLE));</span>
+    }
+
+    public Direction normal() {
+<span class="nc" id="L351">        return entityData.get(NORMAL);</span>
+    }
+
+    public int phase() {
+<span class="nc" id="L355">        return entityData.get(PHASE);</span>
+    }
+
+    public int phaseTicks() {
+<span class="nc" id="L359">        return entityData.get(PHASE_TICKS);</span>
+    }
+
+    public boolean transmissionEnabled() {
+<span class="nc" id="L363">        return entityData.get(TRANSMISSION_ENABLED);</span>
+    }
+
+    public void setAwaitingPartner(boolean awaitingPartner) {
+<span class="nc" id="L367">        this.awaitingPartner = awaitingPartner;</span>
+<span class="nc bnc" id="L368" title="All 2 branches missed.">        if (!awaitingPartner) lifetimeTicks = 0;</span>
+<span class="nc" id="L369">    }</span>
+
+    /**
+     * Links the other endpoint after it has been created by a deferred background
+     * preparation (external-save mounting or remote chunk generation).
+     */
+    public void setPartner(UUID partnerId, ResourceLocation partnerDimension) {
+<span class="nc" id="L376">        this.partnerId = partnerId;</span>
+<span class="nc" id="L377">        this.partnerDimension = partnerDimension;</span>
+<span class="nc" id="L378">    }</span>
+
+    public void setTransmissionEnabled(boolean enabled) {
+<span class="nc" id="L381">        entityData.set(TRANSMISSION_ENABLED, enabled);</span>
+<span class="nc" id="L382">    }</span>
+
+    public UUID ownerId() {
+<span class="nc" id="L385">        return ownerId;</span>
+    }
+
+    public UUID pairId() {
+<span class="nc" id="L389">        return pairId;</span>
+    }
+
+    public UUID partnerId() {
+<span class="nc" id="L393">        return partnerId;</span>
+    }
+
+    public ResourceLocation partnerDimension() {
+<span class="nc" id="L397">        return partnerDimension;</span>
+    }
+
+    public boolean acquireChunkTickets() {
+<span class="nc bnc" id="L401" title="All 4 branches missed.">        if (!(level() instanceof ServerLevel serverLevel) || isRemoved()) return false;</span>
+<span class="nc" id="L402">        Set&lt;ChunkPos&gt; chunks = ticketChunks();</span>
+<span class="nc" id="L403">        PortalTicketLedger ledger = PortalTicketLedger.get(serverLevel);</span>
+<span class="nc" id="L404">        ledger.add(getUUID());</span>
+
+        // Removing first makes this operation idempotent and repairs a stale
+        // persisted ticket instead of mistaking &quot;already present&quot; for failure.
+<span class="nc bnc" id="L408" title="All 2 branches missed.">        for (ChunkPos chunk : chunks) {</span>
+<span class="nc" id="L409">            ModChunkTickets.forceChunk(serverLevel, this, chunk.x, chunk.z, false);</span>
+<span class="nc" id="L410">        }</span>
+
+<span class="nc" id="L412">        Set&lt;ChunkPos&gt; acquired = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L413" title="All 2 branches missed.">        for (ChunkPos chunk : chunks) {</span>
+<span class="nc bnc" id="L414" title="All 2 branches missed.">            if (!ModChunkTickets.forceChunk(serverLevel, this, chunk.x, chunk.z, true)) {</span>
+<span class="nc bnc" id="L415" title="All 2 branches missed.">                for (ChunkPos rollback : acquired) {</span>
+<span class="nc" id="L416">                    ModChunkTickets.forceChunk(serverLevel, this, rollback.x, rollback.z, false);</span>
+<span class="nc" id="L417">                }</span>
+<span class="nc" id="L418">                ticketHeld = false;</span>
+<span class="nc" id="L419">                ticketValidated = true;</span>
+<span class="nc" id="L420">                ledger.remove(getUUID());</span>
+<span class="nc" id="L421">                return false;</span>
+            }
+<span class="nc" id="L423">            acquired.add(chunk);</span>
+<span class="nc" id="L424">        }</span>
+<span class="nc" id="L425">        ticketHeld = true;</span>
+<span class="nc" id="L426">        ticketValidated = true;</span>
+<span class="nc" id="L427">        return true;</span>
+    }
+
+    @Override
+    protected AABB makeBoundingBox() {
+<span class="nc" id="L432">        double radius = OUTER_RADIUS;</span>
+<span class="nc" id="L433">        double thickness = 0.12;</span>
+<span class="nc bnc" id="L434" title="All 3 branches missed.">        return switch (normal().getAxis()) {</span>
+<span class="nc" id="L435">            case X -&gt; new AABB(getX() - thickness, getY() - radius, getZ() - radius,</span>
+<span class="nc" id="L436">                    getX() + thickness, getY() + radius, getZ() + radius);</span>
+<span class="nc" id="L437">            case Y -&gt; new AABB(getX() - radius, getY() - thickness, getZ() - radius,</span>
+<span class="nc" id="L438">                    getX() + radius, getY() + thickness, getZ() + radius);</span>
+<span class="nc" id="L439">            case Z -&gt; new AABB(getX() - radius, getY() - radius, getZ() - thickness,</span>
+<span class="nc" id="L440">                    getX() + radius, getY() + radius, getZ() + thickness);</span>
+        };
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor&lt;?&gt; key) {
+<span class="nc" id="L446">        super.onSyncedDataUpdated(key);</span>
+<span class="nc bnc" id="L447" title="All 2 branches missed.">        if (NORMAL.equals(key)) setBoundingBox(makeBoundingBox());</span>
+<span class="nc" id="L448">    }</span>
+
+    @Override
+    public boolean isPickable() {
+<span class="nc" id="L452">        return false;</span>
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+<span class="nc" id="L457">        return blocksEntities();</span>
+    }
+
+    @Override
+    public boolean isPushable() {
+<span class="nc" id="L462">        return false;</span>
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+<span class="nc bnc" id="L467" title="All 4 branches missed.">        if (!level().isClientSide &amp;&amp; reason.shouldDestroy()) {</span>
+<span class="nc" id="L468">            releaseTicket();</span>
+        }
+<span class="nc" id="L470">        super.remove(reason);</span>
+<span class="nc" id="L471">    }</span>
+
+    @Override
+    public void onAddedToWorld() {
+<span class="nc" id="L475">        super.onAddedToWorld();</span>
+<span class="nc bnc" id="L476" title="All 2 branches missed.">        if (level() instanceof ServerLevel serverLevel) {</span>
+<span class="nc" id="L477">            ModChunkTickets.confirmPortalLoaded(serverLevel, getUUID());</span>
+<span class="nc" id="L478">            PortalPairService.registerLoaded(this);</span>
+        }
+<span class="nc" id="L480">    }</span>
+
+    @Override
+    public void onRemovedFromWorld() {
+<span class="nc bnc" id="L484" title="All 2 branches missed.">        if (!level().isClientSide) PortalPairService.unregister(this);</span>
+<span class="nc" id="L485">        super.onRemovedFromWorld();</span>
+<span class="nc" id="L486">    }</span>
+
+    public void releaseTicket() {
+<span class="nc bnc" id="L489" title="All 2 branches missed.">        if (!(level() instanceof ServerLevel serverLevel)) return;</span>
+<span class="nc bnc" id="L490" title="All 2 branches missed.">        if (ticketHeld) {</span>
+<span class="nc bnc" id="L491" title="All 2 branches missed.">            for (ChunkPos chunk : ticketChunks()) {</span>
+<span class="nc" id="L492">                ModChunkTickets.forceChunk(serverLevel, this, chunk.x, chunk.z, false);</span>
+<span class="nc" id="L493">            }</span>
+        }
+<span class="nc" id="L495">        PortalTicketLedger.get(serverLevel).remove(getUUID());</span>
+<span class="nc" id="L496">        ticketHeld = false;</span>
+<span class="nc" id="L497">        ticketValidated = true;</span>
+<span class="nc" id="L498">    }</span>
+
+    private Set&lt;ChunkPos&gt; ticketChunks() {
+        // Keep every chunk touched by the visible portal and its immediate exit
+        // clearance loaded. Usually this is one chunk, or four at a border.
+<span class="nc" id="L503">        AABB area = getBoundingBox().inflate(0.75, 0.0, 0.75);</span>
+<span class="nc" id="L504">        int minX = Mth.floor(area.minX) &gt;&gt; 4;</span>
+<span class="nc" id="L505">        int maxX = Mth.floor(area.maxX) &gt;&gt; 4;</span>
+<span class="nc" id="L506">        int minZ = Mth.floor(area.minZ) &gt;&gt; 4;</span>
+<span class="nc" id="L507">        int maxZ = Mth.floor(area.maxZ) &gt;&gt; 4;</span>
+<span class="nc" id="L508">        Set&lt;ChunkPos&gt; chunks = new LinkedHashSet&lt;&gt;();</span>
+<span class="nc bnc" id="L509" title="All 2 branches missed.">        for (int x = minX; x &lt;= maxX; x++) {</span>
+<span class="nc bnc" id="L510" title="All 2 branches missed.">            for (int z = minZ; z &lt;= maxZ; z++) chunks.add(new ChunkPos(x, z));</span>
+        }
+<span class="nc" id="L512">        return chunks;</span>
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+<span class="nc bnc" id="L517" title="All 2 branches missed.">        if (tag.hasUUID(&quot;Owner&quot;)) ownerId = tag.getUUID(&quot;Owner&quot;);</span>
+<span class="nc bnc" id="L518" title="All 2 branches missed.">        if (tag.hasUUID(&quot;Pair&quot;)) pairId = tag.getUUID(&quot;Pair&quot;);</span>
+<span class="nc bnc" id="L519" title="All 2 branches missed.">        if (tag.hasUUID(&quot;Partner&quot;)) partnerId = tag.getUUID(&quot;Partner&quot;);</span>
+<span class="nc" id="L520">        ResourceLocation parsed = ResourceLocation.tryParse(tag.getString(&quot;PartnerDimension&quot;));</span>
+<span class="nc bnc" id="L521" title="All 2 branches missed.">        if (parsed != null) partnerDimension = parsed;</span>
+<span class="nc" id="L522">        entityData.set(STYLE, Mth.clamp(tag.getInt(&quot;Style&quot;), 0, PortalStyle.values().length - 1));</span>
+<span class="nc" id="L523">        entityData.set(NORMAL, Direction.from3DDataValue(tag.getInt(&quot;Normal&quot;)));</span>
+<span class="nc" id="L524">        entityData.set(PHASE, Mth.clamp(tag.getInt(&quot;Phase&quot;), PHASE_OPENING, PHASE_CLOSING));</span>
+<span class="nc" id="L525">        entityData.set(PHASE_TICKS, Math.max(0, tag.getInt(&quot;PhaseTicks&quot;)));</span>
+<span class="nc" id="L526">        lifetimeTicks = Math.max(0, tag.getInt(&quot;Lifetime&quot;));</span>
+<span class="nc" id="L527">        ticketHeld = tag.getBoolean(&quot;TicketHeld&quot;);</span>
+<span class="nc" id="L528">        ticketValidated = false;</span>
+<span class="nc" id="L529">        entityData.set(TRANSMISSION_ENABLED, tag.getBoolean(&quot;TransmissionEnabled&quot;));</span>
+<span class="nc" id="L530">        setBoundingBox(makeBoundingBox());</span>
+<span class="nc" id="L531">    }</span>
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+<span class="nc" id="L535">        tag.putUUID(&quot;Owner&quot;, ownerId);</span>
+<span class="nc" id="L536">        tag.putUUID(&quot;Pair&quot;, pairId);</span>
+<span class="nc" id="L537">        tag.putUUID(&quot;Partner&quot;, partnerId);</span>
+<span class="nc" id="L538">        tag.putString(&quot;PartnerDimension&quot;, partnerDimension.toString());</span>
+<span class="nc" id="L539">        tag.putInt(&quot;Style&quot;, entityData.get(STYLE));</span>
+<span class="nc" id="L540">        tag.putInt(&quot;Normal&quot;, normal().get3DDataValue());</span>
+<span class="nc" id="L541">        tag.putInt(&quot;Phase&quot;, phase());</span>
+<span class="nc" id="L542">        tag.putInt(&quot;PhaseTicks&quot;, phaseTicks());</span>
+<span class="nc" id="L543">        tag.putInt(&quot;Lifetime&quot;, lifetimeTicks);</span>
+<span class="nc" id="L544">        tag.putBoolean(&quot;TicketHeld&quot;, ticketHeld);</span>
+<span class="nc" id="L545">        tag.putBoolean(&quot;TransmissionEnabled&quot;, transmissionEnabled());</span>
+<span class="nc" id="L546">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalWaypointStore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.waypoint</a> &gt; <span class="el_source">PortalWaypointStore.java</span></div><h1>PortalWaypointStore.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.waypoint;
+
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+public final class PortalWaypointStore {
+    private static final String ROOT_KEY = &quot;rick_technology:portal_waypoints&quot;;
+    private static final String ENTRIES_KEY = &quot;entries&quot;;
+    private static final String SORT_MODE_KEY = &quot;sort_mode&quot;;
+    private static final String SORT_DESCENDING_KEY = &quot;sort_descending&quot;;
+
+    public static List&lt;PortalWaypoint&gt; get(ServerPlayer player) {
+<span class="nc" id="L21">        List&lt;PortalWaypoint&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L22">        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY);</span>
+<span class="nc" id="L23">        ListTag entries = data.getList(ENTRIES_KEY, Tag.TAG_COMPOUND);</span>
+<span class="nc bnc" id="L24" title="All 2 branches missed.">        for (int i = 0; i &lt; entries.size(); i++) {</span>
+<span class="nc" id="L25">            CompoundTag entry = entries.getCompound(i);</span>
+<span class="nc" id="L26">            ResourceLocation dimension = ResourceLocation.tryParse(entry.getString(&quot;dimension&quot;));</span>
+<span class="nc bnc" id="L27" title="All 4 branches missed.">            if (!entry.hasUUID(&quot;id&quot;) || dimension == null) continue;</span>
+<span class="nc" id="L28">            result.add(new PortalWaypoint(entry.getUUID(&quot;id&quot;), entry.getString(&quot;name&quot;),</span>
+<span class="nc" id="L29">                    entry.getInt(&quot;x&quot;), entry.getInt(&quot;y&quot;), entry.getInt(&quot;z&quot;), dimension,</span>
+<span class="nc" id="L30">                    entry.getBoolean(&quot;horizontal&quot;), Math.max(0, Math.min(entry.getInt(&quot;color&quot;), 15)),</span>
+<span class="nc" id="L31">                    entry.getLong(&quot;created_at&quot;)));</span>
+        }
+<span class="nc" id="L33">        return result;</span>
+    }
+
+    public static boolean create(ServerPlayer player, String name, int x, int y, int z,
+                                 ResourceLocation dimension, boolean horizontal, int color) {
+<span class="nc" id="L38">        List&lt;PortalWaypoint&gt; entries = get(player);</span>
+<span class="nc bnc" id="L39" title="All 4 branches missed.">        if (entries.size() &gt;= ServerConfig.maxWaypointsPerPlayer() || !validName(name)) return false;</span>
+        // New waypoints are inserted at the top of the custom order.
+<span class="nc" id="L41">        entries.add(0, new PortalWaypoint(UUID.randomUUID(), name.trim(), x, y, z, dimension,</span>
+<span class="nc" id="L42">                horizontal, Math.max(0, Math.min(color, 15)), System.currentTimeMillis()));</span>
+<span class="nc" id="L43">        save(player, entries);</span>
+<span class="nc" id="L44">        return true;</span>
+    }
+
+    public static boolean update(ServerPlayer player, UUID id, String name, int x, int y, int z,
+                                 ResourceLocation dimension, boolean horizontal, int color) {
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if (!validName(name)) return false;</span>
+<span class="nc" id="L50">        List&lt;PortalWaypoint&gt; entries = get(player);</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">        for (int i = 0; i &lt; entries.size(); i++) {</span>
+<span class="nc" id="L52">            PortalWaypoint old = entries.get(i);</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">            if (!old.id().equals(id)) continue;</span>
+<span class="nc" id="L54">            entries.set(i, new PortalWaypoint(old.id(), name.trim(), x, y, z, dimension,</span>
+<span class="nc" id="L55">                    horizontal, Math.max(0, Math.min(color, 15)), old.createdAt()));</span>
+<span class="nc" id="L56">            save(player, entries);</span>
+<span class="nc" id="L57">            return true;</span>
+        }
+<span class="nc" id="L59">        return false;</span>
+    }
+
+    public static boolean delete(ServerPlayer player, UUID id) {
+<span class="nc" id="L63">        List&lt;PortalWaypoint&gt; entries = get(player);</span>
+<span class="nc bnc" id="L64" title="All 2 branches missed.">        if (!entries.removeIf(entry -&gt; entry.id().equals(id))) return false;</span>
+<span class="nc" id="L65">        save(player, entries);</span>
+<span class="nc" id="L66">        return true;</span>
+    }
+
+    public static boolean move(ServerPlayer player, UUID id, int direction) {
+<span class="nc bnc" id="L70" title="All 4 branches missed.">        if (direction != -1 &amp;&amp; direction != 1) return false;</span>
+<span class="nc" id="L71">        List&lt;PortalWaypoint&gt; entries = get(player);</span>
+<span class="nc" id="L72">        int index = -1;</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for (int i = 0; i &lt; entries.size(); i++) {</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">            if (entries.get(i).id().equals(id)) {</span>
+<span class="nc" id="L75">                index = i;</span>
+<span class="nc" id="L76">                break;</span>
+            }
+        }
+<span class="nc" id="L79">        int target = index + direction;</span>
+<span class="nc bnc" id="L80" title="All 6 branches missed.">        if (index &lt; 0 || target &lt; 0 || target &gt;= entries.size()) return false;</span>
+<span class="nc" id="L81">        PortalWaypoint moved = entries.remove(index);</span>
+<span class="nc" id="L82">        entries.add(target, moved);</span>
+<span class="nc" id="L83">        save(player, entries);</span>
+<span class="nc" id="L84">        return true;</span>
+    }
+
+    public static WaypointSortMode sortMode(ServerPlayer player) {
+<span class="nc" id="L88">        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY);</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        return data.contains(SORT_MODE_KEY, Tag.TAG_INT)</span>
+<span class="nc" id="L90">                ? WaypointSortMode.byId(data.getInt(SORT_MODE_KEY))</span>
+<span class="nc" id="L91">                : WaypointSortMode.TIME;</span>
+    }
+
+    public static boolean sortDescending(ServerPlayer player) {
+<span class="nc" id="L95">        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY);</span>
+<span class="nc bnc" id="L96" title="All 4 branches missed.">        return !data.contains(SORT_DESCENDING_KEY, Tag.TAG_BYTE) || data.getBoolean(SORT_DESCENDING_KEY);</span>
+    }
+
+    public static void setSort(ServerPlayer player, WaypointSortMode mode, boolean descending) {
+<span class="nc" id="L100">        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY).copy();</span>
+<span class="nc" id="L101">        data.putInt(SORT_MODE_KEY, mode.ordinal());</span>
+<span class="nc" id="L102">        data.putBoolean(SORT_DESCENDING_KEY, descending);</span>
+<span class="nc" id="L103">        player.getPersistentData().put(ROOT_KEY, data);</span>
+<span class="nc" id="L104">    }</span>
+
+    public static void copy(ServerPlayer from, ServerPlayer to) {
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if (from.getPersistentData().contains(ROOT_KEY, Tag.TAG_COMPOUND)) {</span>
+<span class="nc" id="L108">            to.getPersistentData().put(ROOT_KEY, from.getPersistentData().getCompound(ROOT_KEY).copy());</span>
+        }
+<span class="nc" id="L110">    }</span>
+
+    private static boolean validName(String name) {
+        // The stored name is trimmed; validate the trimmed length so surrounding
+        // spaces are not counted against the limit.
+<span class="nc bnc" id="L115" title="All 6 branches missed.">        return name != null &amp;&amp; !name.trim().isEmpty() &amp;&amp; name.trim().length() &lt;= PortalWaypoint.MAX_NAME_LENGTH;</span>
+    }
+
+    private static void save(ServerPlayer player, List&lt;PortalWaypoint&gt; entries) {
+<span class="nc" id="L119">        CompoundTag data = player.getPersistentData().getCompound(ROOT_KEY).copy();</span>
+<span class="nc" id="L120">        ListTag list = new ListTag();</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">        for (PortalWaypoint entry : entries) {</span>
+<span class="nc" id="L122">            CompoundTag tag = new CompoundTag();</span>
+<span class="nc" id="L123">            tag.putUUID(&quot;id&quot;, entry.id());</span>
+<span class="nc" id="L124">            tag.putString(&quot;name&quot;, entry.name());</span>
+<span class="nc" id="L125">            tag.putInt(&quot;x&quot;, entry.x());</span>
+<span class="nc" id="L126">            tag.putInt(&quot;y&quot;, entry.y());</span>
+<span class="nc" id="L127">            tag.putInt(&quot;z&quot;, entry.z());</span>
+<span class="nc" id="L128">            tag.putString(&quot;dimension&quot;, entry.dimension().toString());</span>
+<span class="nc" id="L129">            tag.putBoolean(&quot;horizontal&quot;, entry.horizontal());</span>
+<span class="nc" id="L130">            tag.putInt(&quot;color&quot;, entry.color());</span>
+<span class="nc" id="L131">            tag.putLong(&quot;created_at&quot;, entry.createdAt());</span>
+<span class="nc" id="L132">            list.add(tag);</span>
+<span class="nc" id="L133">        }</span>
+<span class="nc" id="L134">        data.put(ENTRIES_KEY, list);</span>
+<span class="nc" id="L135">        player.getPersistentData().put(ROOT_KEY, data);</span>
+<span class="nc" id="L136">    }</span>
+
+    private PortalWaypointStore() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -20,6 +20,12 @@ public final class ClientGameEvents {
     public static final KeyMapping CLOSE_PORTALS = new KeyMapping(
             "key.rick_technology.close_portals", InputConstants.Type.KEYSYM,
             org.lwjgl.glfw.GLFW.GLFW_KEY_X, "key.categories.rick_technology");
+    public static final KeyMapping RANDOM_PORTAL_TARGET = new KeyMapping(
+            "key.rick_technology.random_portal_target", InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_R, "key.categories.rick_technology");
+    public static final KeyMapping CONFIRM_PORTAL_TARGET = new KeyMapping(
+            "key.rick_technology.confirm_portal_target", InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, "key.categories.rick_technology");
 
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {

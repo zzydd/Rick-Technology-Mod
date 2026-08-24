@@ -37,6 +37,14 @@ public final class ModItems {
     public static final RegistryObject<Item> SPACE_STABILIZER = simpleItem("space_stabilizer", Rarity.RARE);
     public static final RegistryObject<Item> PORTAL_CORE = simpleItem("portal_core", Rarity.RARE, 16);
 
+    //【内部进度图标】仅供进度界面显示，不加入创造页签且不提供获取配方。
+    public static final RegistryObject<Item> BLUE_PORTAL_ICON = ITEMS.register(
+            "blue_portal_icon", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> GREEN_PORTAL_ICON = ITEMS.register(
+            "green_portal_icon", () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> YELLOW_PORTAL_ICON = ITEMS.register(
+            "yellow_portal_icon", () -> new Item(new Item.Properties()));
+
     public static final RegistryObject<PortalFluidItem> BLUE_PORTAL_REAGENT = ITEMS.register(
             "blue_portal_reagent",
             () -> new PortalFluidItem(PortalGunTier.PROTOTYPE,

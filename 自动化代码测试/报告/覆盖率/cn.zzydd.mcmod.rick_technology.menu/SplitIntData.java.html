@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SplitIntData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.menu</a> &gt; <span class="el_source">SplitIntData.java</span></div><h1>SplitIntData.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.menu;
+
+import net.minecraft.world.inventory.DataSlot;
+
+import java.util.function.IntSupplier;
+
+/**
+ * Synchronizes a non-negative 32-bit menu value through two vanilla 16-bit DataSlots.
+ */
+public final class SplitIntData {
+    private final IntSupplier serverValue;
+    private int clientLow;
+    private int clientHigh;
+
+<span class="nc" id="L15">    private final DataSlot lowSlot = new DataSlot() {</span>
+        @Override
+        public int get() {
+<span class="nc bnc" id="L18" title="All 2 branches missed.">            return serverValue == null ? clientLow : serverValue.getAsInt() &amp; 0xFFFF;</span>
+        }
+
+        @Override
+        public void set(int value) {
+<span class="nc" id="L23">            clientLow = value &amp; 0xFFFF;</span>
+<span class="nc" id="L24">        }</span>
+    };
+
+<span class="nc" id="L27">    private final DataSlot highSlot = new DataSlot() {</span>
+        @Override
+        public int get() {
+<span class="nc bnc" id="L30" title="All 2 branches missed.">            return serverValue == null ? clientHigh : serverValue.getAsInt() &gt;&gt;&gt; 16 &amp; 0xFFFF;</span>
+        }
+
+        @Override
+        public void set(int value) {
+<span class="nc" id="L35">            clientHigh = value &amp; 0xFFFF;</span>
+<span class="nc" id="L36">        }</span>
+    };
+
+<span class="nc" id="L39">    private SplitIntData(IntSupplier serverValue, int initialValue) {</span>
+<span class="nc" id="L40">        this.serverValue = serverValue;</span>
+<span class="nc" id="L41">        clientLow = initialValue &amp; 0xFFFF;</span>
+<span class="nc" id="L42">        clientHigh = initialValue &gt;&gt;&gt; 16 &amp; 0xFFFF;</span>
+<span class="nc" id="L43">    }</span>
+
+    public static SplitIntData server(IntSupplier value) {
+<span class="nc" id="L46">        return new SplitIntData(value, 0);</span>
+    }
+
+    public static SplitIntData client(int initialValue) {
+<span class="nc" id="L50">        return new SplitIntData(null, initialValue);</span>
+    }
+
+    public DataSlot lowSlot() {
+<span class="nc" id="L54">        return lowSlot;</span>
+    }
+
+    public DataSlot highSlot() {
+<span class="nc" id="L58">        return highSlot;</span>
+    }
+
+    public int get() {
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        return serverValue == null</span>
+<span class="nc" id="L63">                ? clientHigh &lt;&lt; 16 | clientLow</span>
+<span class="nc" id="L64">                : serverValue.getAsInt();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

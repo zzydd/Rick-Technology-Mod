@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModItems.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.registry</a> &gt; <span class="el_source">ModItems.java</span></div><h1>ModItems.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.registry;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import cn.zzydd.mcmod.rick_technology.item.PortalFluidItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+import java.util.function.Supplier;
+
+public final class ModItems {
+<span class="nc" id="L17">    public static final DeferredRegister&lt;Item&gt; ITEMS =</span>
+<span class="nc" id="L18">            DeferredRegister.create(ForgeRegistries.ITEMS, RickPortalTechnology.MOD_ID);</span>
+
+<span class="nc" id="L20">    public static final RegistryObject&lt;Item&gt; AETHER = simpleItem(&quot;aether&quot;, Rarity.UNCOMMON);</span>
+<span class="nc" id="L21">    public static final RegistryObject&lt;Item&gt; SUB_AETHER = simpleItem(&quot;sub_aether&quot;, Rarity.RARE);</span>
+<span class="nc" id="L22">    public static final RegistryObject&lt;Item&gt; SUPER_AETHER = simpleItem(&quot;super_aether&quot;, Rarity.EPIC);</span>
+<span class="nc" id="L23">    public static final RegistryObject&lt;Item&gt; RAW_AETHER = simpleItem(&quot;raw_aether&quot;, Rarity.UNCOMMON);</span>
+<span class="nc" id="L24">    public static final RegistryObject&lt;Item&gt; RAW_SUB_AETHER = simpleItem(&quot;raw_sub_aether&quot;, Rarity.RARE);</span>
+<span class="nc" id="L25">    public static final RegistryObject&lt;Item&gt; RAW_SUPER_AETHER = simpleItem(&quot;raw_super_aether&quot;, Rarity.EPIC);</span>
+<span class="nc" id="L26">    public static final RegistryObject&lt;Item&gt; AETHER_CRYSTAL = simpleItem(&quot;aether_crystal&quot;, Rarity.UNCOMMON);</span>
+<span class="nc" id="L27">    public static final RegistryObject&lt;Item&gt; SUB_AETHER_CRYSTAL = simpleItem(&quot;sub_aether_crystal&quot;, Rarity.RARE);</span>
+<span class="nc" id="L28">    public static final RegistryObject&lt;Item&gt; SUPER_AETHER_CRYSTAL = simpleItem(&quot;super_aether_crystal&quot;, Rarity.EPIC);</span>
+
+<span class="nc" id="L30">    public static final RegistryObject&lt;BlockItem&gt; AETHER_ORE = blockItem(&quot;aether_ore&quot;, ModBlocks.AETHER_ORE, new Item.Properties());</span>
+<span class="nc" id="L31">    public static final RegistryObject&lt;BlockItem&gt; SUB_AETHER_ORE = blockItem(&quot;sub_aether_ore&quot;, ModBlocks.SUB_AETHER_ORE, new Item.Properties());</span>
+<span class="nc" id="L32">    public static final RegistryObject&lt;BlockItem&gt; SUPER_AETHER_ORE = blockItem(&quot;super_aether_ore&quot;, ModBlocks.SUPER_AETHER_ORE,</span>
+<span class="nc" id="L33">            new Item.Properties().rarity(Rarity.EPIC));</span>
+
+<span class="nc" id="L35">    public static final RegistryObject&lt;Item&gt; ENERGY_CONVERTER = simpleItem(&quot;energy_converter&quot;, Rarity.UNCOMMON);</span>
+<span class="nc" id="L36">    public static final RegistryObject&lt;Item&gt; QUANTUM_LOCATOR_CHIP = simpleItem(&quot;quantum_locator_chip&quot;, Rarity.RARE);</span>
+<span class="nc" id="L37">    public static final RegistryObject&lt;Item&gt; SPACE_STABILIZER = simpleItem(&quot;space_stabilizer&quot;, Rarity.RARE);</span>
+<span class="nc" id="L38">    public static final RegistryObject&lt;Item&gt; PORTAL_CORE = simpleItem(&quot;portal_core&quot;, Rarity.RARE, 16);</span>
+
+<span class="nc" id="L40">    public static final RegistryObject&lt;PortalFluidItem&gt; BLUE_PORTAL_REAGENT = ITEMS.register(</span>
+            &quot;blue_portal_reagent&quot;,
+<span class="nc" id="L42">            () -&gt; new PortalFluidItem(PortalGunTier.PROTOTYPE,</span>
+<span class="nc" id="L43">                    new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));</span>
+<span class="nc" id="L44">    public static final RegistryObject&lt;PortalFluidItem&gt; GREEN_PORTAL_REAGENT = ITEMS.register(</span>
+            &quot;green_portal_reagent&quot;,
+<span class="nc" id="L46">            () -&gt; new PortalFluidItem(PortalGunTier.RICK,</span>
+<span class="nc" id="L47">                    new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));</span>
+<span class="nc" id="L48">    public static final RegistryObject&lt;PortalFluidItem&gt; YELLOW_PORTAL_REAGENT = ITEMS.register(</span>
+            &quot;yellow_portal_reagent&quot;,
+<span class="nc" id="L50">            () -&gt; new PortalFluidItem(PortalGunTier.EVIL_MORTY,</span>
+<span class="nc" id="L51">                    new Item.Properties().stacksTo(16).rarity(Rarity.EPIC)));</span>
+
+<span class="nc" id="L53">    public static final RegistryObject&lt;BlockItem&gt; SUB_AETHER_EMITTER = blockItem(&quot;sub_aether_emitter&quot;,</span>
+<span class="nc" id="L54">            ModBlocks.SUB_AETHER_EMITTER, new Item.Properties().rarity(Rarity.EPIC));</span>
+<span class="nc" id="L55">    public static final RegistryObject&lt;BlockItem&gt; SUPER_AETHER_EMITTER = blockItem(&quot;super_aether_emitter&quot;,</span>
+<span class="nc" id="L56">            ModBlocks.SUPER_AETHER_EMITTER, new Item.Properties().rarity(Rarity.EPIC));</span>
+<span class="nc" id="L57">    public static final RegistryObject&lt;BlockItem&gt; AETHER_CRYSTAL_GENERATOR = blockItem(&quot;aether_crystal_generator&quot;,</span>
+<span class="nc" id="L58">            ModBlocks.AETHER_CRYSTAL_GENERATOR, new Item.Properties().rarity(Rarity.RARE));</span>
+
+<span class="nc" id="L60">    public static final RegistryObject&lt;PortalGunItem&gt; PROTOTYPE_PORTAL_GUN = ITEMS.register(</span>
+            &quot;prototype_portal_gun&quot;,
+<span class="nc" id="L62">            () -&gt; new PortalGunItem(PortalGunTier.PROTOTYPE,</span>
+<span class="nc" id="L63">                    new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));</span>
+<span class="nc" id="L64">    public static final RegistryObject&lt;PortalGunItem&gt; RICK_PORTAL_GUN = ITEMS.register(</span>
+            &quot;rick_portal_gun&quot;,
+<span class="nc" id="L66">            () -&gt; new PortalGunItem(PortalGunTier.RICK,</span>
+<span class="nc" id="L67">                    new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));</span>
+<span class="nc" id="L68">    public static final RegistryObject&lt;PortalGunItem&gt; EVIL_MORTY_PORTAL_GUN = ITEMS.register(</span>
+            &quot;evil_morty_portal_gun&quot;,
+<span class="nc" id="L70">            () -&gt; new PortalGunItem(PortalGunTier.EVIL_MORTY,</span>
+<span class="nc" id="L71">                    new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));</span>
+
+    private static RegistryObject&lt;Item&gt; simpleItem(String name, Rarity rarity) {
+<span class="nc" id="L74">        return ITEMS.register(name, () -&gt; new Item(new Item.Properties().rarity(rarity)));</span>
+    }
+
+    private static RegistryObject&lt;Item&gt; simpleItem(String name, Rarity rarity, int maxStackSize) {
+<span class="nc" id="L78">        return ITEMS.register(name, () -&gt; new Item(new Item.Properties().stacksTo(maxStackSize).rarity(rarity)));</span>
+    }
+
+    private static RegistryObject&lt;BlockItem&gt; blockItem(String name, Supplier&lt;? extends net.minecraft.world.level.block.Block&gt; block,
+                                                       Item.Properties properties) {
+<span class="nc" id="L83">        return ITEMS.register(name, () -&gt; new BlockItem(block.get(), properties));</span>
+    }
+
+    private ModItems() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

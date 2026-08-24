@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalFluidItem.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.item</a> &gt; <span class="el_source">PortalFluidItem.java</span></div><h1>PortalFluidItem.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.item;
+
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+
+public final class PortalFluidItem extends Item {
+    private final PortalGunTier compatibleTier;
+
+    public PortalFluidItem(PortalGunTier compatibleTier, Properties properties) {
+<span class="nc" id="L22">        super(properties);</span>
+<span class="nc" id="L23">        this.compatibleTier = compatibleTier;</span>
+<span class="nc" id="L24">    }</span>
+
+    @Override
+    public InteractionResultHolder&lt;ItemStack&gt; use(Level level, Player player, InteractionHand usedHand) {
+<span class="nc" id="L28">        ItemStack fluidStack = player.getItemInHand(usedHand);</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        if (usedHand != InteractionHand.MAIN_HAND) return InteractionResultHolder.pass(fluidStack);</span>
+<span class="nc" id="L30">        ItemStack gunStack = player.getOffhandItem();</span>
+<span class="nc bnc" id="L31" title="All 4 branches missed.">        if (!(gunStack.getItem() instanceof PortalGunItem gun) || gun.tier() != compatibleTier) {</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">            if (!level.isClientSide) player.displayClientMessage(</span>
+<span class="nc" id="L33">                    Component.translatable(&quot;message.rick_technology.wrong_refill_pair&quot;), true);</span>
+<span class="nc" id="L34">            return InteractionResultHolder.fail(fluidStack);</span>
+        }
+
+<span class="nc" id="L37">        int current = PortalGunData.fluid(gunStack);</span>
+<span class="nc" id="L38">        int threshold = Math.max(1, compatibleTier.defaultFuelCapacity() / 10);</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">        if (current &gt; threshold) {</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">            if (!level.isClientSide) player.displayClientMessage(</span>
+<span class="nc" id="L41">                    Component.translatable(&quot;message.rick_technology.refill_too_full&quot;,</span>
+                            &quot;§6&quot; + threshold), true);
+<span class="nc" id="L43">            return InteractionResultHolder.fail(fluidStack);</span>
+        }
+
+<span class="nc bnc" id="L46" title="All 4 branches missed.">        if (!level.isClientSide &amp;&amp; player instanceof ServerPlayer) {</span>
+<span class="nc" id="L47">            PortalGunData.setFluid(gunStack, compatibleTier.defaultFuelCapacity(), compatibleTier);</span>
+<span class="nc bnc" id="L48" title="All 2 branches missed.">            if (!player.getAbilities().instabuild) {</span>
+<span class="nc" id="L49">                fluidStack.shrink(1);</span>
+<span class="nc" id="L50">                ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">                if (!player.getInventory().add(bottle)) player.drop(bottle, false);</span>
+            }
+<span class="nc" id="L53">            player.displayClientMessage(Component.translatable(</span>
+                    &quot;message.rick_technology.refill_success&quot;,
+<span class="nc" id="L55">                    &quot;§b&quot; + compatibleTier.defaultFuelCapacity()), true);</span>
+<span class="nc" id="L56">            level.playSound(null, player.getX(), player.getY(), player.getZ(),</span>
+                    SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
+<span class="nc" id="L59">        return InteractionResultHolder.sidedSuccess(fluidStack, level.isClientSide);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

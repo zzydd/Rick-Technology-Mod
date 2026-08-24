@@ -1,0 +1,160 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'idea'
+}
+
+version = rootProject.btc_mod_version
+group = 'cn.zzydd.mcmod.rick_technology_btc'
+
+base {
+    archivesName = 'rick_technology_btc'
+}
+
+// Mojang ships Java 17 to end users in 1.18+, so this sub-mod targets Java 17 too.
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: rootProject.mapping_channel, version: rootProject.mapping_version
+
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+
+            // Recommended logging data for a userdev environment
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            // Mixin 0.8.5 resolves @Inject/@Redirect targets through the refmap in
+            // development too. ForgeGradle 6 runs official (mojmap) classes, so the
+            // srg names stored in the refmap must be mapped back to official names.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${project.projectDir}/build/createSrgToMcp/output.srg"
+
+            // Development runs must load the parent Mod from its source-set output,
+            // not from build/libs. Rebuilding while a client is open can replace the
+            // JAR underneath SecureJarHandler and make lazily loaded classes vanish.
+            mods {
+                rick_technology {
+                    source rootProject.sourceSets.main
+                }
+                rick_technology_btc {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', rootProject.mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', rootProject.mod_id
+            args '--nogui'
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+            args '--mod', 'rick_technology_btc', '--all', '--output', file('src/generated/resources/'),
+                    '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+sourceSets.main.resources {
+    // Include the annotation-processor generated mixin refmap in the final jar.
+    srcDir project.layout.buildDirectory.dir('generated/resources/main')
+    exclude('**/*.bbmodel')
+}
+
+jar {
+    manifest {
+        // Forge 1.20.1 registers mixin configs via the MixinConnector manifest
+        // attribute, processed during the modlauncher inject phase. The same
+        // attribute is present in src/main/resources/META-INF/MANIFEST.MF for
+        // development runs (exploded resources directory).
+        attributes 'MixinConnector': 'cn.zzydd.mcmod.rick_technology_btc.MixinConnector'
+    }
+}
+
+repositories {
+    // Put repositories for dependencies here
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
+
+    // The parent source set above supplies the runtime Mod. This dependency is
+    // compile-only so the mutable parent release JAR is never placed on a child
+    // development run's runtime classpath.
+    compileOnly project(':')
+
+    // Mixin 0.8.5 is bundled with Forge 1.20.1 at runtime; it is declared here so
+    // the mixin classes and annotations are available at compile time.
+    compileOnly 'org.spongepowered:mixin:0.8.5'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+// Mixin refmap generation without the MixinGradle plugin. The annotation processor
+// maps the official (mojmap) names used in the mixin sources to SRG names using the
+// ForgeGradle createMcpToSrg mapping file; production Forge runs SRG-named classes,
+// so the refmap must be packed into the jar and referenced from the mixin config.
+def refMap = 'rick_technology_btc.refmap.json'
+
+tasks.named('compileJava', JavaCompile).configure {
+    options.encoding = 'UTF-8'
+    def tsrgFile = project.layout.buildDirectory.file('createMcpToSrg/output.tsrg')
+    def outRefMapFile = project.layout.buildDirectory.file("generated/resources/main/${refMap}")
+    options.compilerArgs += [
+            "-AoutSrgFile=${project.layout.buildDirectory.file('tmp/mixin/rick_technology_btc.srg').get().asFile.absolutePath}",
+            "-AoutRefMapFile=${outRefMapFile.get().asFile.absolutePath}",
+            "-AdefaultObfuscationEnv=searge",
+            "-AmappingTypes=tsrg",
+            "-AreobfTsrgFile=${tsrgFile.get().asFile.absolutePath}",
+            "-AoutTsrgFile=${project.layout.buildDirectory.file('tmp/mixin/rick_technology_btc.tsrg').get().asFile.absolutePath}",
+    ]
+    doFirst {
+        outRefMapFile.get().asFile.parentFile.mkdirs()
+        project.layout.buildDirectory.file('tmp/mixin').get().asFile.mkdirs()
+    }
+}
+
+// The refmap depends on the official->srg mapping produced by ForgeGradle.
+tasks.named('compileJava') {
+    dependsOn tasks.named('createMcpToSrg')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: rootProject.minecraft_version, minecraft_version_range: rootProject.minecraft_version_range,
+            forge_version: rootProject.forge_version, forge_version_range: rootProject.forge_version_range,
+            loader_version_range: rootProject.loader_version_range,
+            mod_id: 'rick_technology_btc', mod_name: 'Rick Technology: Beyond the Curve',
+            mod_license: rootProject.mod_license, mod_version: rootProject.btc_mod_version,
+            mod_authors: rootProject.mod_authors, mod_description: rootProject.mod_description,
+            btc_mod_version: rootProject.btc_mod_version,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+    // Mixin 0.8.5 rejects mixin classes compiled above class-file version 60
+    // (Java 16). -source/-target (instead of --release) keeps Gradle's JVM
+    // compatibility declaration at 17 so the compileOnly project(':') dependency
+    // on the main mod still resolves; only the emitted bytecode is Java 16.
+    options.compilerArgs += ['-source', '16', '-target', '16']
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

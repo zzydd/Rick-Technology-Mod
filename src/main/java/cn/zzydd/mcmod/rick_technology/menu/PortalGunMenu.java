@@ -37,8 +37,8 @@ public final class PortalGunMenu extends AbstractContainerMenu {
         ItemStack stack = inventory.player.getItemInHand(hand);
         this.tier = stack.getItem() instanceof PortalGunItem gun ? gun.tier() : PortalGunTier.PROTOTYPE;
         this.initialTarget = initialTarget;
-        this.initialSourcePortalDistance = Math.max(PortalGunData.MIN_SOURCE_PORTAL_DISTANCE,
-                Math.min(initialSourcePortalDistance, PortalGunData.MAX_SOURCE_PORTAL_DISTANCE));
+        this.initialSourcePortalDistance = Math.max(PortalGunData.minSourcePortalDistance(),
+                Math.min(initialSourcePortalDistance, PortalGunData.maxSourcePortalDistance()));
 
         energyData = inventory.player.level().isClientSide
                 ? SplitIntData.client(PortalGunData.energy(stack))

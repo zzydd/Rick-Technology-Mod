@@ -31,9 +31,26 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 public final class AetherCrystalGeneratorBlockEntity extends BlockEntity implements MenuProvider, IEnergyStorage {
-    public static final int CAPACITY = 2_000_000;
-    public static final int GENERATION_RATE = 500;
-    public static final int MAX_FUEL_ENERGY = 72_000_000;
+    // All generator numbers are server-configurable.
+    public static int capacity() {
+        return cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorCapacity();
+    }
+
+    public static int generationRate() {
+        return cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorGenerateRate();
+    }
+
+    public static int outputRate() {
+        return cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorOutputRate();
+    }
+
+    public static int maxFuelEnergy() {
+        return saturatedEnergy(
+                (long) cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorSuperAetherCrystalMinutes()
+                        * 1200L,
+                cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorGenerateRate());
+    }
+
     public static final int FUEL_LOAD_INTERVAL = 1;
     public static final int FUEL_SLOT = 0;
     public static final int CHARGE_SLOT = 1;
@@ -72,6 +89,16 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     public static void serverTick(Level level, BlockPos pos, BlockState state, AetherCrystalGeneratorBlockEntity generator) {
         generator.resetOutputCounter(level.getGameTime());
         boolean wasActive = generator.active;
+        int capacity = capacity();
+        int maximumFuel = maxFuelEnergy();
+        if (generator.energy > capacity) {
+            generator.energy = capacity;
+            generator.setChanged();
+        }
+        if (generator.fuelEnergyRemaining > maximumFuel) {
+            generator.fuelEnergyRemaining = maximumFuel;
+            generator.setChanged();
+        }
         if (generator.fuelLoadCooldown > 0) generator.fuelLoadCooldown--;
         generator.ensureFuelLoaded();
         generator.active = false;
@@ -82,9 +109,9 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
             generator.pushToNeighbors();
         }
 
-        if (generator.energy < CAPACITY && generator.fuelEnergyRemaining > 0) {
-            int generated = Math.min(GENERATION_RATE,
-                    Math.min(CAPACITY - generator.energy, generator.fuelEnergyRemaining));
+        if (generator.energy < capacity() && generator.fuelEnergyRemaining > 0) {
+            int generated = Math.min(generationRate(),
+                    Math.min(capacity() - generator.energy, generator.fuelEnergyRemaining));
             generator.energy += generated;
             generator.fuelEnergyRemaining -= generated;
             generator.active = generated > 0;
@@ -104,8 +131,8 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
         if (fuelLoadCooldown > 0) return;
         ItemStack fuel = items.getStackInSlot(FUEL_SLOT);
         int addedEnergy = fuelEnergy(fuel);
-        if (!fuel.isEmpty() && addedEnergy > 0
-                && fuelEnergyRemaining <= MAX_FUEL_ENERGY - addedEnergy) {
+        int availableFuelSpace = Math.max(0, maxFuelEnergy() - fuelEnergyRemaining);
+        if (!fuel.isEmpty() && addedEnergy > 0 && addedEnergy <= availableFuelSpace) {
             fuel.shrink(1);
             fuelEnergyRemaining += addedEnergy;
             fuelLoadCooldown = FUEL_LOAD_INTERVAL;
@@ -114,21 +141,33 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     }
 
     public static int fuelTicks(ItemStack stack) {
-        if (stack.is(ModItems.AETHER_CRYSTAL.get())) return 12_000;
-        if (stack.is(ModItems.SUB_AETHER_CRYSTAL.get())) return 48_000;
-        if (stack.is(ModItems.SUPER_AETHER_CRYSTAL.get())) return 144_000;
+        if (stack.is(ModItems.AETHER_CRYSTAL.get()))
+            return saturatedTicks(cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorAetherCrystalMinutes());
+        if (stack.is(ModItems.SUB_AETHER_CRYSTAL.get()))
+            return saturatedTicks(cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorSubAetherCrystalMinutes());
+        if (stack.is(ModItems.SUPER_AETHER_CRYSTAL.get()))
+            return saturatedTicks(cn.zzydd.mcmod.rick_technology.config.ServerConfig.generatorSuperAetherCrystalMinutes());
         return 0;
     }
 
     public static int fuelEnergy(ItemStack stack) {
-        return fuelTicks(stack) * GENERATION_RATE;
+        return saturatedEnergy(fuelTicks(stack), generationRate());
+    }
+
+    private static int saturatedTicks(int minutes) {
+        return (int)Math.min(Integer.MAX_VALUE, Math.max(0L, (long)minutes * 1200L));
+    }
+
+    private static int saturatedEnergy(long ticks, int rate) {
+        long energy = Math.max(0L, ticks) * Math.max(0L, rate);
+        return (int)Math.min(Integer.MAX_VALUE, energy);
     }
 
     private void chargeGun() {
         ItemStack stack = items.getStackInSlot(CHARGE_SLOT);
         IEnergyStorage storage = stack.getCapability(ForgeCapabilities.ENERGY).orElse(null);
         if (storage == null) return;
-        int available = Math.min(energy, GENERATION_RATE - gunOutputThisTick);
+        int available = Math.min(energy, outputRate() - gunOutputThisTick);
         int sent = storage.receiveEnergy(available, false);
         if (sent > 0) {
             energy -= sent;
@@ -151,7 +190,7 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     }
 
     private int availableExternalOutput() {
-        return Math.min(energy, Math.max(0, GENERATION_RATE - externalOutputThisTick));
+        return Math.min(energy, Math.max(0, outputRate() - externalOutputThisTick));
     }
 
     private void consumeExternalOutput(int amount) {
@@ -172,12 +211,12 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
 
     public ItemStackHandler items() { return items; }
     public int burnTimeRemaining() { return fuelEnergyRemaining; }
-    public int burnTimeTotal() { return MAX_FUEL_ENERGY; }
+    public int burnTimeTotal() { return maxFuelEnergy(); }
     public boolean active() { return active; }
 
     public void restoreStoredState(int storedEnergy, int fuelEnergy) {
-        energy = Mth.clamp(storedEnergy, 0, CAPACITY);
-        fuelEnergyRemaining = Mth.clamp(fuelEnergy, 0, MAX_FUEL_ENERGY);
+        energy = Mth.clamp(storedEnergy, 0, capacity());
+        fuelEnergyRemaining = Mth.clamp(fuelEnergy, 0, maxFuelEnergy());
         fuelLoadCooldown = 0;
         setChanged();
     }
@@ -214,13 +253,13 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        energy = Mth.clamp(tag.getInt("Energy"), 0, CAPACITY);
+        energy = Mth.clamp(tag.getInt("Energy"), 0, capacity());
         if (tag.contains("FuelEnergy")) {
-            fuelEnergyRemaining = Mth.clamp(tag.getInt("FuelEnergy"), 0, MAX_FUEL_ENERGY);
+            fuelEnergyRemaining = Mth.clamp(tag.getInt("FuelEnergy"), 0, maxFuelEnergy());
         } else {
             // Preserve generators placed during the initial test build, where fuel was stored as ticks.
             fuelEnergyRemaining = (int) Math.min(
-                    (long) Math.max(0, tag.getInt("BurnTime")) * GENERATION_RATE, (long) MAX_FUEL_ENERGY);
+                    (long) Math.max(0, tag.getInt("BurnTime")) * generationRate(), (long) maxFuelEnergy());
         }
         fuelLoadCooldown = Mth.clamp(tag.getInt("FuelLoadCooldown"), 0, FUEL_LOAD_INTERVAL);
         items.deserializeNBT(tag.getCompound("Inventory"));
@@ -246,7 +285,7 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
     }
 
     @Override public int getEnergyStored() { return energy; }
-    @Override public int getMaxEnergyStored() { return CAPACITY; }
+    @Override public int getMaxEnergyStored() { return capacity(); }
     @Override public boolean canExtract() { return true; }
     @Override public boolean canReceive() { return false; }
 }

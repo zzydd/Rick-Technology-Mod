@@ -24,7 +24,7 @@ public final class PortalPlacementService {
         }
         Direction normal = Direction.getNearest(-view.x, -view.y, -view.z);
         double distance = Mth.clamp(sourcePortalDistance,
-                PortalGunData.MIN_SOURCE_PORTAL_DISTANCE, PortalGunData.MAX_SOURCE_PORTAL_DISTANCE);
+                PortalGunData.minSourcePortalDistance(), PortalGunData.maxSourcePortalDistance());
         return new Placement(eye.add(view.scale(distance)), normal);
     }
 

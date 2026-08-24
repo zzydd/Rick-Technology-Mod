@@ -30,8 +30,6 @@ import java.util.UUID;
 public final class PortalEntity extends Entity {
     public static final float PASSAGE_RADIUS = 1.5F;
     public static final float OUTER_RADIUS = 1.65F;
-    public static final int OPENING_TICKS = 14;
-    public static final int CLOSING_TICKS = 9;
     public static final int PHASE_OPENING = 0;
     public static final int PHASE_STABLE = 1;
     public static final int PHASE_CLOSING = 2;
@@ -100,9 +98,17 @@ public final class PortalEntity extends Entity {
             } else {
                 clientVisualTicks += 1.0F;
             }
-            return;
         }
+        // Server-side lifecycle is NOT driven from the entity tick: on 1.20.1 an
+        // endpoint sitting in an extreme chunk that is not fully loaded is never
+        // entity-ticked, which would freeze the portal in its OPENING phase
+        // (invisible + transmission disabled => wall). PortalPairService.tickPortals
+        // drives the lifecycle once per server tick instead.
+    }
 
+    /** Server-side lifecycle, driven once per server tick by {@link PortalPairService#tickPortals}. */
+    public void tickServerLifecycle() {
+        if (level().isClientSide || isRemoved()) return;
         // Forge 1.20.1 has no TicketController; persistent ForgeChunkManager
         // tickets are re-validated on the first live server tick after a
         // dimension/world reload, replacing the saved entries with the exact
@@ -119,17 +125,23 @@ public final class PortalEntity extends Entity {
         }
         if (!awaitingPartner) lifetimeTicks++;
 
-        if (phase == PHASE_OPENING && phaseTicks >= OPENING_TICKS) {
+        if (phase == PHASE_OPENING && phaseTicks >= cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalOpenTicks()) {
             entityData.set(PHASE, PHASE_STABLE);
             entityData.set(PHASE_TICKS, 0);
         } else if (phase == PHASE_STABLE && !awaitingPartner
                 && lifetimeTicks >= ServerConfig.maxPortalOpenTicks()) {
             PortalPairService.beginClosing(this, null);
-        } else if (phase == PHASE_CLOSING && phaseTicks >= CLOSING_TICKS) {
+        } else if (phase == PHASE_CLOSING && phaseTicks >= cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalCloseTicks()) {
             discard();
         }
-        if (phase() == PHASE_STABLE && tickCount % 5 == 0
-                && getUUID().compareTo(partnerId) < 0) {
+        // 1.20.1: refresh from BOTH ends. The 1.21.1 original only refreshed from
+        // the smaller-UUID endpoint, but on 1.20.1 an endpoint sitting in a not
+        // yet loaded extreme chunk (section key beyond the 2^21 seam) is never
+        // entity-ticked, so a pair whose refresh side is that endpoint would stay
+        // transmission-disabled forever (an impenetrable wall). refreshTransmissionState
+        // is idempotent and computes the same value on both sides.
+        long gameTime = level().getGameTime();
+        if (phase() == PHASE_STABLE && gameTime % 5 == 0) {
             PortalPairService.refreshTransmissionState(this);
         }
     }
@@ -321,11 +333,11 @@ public final class PortalEntity extends Entity {
                 ? clientVisualTicks + partialTick
                 : phaseTicks() + partialTick;
         if (phase() == PHASE_OPENING) {
-            float progress = Mth.clamp(ticks / OPENING_TICKS, 0.0F, 1.0F);
+            float progress = Mth.clamp(ticks / cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalOpenTicks(), 0.0F, 1.0F);
             return progress * progress * (3.0F - 2.0F * progress);
         }
         if (phase() == PHASE_CLOSING) {
-            float progress = Mth.clamp(ticks / CLOSING_TICKS, 0.0F, 1.0F);
+            float progress = Mth.clamp(ticks / cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalCloseTicks(), 0.0F, 1.0F);
             return 1.0F - progress * progress;
         }
         return 1.0F + (float)Math.sin((tickCount + partialTick) * 0.12F) * 0.006F;
@@ -354,6 +366,15 @@ public final class PortalEntity extends Entity {
     public void setAwaitingPartner(boolean awaitingPartner) {
         this.awaitingPartner = awaitingPartner;
         if (!awaitingPartner) lifetimeTicks = 0;
+    }
+
+    /**
+     * Links the other endpoint after it has been created by a deferred background
+     * preparation (external-save mounting or remote chunk generation).
+     */
+    public void setPartner(UUID partnerId, ResourceLocation partnerDimension) {
+        this.partnerId = partnerId;
+        this.partnerDimension = partnerDimension;
     }
 
     public void setTransmissionEnabled(boolean enabled) {

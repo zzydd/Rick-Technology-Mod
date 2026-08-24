@@ -36,7 +36,7 @@ public record WaypointMutationPayload(Action action, InteractionHand hand, UUID 
 
     public static void handle(WaypointMutationPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> ModNetworking.handleWaypointMutation(payload, context.getSender()));
+        context.enqueueWork(() -> ModNetworking.mutateWaypoint(payload, context.getSender()));
         context.setPacketHandled(true);
     }
 }

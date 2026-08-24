@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClientModEvents.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client</a> &gt; <span class="el_source">ClientModEvents.java</span></div><h1>ClientModEvents.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.client.screen.PortalGunScreen;
+import cn.zzydd.mcmod.rick_technology.client.screen.SubAetherEmitterScreen;
+import cn.zzydd.mcmod.rick_technology.client.screen.AetherCrystalGeneratorScreen;
+import cn.zzydd.mcmod.rick_technology.registry.ModMenus;
+import cn.zzydd.mcmod.rick_technology.registry.ModEntities;
+import cn.zzydd.mcmod.rick_technology.client.render.PortalRenderer;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ClientModEvents {
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+<span class="nc" id="L22">        event.enqueueWork(() -&gt; {</span>
+<span class="nc" id="L23">            MenuScreens.register(ModMenus.PORTAL_GUN.get(), PortalGunScreen::new);</span>
+<span class="nc" id="L24">            MenuScreens.register(ModMenus.SUB_AETHER_EMITTER.get(), SubAetherEmitterScreen::new);</span>
+<span class="nc" id="L25">            MenuScreens.register(ModMenus.AETHER_CRYSTAL_GENERATOR.get(), AetherCrystalGeneratorScreen::new);</span>
+<span class="nc" id="L26">        });</span>
+<span class="nc" id="L27">    }</span>
+
+    @SubscribeEvent
+    public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
+<span class="nc" id="L31">        event.registerEntityRenderer(ModEntities.PORTAL.get(), PortalRenderer::new);</span>
+<span class="nc" id="L32">    }</span>
+
+    @SubscribeEvent
+    public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
+<span class="nc" id="L36">        event.register(ClientGameEvents.CLOSE_PORTALS);</span>
+<span class="nc" id="L37">        event.register(ClientGameEvents.RANDOM_PORTAL_TARGET);</span>
+<span class="nc" id="L38">        event.register(ClientGameEvents.CONFIRM_PORTAL_TARGET);</span>
+<span class="nc" id="L39">    }</span>
+
+    private ClientModEvents() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

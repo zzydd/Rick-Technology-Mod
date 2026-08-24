@@ -5,6 +5,8 @@ import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -51,6 +53,8 @@ public final class PortalFluidItem extends Item {
             player.displayClientMessage(Component.translatable(
                     "message.rick_technology.refill_success",
                     "§b" + compatibleTier.defaultFuelCapacity()), true);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 1.0F, 1.0F);
         }
         return InteractionResultHolder.sidedSuccess(fluidStack, level.isClientSide);
     }

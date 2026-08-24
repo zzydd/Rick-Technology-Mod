@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalGunMenu.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.menu</a> &gt; <span class="el_source">PortalGunMenu.java</span></div><h1>PortalGunMenu.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.menu;
+
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import cn.zzydd.mcmod.rick_technology.registry.ModMenus;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.item.ItemStack;
+
+public final class PortalGunMenu extends AbstractContainerMenu {
+    private final Inventory inventory;
+    private final InteractionHand hand;
+    private final PortalGunTier tier;
+    private final PortalGunData.Target initialTarget;
+    private final int initialSourcePortalDistance;
+    private final SplitIntData energyData;
+<span class="nc" id="L22">    private final DataSlot fluidData = DataSlot.standalone();</span>
+
+    public PortalGunMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
+        // Forge 1.20.1 menus get an empty buffer; read the state from the held gun.
+<span class="nc" id="L26">        this(id, inventory, InteractionHand.MAIN_HAND,</span>
+<span class="nc" id="L27">                PortalGunData.target(inventory.player.getMainHandItem(),</span>
+<span class="nc" id="L28">                        inventory.player.level().dimension().location()),</span>
+<span class="nc" id="L29">                PortalGunData.sourcePortalDistance(inventory.player.getMainHandItem()));</span>
+<span class="nc" id="L30">    }</span>
+
+    public PortalGunMenu(int id, Inventory inventory, InteractionHand hand, PortalGunData.Target initialTarget,
+                         int initialSourcePortalDistance) {
+<span class="nc" id="L34">        super(ModMenus.PORTAL_GUN.get(), id);</span>
+<span class="nc" id="L35">        this.inventory = inventory;</span>
+<span class="nc" id="L36">        this.hand = hand;</span>
+<span class="nc" id="L37">        ItemStack stack = inventory.player.getItemInHand(hand);</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">        this.tier = stack.getItem() instanceof PortalGunItem gun ? gun.tier() : PortalGunTier.PROTOTYPE;</span>
+<span class="nc" id="L39">        this.initialTarget = initialTarget;</span>
+<span class="nc" id="L40">        this.initialSourcePortalDistance = Math.max(PortalGunData.minSourcePortalDistance(),</span>
+<span class="nc" id="L41">                Math.min(initialSourcePortalDistance, PortalGunData.maxSourcePortalDistance()));</span>
+
+<span class="nc bnc" id="L43" title="All 2 branches missed.">        energyData = inventory.player.level().isClientSide</span>
+<span class="nc" id="L44">                ? SplitIntData.client(PortalGunData.energy(stack))</span>
+<span class="nc" id="L45">                : SplitIntData.server(() -&gt; PortalGunData.energy(inventory.player.getItemInHand(hand)));</span>
+<span class="nc" id="L46">        addDataSlot(energyData.lowSlot());</span>
+<span class="nc" id="L47">        addDataSlot(energyData.highSlot());</span>
+<span class="nc" id="L48">        addDataSlot(fluidData).set(PortalGunData.fluid(stack));</span>
+<span class="nc" id="L49">    }</span>
+
+<span class="nc" id="L51">    public InteractionHand hand() { return hand; }</span>
+<span class="nc" id="L52">    public PortalGunTier tier() { return tier; }</span>
+<span class="nc" id="L53">    public PortalGunData.Target initialTarget() { return initialTarget; }</span>
+<span class="nc" id="L54">    public int initialSourcePortalDistance() { return initialSourcePortalDistance; }</span>
+<span class="nc" id="L55">    public int energy() { return energyData.get(); }</span>
+<span class="nc" id="L56">    public int fluid() { return fluidData.get(); }</span>
+
+    @Override
+    public void broadcastChanges() {
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if (!inventory.player.level().isClientSide) {</span>
+<span class="nc" id="L61">            ItemStack gunStack = inventory.player.getItemInHand(hand);</span>
+<span class="nc" id="L62">            fluidData.set(PortalGunData.fluid(gunStack));</span>
+        }
+<span class="nc" id="L64">        super.broadcastChanges();</span>
+<span class="nc" id="L65">    }</span>
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+<span class="nc" id="L69">        return ItemStack.EMPTY;</span>
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+<span class="nc bnc" id="L74" title="All 4 branches missed.">        return player.getItemInHand(hand).getItem() instanceof PortalGunItem gun &amp;&amp; gun.tier() == tier;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

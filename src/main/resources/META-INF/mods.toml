@@ -5,6 +5,8 @@ modLoader="javafml" #mandatory
 loaderVersion="${loader_version_range}" #mandatory
 # The license for you mod. This is mandatory metadata and allows for easier comprehension of your redistributive properties.
 license="${mod_license}"
+# Mod icon shown in the mod list UI (green portal icon).
+logoFile="rick_technology_logo.png"
 # A list of mods - how many allowed here is determined by the individual mod loader
 [[mods]] #mandatory
 
@@ -23,6 +25,8 @@ authors="${mod_authors}"
 # The description text for the mod (multi line!) (#mandatory)
 description='''
 §b§l瑞克科技 §f§l| §b§lRick Technology
+
+§c§l当前为测试版本，不代表正式版内容与质量
 
 §e§l感谢您下载并游玩本模组！
 §f本模组是参考动画《Rick and Morty》

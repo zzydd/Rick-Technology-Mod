@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EmitterSettingsAppliedPayload.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.network</a> &gt; <span class="el_source">EmitterSettingsAppliedPayload.java</span></div><h1>EmitterSettingsAppliedPayload.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.network;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+<span class="fc" id="L9">public record EmitterSettingsAppliedPayload(BlockPos pos, int radius, int redstoneMode) {</span>
+    public static EmitterSettingsAppliedPayload decode(FriendlyByteBuf buffer) {
+<span class="fc" id="L11">        return new EmitterSettingsAppliedPayload(buffer.readBlockPos(), buffer.readVarInt(), buffer.readVarInt());</span>
+    }
+
+    public static void encode(EmitterSettingsAppliedPayload payload, FriendlyByteBuf buffer) {
+<span class="fc" id="L15">        buffer.writeBlockPos(payload.pos());</span>
+<span class="fc" id="L16">        buffer.writeVarInt(payload.radius());</span>
+<span class="fc" id="L17">        buffer.writeVarInt(payload.redstoneMode());</span>
+<span class="fc" id="L18">    }</span>
+
+    public static void handle(EmitterSettingsAppliedPayload payload, Supplier&lt;NetworkEvent.Context&gt; contextSupplier) {
+<span class="nc" id="L21">        NetworkEvent.Context context = contextSupplier.get();</span>
+<span class="nc" id="L22">        context.enqueueWork(() -&gt; ModNetworking.receiveEmitterSettings(payload));</span>
+<span class="nc" id="L23">        context.setPacketHandled(true);</span>
+<span class="nc" id="L24">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

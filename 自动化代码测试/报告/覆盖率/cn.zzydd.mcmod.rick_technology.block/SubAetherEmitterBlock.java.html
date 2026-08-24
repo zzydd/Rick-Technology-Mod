@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SubAetherEmitterBlock.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.block</a> &gt; <span class="el_source">SubAetherEmitterBlock.java</span></div><h1>SubAetherEmitterBlock.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.block;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
+import cn.zzydd.mcmod.rick_technology.registry.ModBlockEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
+
+public final class SubAetherEmitterBlock extends Block implements EntityBlock {
+    public SubAetherEmitterBlock(Properties properties) {
+<span class="nc" id="L23">        super(properties);</span>
+<span class="nc" id="L24">    }</span>
+
+<span class="nc" id="L26">    @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }</span>
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+<span class="nc" id="L31">        return new SubAetherEmitterBlockEntity(pos, state);</span>
+    }
+
+    @Nullable
+    @Override
+    public &lt;T extends BlockEntity&gt; BlockEntityTicker&lt;T&gt; getTicker(Level level, BlockState state, BlockEntityType&lt;T&gt; type) {
+<span class="nc bnc" id="L37" title="All 4 branches missed.">        if (level.isClientSide || type != ModBlockEntities.SUB_AETHER_EMITTER.get()) return null;</span>
+<span class="nc" id="L38">        return (tickerLevel, pos, tickerState, blockEntity) -&gt;</span>
+<span class="nc" id="L39">                SubAetherEmitterBlockEntity.serverTick(tickerLevel, pos, tickerState, (SubAetherEmitterBlockEntity) blockEntity);</span>
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hitResult) {
+<span class="nc bnc" id="L45" title="All 4 branches missed.">        if (!level.isClientSide &amp;&amp; player instanceof ServerPlayer serverPlayer</span>
+<span class="nc bnc" id="L46" title="All 2 branches missed.">                &amp;&amp; level.getBlockEntity(pos) instanceof SubAetherEmitterBlockEntity emitter) {</span>
+<span class="nc" id="L47">            serverPlayer.openMenu(emitter);</span>
+<span class="nc" id="L48">            cn.zzydd.mcmod.rick_technology.network.ModNetworking.channel().send(</span>
+<span class="nc" id="L49">                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -&gt; serverPlayer),</span>
+                    new cn.zzydd.mcmod.rick_technology.network.MenuOpenDataPayload(
+<span class="nc" id="L51">                            hand.ordinal(), pos, emitter.tier().ordinal(), emitter.radius(),</span>
+<span class="nc" id="L52">                            emitter.redstoneMode().ordinal()));</span>
+        }
+<span class="nc" id="L54">        return InteractionResult.sidedSuccess(level.isClientSide);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

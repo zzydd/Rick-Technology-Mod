@@ -107,11 +107,11 @@ public final class AetherCrystalGeneratorBlock extends Block implements EntityBl
         tooltipComponents.add(Component.translatable(
                 "tooltip.rick_technology.generator_energy",
                 "§a" + EnergyFormat.compact(storedEnergy),
-                "§a" + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.CAPACITY)));
+                "§a" + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.capacity())));
         tooltipComponents.add(Component.translatable(
                 "tooltip.rick_technology.generator_fuel",
                 "§b" + EnergyFormat.compact(fuelEnergy),
-                "§b" + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.MAX_FUEL_ENERGY)));
+                "§b" + EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.maxFuelEnergy())));
     }
 
     @Override

@@ -24,14 +24,14 @@ public final class AetherCrystalGeneratorScreen extends AbstractContainerScreen<
         graphics.fill(x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, 0xFF24343D);
 
         graphics.fill(x + 43, y + 28, x + 242, y + 44, 0xFF10191E);
-        int energyFill = (int) ((long) 195 * menu.energy() / AetherCrystalGeneratorBlockEntity.CAPACITY);
+        int energyFill = (int) ((long) 195 * menu.energy() / AetherCrystalGeneratorBlockEntity.capacity());
         graphics.fill(x + 45, y + 30, x + 45 + energyFill, y + 42, 0xFF39DDB8);
 
         drawSlot(graphics, x + 43, y + 48);
         drawSlot(graphics, x + 223, y + 48);
         graphics.fill(x + 67, y + 53, x + 143, y + 62, 0xFF10191E);
         int fuelFill = (int) (72L * menu.burnRemaining()
-                / AetherCrystalGeneratorBlockEntity.MAX_FUEL_ENERGY);
+                / AetherCrystalGeneratorBlockEntity.maxFuelEnergy());
         graphics.fill(x + 69, y + 55, x + 69 + fuelFill, y + 60, 0xFFB66CFF);
 
         graphics.fill(x + 14, y + 88, x + 246, y + 90, 0xFF4F7786);
@@ -53,13 +53,13 @@ public final class AetherCrystalGeneratorScreen extends AbstractContainerScreen<
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy"), 18, 32, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy_value",
                         EnergyFormat.compact(menu.energy()),
-                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.CAPACITY)),
+                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.capacity())),
                 47, 32, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.generator_fuel"), 18, 54, 0xFFFFFFFF, false);
         Component chargeLabel = Component.translatable("gui.rick_technology.generator_charge");
         graphics.drawString(font, chargeLabel, 217 - font.width(chargeLabel), 54, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.generator_output",
-                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.GENERATION_RATE)),
+                        EnergyFormat.compact(AetherCrystalGeneratorBlockEntity.outputRate())),
                 18, 72, 0xFFFFFFFF, false);
         String stateKey = menu.active() ? "generating" : menu.burnRemaining() > 0 ? "paused" : "idle";
         graphics.drawString(font, Component.translatable("gui.rick_technology.generator_" + stateKey),

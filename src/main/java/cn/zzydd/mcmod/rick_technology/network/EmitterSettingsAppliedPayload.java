@@ -19,7 +19,7 @@ public record EmitterSettingsAppliedPayload(BlockPos pos, int radius, int redsto
 
     public static void handle(EmitterSettingsAppliedPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> cn.zzydd.mcmod.rick_technology.client.EmitterClientState.receive(payload));
+        context.enqueueWork(() -> ModNetworking.receiveEmitterSettings(payload));
         context.setPacketHandled(true);
     }
 }

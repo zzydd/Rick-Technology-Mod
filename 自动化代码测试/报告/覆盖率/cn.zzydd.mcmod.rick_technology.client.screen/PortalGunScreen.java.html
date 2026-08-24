@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalGunScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">PortalGunScreen.java</span></div><h1>PortalGunScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import cn.zzydd.mcmod.rick_technology.client.ClientGameEvents;
+import cn.zzydd.mcmod.rick_technology.client.api.RickTechnologyClientApi;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
+import cn.zzydd.mcmod.rick_technology.network.SetPortalTargetPayload;
+import cn.zzydd.mcmod.rick_technology.network.RandomPortalTargetRequestPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryEntry;
+import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+
+public final class PortalGunScreen extends AbstractContainerScreen&lt;PortalGunMenu&gt; {
+    private EditBox xInput;
+    private EditBox yInput;
+    private EditBox zInput;
+    private Button dimensionButton;
+    private Button terminalDirectionButton;
+    private EditBox sourcePortalDistanceInput;
+    private Button confirmButton;
+    private int confirmFeedbackTicks;
+<span class="nc" id="L37">    private List&lt;ResourceLocation&gt; dimensions = List.of();</span>
+<span class="nc" id="L38">    private List&lt;ResourceLocation&gt; nativeDimensions = List.of();</span>
+<span class="nc" id="L39">    private Map&lt;ResourceLocation, ResourceLocation&gt; dimensionDisplayIds = Map.of();</span>
+    private int dimensionIndex;
+    private boolean terminalHorizontal;
+    private PortalGunData.Target draftTarget;
+    private Integer draftSourcePortalDistance;
+
+<span class="nc" id="L45">    public InteractionHand hand() { return menu.hand(); }</span>
+
+    public PortalGunScreen(PortalGunMenu menu, Inventory inventory, Component title) {
+<span class="nc" id="L48">        super(menu, inventory, title);</span>
+<span class="nc" id="L49">        imageWidth = 250;</span>
+<span class="nc" id="L50">        imageHeight = 218;</span>
+<span class="nc" id="L51">    }</span>
+
+    @Override
+    protected void init() {
+<span class="nc" id="L55">        super.init();</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        PortalGunData.Target target = draftTarget != null ? draftTarget : menu.initialTarget();</span>
+<span class="nc" id="L57">        int rowY = topPos + 91;</span>
+<span class="nc" id="L58">        xInput = coordinateBox(leftPos + 28, rowY, target.x());</span>
+<span class="nc" id="L59">        yInput = coordinateBox(leftPos + 99, rowY, target.y());</span>
+<span class="nc" id="L60">        zInput = coordinateBox(leftPos + 170, rowY, target.z());</span>
+
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (minecraft != null &amp;&amp; minecraft.getConnection() != null) {</span>
+<span class="nc" id="L63">            dimensions = new ArrayList&lt;&gt;(minecraft.getConnection().levels().stream()</span>
+<span class="nc" id="L64">                    .map(key -&gt; key.location()).sorted(Comparator.comparing(ResourceLocation::toString)).toList());</span>
+        }
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (dimensions.isEmpty()) dimensions = new ArrayList&lt;&gt;(List.of(target.dimension()));</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        else if (!dimensions.contains(target.dimension())) {</span>
+<span class="nc" id="L68">            ArrayList&lt;ResourceLocation&gt; expanded = new ArrayList&lt;&gt;(dimensions);</span>
+<span class="nc" id="L69">            expanded.add(target.dimension());</span>
+<span class="nc" id="L70">            dimensions = expanded;</span>
+        }
+        // The client-side dimension list may contain synthetic extension dimensions
+        // (external-save keys) the player has visited. The &quot;current save&quot; view must
+        // only offer native dimensions; a synthetic key would otherwise be selected
+        // and displayed under its original dimension name, silently targeting the
+        // wrong save. displayDimension maps only synthetic keys away from identity.
+<span class="nc" id="L77">        nativeDimensions = List.copyOf(dimensions.stream()</span>
+<span class="nc" id="L78">                .filter(id -&gt; RickTechnologyClientApi.displayDimension(id).equals(id))</span>
+<span class="nc" id="L79">                .toList());</span>
+<span class="nc" id="L80">        dimensionIndex = Math.max(0, dimensions.indexOf(target.dimension()));</span>
+<span class="nc" id="L81">        dimensionButton = addRenderableWidget(Button.builder(dimensionName(), button -&gt; cycleDimension())</span>
+<span class="nc" id="L82">                .bounds(leftPos + 28, topPos + 122, 194, 20).build());</span>
+<span class="nc" id="L83">        dimensionButton.active = menu.tier().crossDimensional();</span>
+
+<span class="nc" id="L85">        RickTechnologyClientApi.portalGunScreenExtension().initialize(this);</span>
+
+<span class="nc" id="L87">        terminalHorizontal = target.horizontal();</span>
+<span class="nc" id="L88">        sourcePortalDistanceInput = new EditBox(font, leftPos + 49, topPos + 154, 38, 18,</span>
+<span class="nc" id="L89">                Component.translatable(&quot;gui.rick_technology.source_portal_distance&quot;));</span>
+<span class="nc" id="L90">        sourcePortalDistanceInput.setMaxLength(3);</span>
+<span class="nc bnc" id="L91" title="All 4 branches missed.">        sourcePortalDistanceInput.setFilter(text -&gt; text.isEmpty() || text.matches(&quot;\\d+&quot;));</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        sourcePortalDistanceInput.setValue(Integer.toString(draftSourcePortalDistance != null</span>
+<span class="nc" id="L93">                ? draftSourcePortalDistance : menu.initialSourcePortalDistance()));</span>
+<span class="nc" id="L94">        addRenderableWidget(sourcePortalDistanceInput);</span>
+<span class="nc" id="L95">        terminalDirectionButton = addRenderableWidget(Button.builder(terminalDirectionName(), button -&gt; {</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">                    terminalHorizontal = !terminalHorizontal;</span>
+<span class="nc" id="L97">                    button.setMessage(terminalDirectionName());</span>
+<span class="nc" id="L98">                })</span>
+<span class="nc" id="L99">                .bounds(leftPos + 115, topPos + 153, 107, 20).build());</span>
+
+<span class="nc" id="L101">        confirmButton = addRenderableWidget(Button.builder(</span>
+<span class="nc" id="L102">                Component.translatable(&quot;gui.rick_technology.confirm&quot;), button -&gt; confirm())</span>
+<span class="nc" id="L103">                .bounds(leftPos + 45, topPos + 184, 76, 20).build());</span>
+<span class="nc" id="L104">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.waypoints&quot;), button -&gt; openWaypoints())</span>
+<span class="nc" id="L105">                .bounds(leftPos + 129, topPos + 184, 76, 20).build());</span>
+<span class="nc" id="L106">    }</span>
+
+    private EditBox coordinateBox(int x, int y, int value) {
+<span class="nc" id="L109">        EditBox box = new EditBox(font, x, y, 51, 18, Component.empty());</span>
+<span class="nc" id="L110">        box.setMaxLength(11);</span>
+<span class="nc bnc" id="L111" title="All 6 branches missed.">        box.setFilter(text -&gt; text.isEmpty() || text.equals(&quot;-&quot;) || text.matches(&quot;-?\\d+&quot;));</span>
+<span class="nc" id="L112">        box.setValue(Integer.toString(value));</span>
+<span class="nc" id="L113">        addRenderableWidget(box);</span>
+<span class="nc" id="L114">        return box;</span>
+    }
+
+    private Component dimensionName() {
+<span class="nc" id="L118">        ResourceLocation id = dimensions.get(Mth.clamp(dimensionIndex, 0, dimensions.size() - 1));</span>
+<span class="nc" id="L119">        ResourceLocation displayId = RickTechnologyClientApi.displayDimension(</span>
+<span class="nc" id="L120">                dimensionDisplayIds.getOrDefault(id, id));</span>
+<span class="nc" id="L121">        String translationKey = &quot;dimension.rick_technology.&quot; + displayId.getNamespace() + &quot;.&quot;</span>
+<span class="nc" id="L122">                + displayId.getPath().replace('/', '.');</span>
+<span class="nc" id="L123">        return Component.translatable(&quot;gui.rick_technology.dimension_value&quot;,</span>
+<span class="nc" id="L124">                Component.translatableWithFallback(translationKey, displayId.toString()));</span>
+    }
+
+    private void cycleDimension() {
+<span class="nc" id="L128">        dimensionIndex = (dimensionIndex + 1) % dimensions.size();</span>
+<span class="nc" id="L129">        dimensionButton.setMessage(dimensionName());</span>
+<span class="nc" id="L130">    }</span>
+
+    private Component terminalDirectionName() {
+<span class="nc bnc" id="L133" title="All 2 branches missed.">        return Component.translatable(terminalHorizontal</span>
+<span class="nc" id="L134">                ? &quot;gui.rick_technology.terminal_horizontal&quot;</span>
+<span class="nc" id="L135">                : &quot;gui.rick_technology.terminal_vertical&quot;);</span>
+    }
+
+    private void confirm() {
+        try {
+<span class="nc" id="L140">            int x = Integer.parseInt(xInput.getValue());</span>
+<span class="nc" id="L141">            int y = Integer.parseInt(yInput.getValue());</span>
+<span class="nc" id="L142">            int z = Integer.parseInt(zInput.getValue());</span>
+<span class="nc" id="L143">            int sourcePortalDistance = parseSourcePortalDistance();</span>
+<span class="nc" id="L144">            draftSourcePortalDistance = sourcePortalDistance;</span>
+<span class="nc" id="L145">            sourcePortalDistanceInput.setValue(Integer.toString(sourcePortalDistance));</span>
+<span class="nc" id="L146">            ResourceLocation dimension = dimensions.get(dimensionIndex);</span>
+<span class="nc" id="L147">            ModNetworking.channel().sendToServer(new SetPortalTargetPayload(</span>
+<span class="nc" id="L148">                    menu.hand(), x, y, z, dimension, terminalHorizontal, sourcePortalDistance));</span>
+<span class="nc" id="L149">            setFocused(null);</span>
+<span class="nc" id="L150">            confirmButton.setMessage(Component.translatable(&quot;gui.rick_technology.submitted&quot;));</span>
+<span class="nc" id="L151">            confirmFeedbackTicks = 20;</span>
+<span class="nc" id="L152">        } catch (NumberFormatException ignored) {</span>
+<span class="nc bnc" id="L153" title="All 4 branches missed.">            if (minecraft != null &amp;&amp; minecraft.player != null) minecraft.player.displayClientMessage(</span>
+<span class="nc" id="L154">                    Component.translatable(&quot;message.rick_technology.invalid_coordinate&quot;), true);</span>
+<span class="nc" id="L155">        }</span>
+<span class="nc" id="L156">    }</span>
+
+    private void openWaypoints() {
+<span class="nc bnc" id="L159" title="All 2 branches missed.">        if (!captureDraft()) return;</span>
+<span class="nc" id="L160">        minecraft.setScreen(new PortalWaypointListScreen(this, menu.hand(), menu.tier(), terminalHorizontal));</span>
+<span class="nc" id="L161">    }</span>
+
+    private boolean captureDraft() {
+        try {
+<span class="nc" id="L165">            draftSourcePortalDistance = parseSourcePortalDistance();</span>
+<span class="nc" id="L166">            draftTarget = new PortalGunData.Target(Integer.parseInt(xInput.getValue()), Integer.parseInt(yInput.getValue()),</span>
+<span class="nc" id="L167">                    Integer.parseInt(zInput.getValue()), dimensions.get(dimensionIndex), terminalHorizontal);</span>
+<span class="nc" id="L168">            return true;</span>
+<span class="nc" id="L169">        } catch (NumberFormatException ignored) {</span>
+<span class="nc bnc" id="L170" title="All 4 branches missed.">            if (minecraft != null &amp;&amp; minecraft.player != null) minecraft.player.displayClientMessage(</span>
+<span class="nc" id="L171">                    Component.translatable(&quot;message.rick_technology.invalid_coordinate&quot;), true);</span>
+<span class="nc" id="L172">            return false;</span>
+        }
+    }
+
+    private int parseSourcePortalDistance() {
+<span class="nc" id="L177">        int distance = Integer.parseInt(sourcePortalDistanceInput.getValue());</span>
+        // Mirror the server's authoritative clamp (PortalGunData#setSourcePortalDistance /
+        // PortalPlacementService#source): out-of-range values snap back to the nearest
+        // allowed value instead of being rejected, like the emitter radius input.
+<span class="nc" id="L181">        return Mth.clamp(distance, PortalGunData.minSourcePortalDistance(),</span>
+<span class="nc" id="L182">                PortalGunData.maxSourcePortalDistance());</span>
+    }
+
+    public void applyWaypoint(cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint waypoint) {
+<span class="nc" id="L186">        draftTarget = new PortalGunData.Target(waypoint.x(), waypoint.y(), waypoint.z(),</span>
+<span class="nc" id="L187">                waypoint.dimension(), waypoint.horizontal());</span>
+<span class="nc" id="L188">    }</span>
+
+    public void applyHistoryEndpoint(PortalHistoryEntry.Endpoint endpoint) {
+<span class="nc" id="L191">        draftTarget = new PortalGunData.Target(endpoint.x(), endpoint.y(), endpoint.z(),</span>
+<span class="nc" id="L192">                endpoint.dimension(), endpoint.horizontal());</span>
+<span class="nc" id="L193">    }</span>
+
+    public void acceptRandomTarget(ResourceLocation dimension, int x, int y, int z) {
+<span class="nc" id="L196">        int index = dimensions.indexOf(dimension);</span>
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if (index &lt; 0) return;</span>
+<span class="nc" id="L198">        dimensionIndex = index;</span>
+<span class="nc" id="L199">        xInput.setValue(Integer.toString(x));</span>
+<span class="nc" id="L200">        yInput.setValue(Integer.toString(y));</span>
+<span class="nc" id="L201">        zInput.setValue(Integer.toString(z));</span>
+<span class="nc" id="L202">        dimensionButton.setMessage(dimensionName());</span>
+<span class="nc" id="L203">    }</span>
+
+    public PortalGunTier portalGunTier() {
+<span class="nc" id="L206">        return menu.tier();</span>
+    }
+
+    public int screenLeft() {
+<span class="nc" id="L210">        return leftPos;</span>
+    }
+
+    public int screenTop() {
+<span class="nc" id="L214">        return topPos;</span>
+    }
+
+    public &lt;T extends net.minecraft.client.gui.components.AbstractWidget&gt; T addExtensionWidget(T widget) {
+<span class="nc" id="L218">        return addRenderableWidget(widget);</span>
+    }
+
+    public void setDimensionButtonBounds(int x, int y, int width, int height) {
+<span class="nc" id="L222">        dimensionButton.setX(x);</span>
+<span class="nc" id="L223">        dimensionButton.setY(y);</span>
+<span class="nc" id="L224">        dimensionButton.setWidth(width);</span>
+<span class="nc" id="L225">        dimensionButton.setHeight(height);</span>
+<span class="nc" id="L226">    }</span>
+
+    public ResourceLocation selectedDimension() {
+<span class="nc" id="L229">        return dimensions.get(dimensionIndex);</span>
+    }
+
+    public void selectExtensionDimension(ResourceLocation dimension) {
+<span class="nc" id="L233">        int index = dimensions.indexOf(dimension);</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">        if (index &lt; 0) {</span>
+<span class="nc" id="L235">            ArrayList&lt;ResourceLocation&gt; expanded = new ArrayList&lt;&gt;(dimensions);</span>
+<span class="nc" id="L236">            expanded.add(dimension);</span>
+<span class="nc" id="L237">            dimensions = expanded;</span>
+<span class="nc" id="L238">            index = expanded.size() - 1;</span>
+        }
+<span class="nc" id="L240">        dimensionIndex = index;</span>
+<span class="nc" id="L241">        dimensionButton.setMessage(dimensionName());</span>
+<span class="nc" id="L242">    }</span>
+
+    public void setExtensionDimensions(Map&lt;ResourceLocation, ResourceLocation&gt; extensionDimensions,
+                                       ResourceLocation selectedDimension) {
+<span class="nc bnc" id="L246" title="All 2 branches missed.">        if (extensionDimensions.isEmpty()) return;</span>
+<span class="nc" id="L247">        dimensions = List.copyOf(extensionDimensions.keySet());</span>
+<span class="nc" id="L248">        dimensionDisplayIds = Map.copyOf(extensionDimensions);</span>
+<span class="nc" id="L249">        dimensionIndex = Math.max(0, dimensions.indexOf(selectedDimension));</span>
+<span class="nc" id="L250">        dimensionButton.setMessage(dimensionName());</span>
+<span class="nc" id="L251">    }</span>
+
+    public void restoreNativeDimensions() {
+<span class="nc bnc" id="L254" title="All 2 branches missed.">        if (nativeDimensions.isEmpty()) return;</span>
+<span class="nc" id="L255">        ResourceLocation previous = selectedDimension();</span>
+<span class="nc" id="L256">        dimensions = nativeDimensions;</span>
+<span class="nc" id="L257">        dimensionDisplayIds = Map.of();</span>
+<span class="nc" id="L258">        dimensionIndex = Math.max(0, dimensions.indexOf(previous));</span>
+<span class="nc" id="L259">        dimensionButton.setMessage(dimensionName());</span>
+<span class="nc" id="L260">    }</span>
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+<span class="nc bnc" id="L264" title="All 4 branches missed.">        if (ClientGameEvents.CONFIRM_PORTAL_TARGET.matches(keyCode, scanCode)</span>
+                &amp;&amp; confirmFeedbackTicks == 0) {
+<span class="nc" id="L266">            confirm();</span>
+<span class="nc" id="L267">            return true;</span>
+        }
+<span class="nc bnc" id="L269" title="All 2 branches missed.">        if (ClientGameEvents.RANDOM_PORTAL_TARGET.matches(keyCode, scanCode)) {</span>
+<span class="nc" id="L270">            ModNetworking.channel().sendToServer(new RandomPortalTargetRequestPayload(</span>
+<span class="nc" id="L271">                    menu.hand(), dimensions.get(dimensionIndex)));</span>
+<span class="nc" id="L272">            return true;</span>
+        }
+<span class="nc" id="L274">        return super.keyPressed(keyCode, scanCode, modifiers);</span>
+    }
+
+    @Override
+    protected void containerTick() {
+<span class="nc" id="L279">        super.containerTick();</span>
+<span class="nc bnc" id="L280" title="All 4 branches missed.">        if (confirmFeedbackTicks &gt; 0 &amp;&amp; --confirmFeedbackTicks == 0) {</span>
+<span class="nc" id="L281">            confirmButton.setMessage(Component.translatable(&quot;gui.rick_technology.confirm&quot;));</span>
+        }
+<span class="nc" id="L283">    }</span>
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+<span class="nc" id="L287">        int x = leftPos;</span>
+<span class="nc" id="L288">        int y = topPos;</span>
+<span class="nc" id="L289">        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xF0131B22);</span>
+<span class="nc" id="L290">        graphics.fill(x + 3, y + 3, x + imageWidth - 3, y + imageHeight - 3, 0xFF24343D);</span>
+<span class="nc" id="L291">        graphics.fill(x + 10, y + 28, x + 240, y + 75, 0xFF10191E);</span>
+<span class="nc" id="L292">        drawBar(graphics, x + 43, y + 35, 191, 14, menu.energy(), menu.tier().defaultEnergyCapacity(), 0xFF50E88A);</span>
+<span class="nc" id="L293">        drawBar(graphics, x + 43, y + 55, 191, 14, menu.fluid(), menu.tier().defaultFuelCapacity(), fluidColor());</span>
+<span class="nc" id="L294">        graphics.fill(x + 14, y + 82, x + 236, y + 84, 0xFF4F7786);</span>
+<span class="nc" id="L295">    }</span>
+
+    private int fluidColor() {
+<span class="nc bnc" id="L298" title="All 3 branches missed.">        return switch (menu.tier()) {</span>
+<span class="nc" id="L299">            case PROTOTYPE -&gt; 0xFF2FAEFF;</span>
+<span class="nc" id="L300">            case RICK -&gt; 0xFF62F04B;</span>
+<span class="nc" id="L301">            case EVIL_MORTY -&gt; 0xFFFFD339;</span>
+        };
+    }
+
+    private static void drawBar(GuiGraphics graphics, int x, int y, int width, int height, int value, int max, int color) {
+<span class="nc" id="L306">        graphics.fill(x, y, x + width, y + height, 0xFF071015);</span>
+<span class="nc bnc" id="L307" title="All 2 branches missed.">        int fill = max &lt;= 0 ? 0 : (int) ((long) width * Mth.clamp(value, 0, max) / max);</span>
+<span class="nc" id="L308">        graphics.fill(x + 1, y + 1, x + Math.max(1, fill - 1), y + height - 1, color);</span>
+<span class="nc" id="L309">    }</span>
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+<span class="nc" id="L313">        graphics.drawString(font, title, 12, 10, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L314">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.random_hint&quot;,</span>
+<span class="nc" id="L315">                        ClientGameEvents.RANDOM_PORTAL_TARGET.getTranslatedKeyMessage()),</span>
+                174, 10, 0xFFB9CED7, false);
+<span class="nc" id="L317">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.energy&quot;),</span>
+                16, 38, 0xFFFFFFFF, true);
+<span class="nc" id="L319">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.energy_value&quot;,</span>
+<span class="nc" id="L320">                EnergyFormat.compact(menu.energy()),</span>
+<span class="nc" id="L321">                EnergyFormat.compact(menu.tier().defaultEnergyCapacity())), 47, 38, 0xFFFFFFFF, true);</span>
+<span class="nc" id="L322">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.uses&quot;),</span>
+                16, 58, 0xFFFFFFFF, true);
+<span class="nc" id="L324">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.uses_value&quot;,</span>
+<span class="nc" id="L325">                        menu.fluid()),</span>
+                47, 58, 0xFFFFFFFF, true);
+<span class="nc" id="L327">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.coordinate_x&quot;), 17, 96, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L328">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.coordinate_y&quot;), 88, 96, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L329">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.coordinate_z&quot;), 159, 96, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L330">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.dimension&quot;), 28, 111, 0xFFFFFFFF, false);</span>
+<span class="nc" id="L331">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.source_portal_distance&quot;),</span>
+                28, 159, 0xFFFFFFFF, false);
+<span class="nc" id="L333">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.blocks&quot;),</span>
+                90, 159, 0xFFFFFFFF, false);
+<span class="nc" id="L335">    }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L339">        renderBackground(graphics);</span>
+<span class="nc" id="L340">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L341">        renderTooltip(graphics, mouseX, mouseY);</span>
+<span class="nc" id="L342">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

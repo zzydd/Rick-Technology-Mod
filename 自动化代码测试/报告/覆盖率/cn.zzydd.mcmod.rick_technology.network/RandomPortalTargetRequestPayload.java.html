@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RandomPortalTargetRequestPayload.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.network</a> &gt; <span class="el_source">RandomPortalTargetRequestPayload.java</span></div><h1>RandomPortalTargetRequestPayload.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+<span class="nc" id="L10">public record RandomPortalTargetRequestPayload(InteractionHand hand, ResourceLocation dimension) {</span>
+    public static RandomPortalTargetRequestPayload decode(FriendlyByteBuf buffer) {
+<span class="nc" id="L12">        return new RandomPortalTargetRequestPayload(</span>
+<span class="nc" id="L13">                InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))],</span>
+<span class="nc" id="L14">                buffer.readResourceLocation());</span>
+    }
+
+    public static void encode(RandomPortalTargetRequestPayload payload, FriendlyByteBuf buffer) {
+<span class="nc" id="L18">        buffer.writeVarInt(payload.hand.ordinal());</span>
+<span class="nc" id="L19">        buffer.writeResourceLocation(payload.dimension);</span>
+<span class="nc" id="L20">    }</span>
+
+    public static void handle(RandomPortalTargetRequestPayload payload, Supplier&lt;NetworkEvent.Context&gt; contextSupplier) {
+<span class="nc" id="L23">        NetworkEvent.Context context = contextSupplier.get();</span>
+<span class="nc" id="L24">        context.enqueueWork(() -&gt; ModNetworking.requestRandomTarget(payload, context.getSender()));</span>
+<span class="nc" id="L25">        context.setPacketHandled(true);</span>
+<span class="nc" id="L26">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -36,7 +36,13 @@ public final class SubAetherEmitterBlockEntity extends BlockEntity implements Me
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, SubAetherEmitterBlockEntity emitter) {
-        if (emitter.radius > ServerConfig.maxEmitterRadius(emitter.tier())) {
+        int capacity = emitter.tier().capacity();
+        if (emitter.energy > capacity) {
+            emitter.energy = capacity;
+            emitter.setChanged();
+        }
+        if (emitter.radius < emitter.tier().minRadius()
+                || emitter.radius > ServerConfig.maxEmitterRadius(emitter.tier())) {
             emitter.setRadius(emitter.radius);
         }
         int cost = emitter.energyCost();
@@ -135,7 +141,9 @@ public final class SubAetherEmitterBlockEntity extends BlockEntity implements Me
 
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
-        int received = Math.min(Math.min(tier().maxReceive(), Math.max(0, maxReceive)), tier().capacity() - energy);
+        // Ported from 1.21.1: no per-tick receive cap; only the caller's offered
+        // amount and the remaining capacity limit how much can be inserted.
+        int received = Math.min(Math.max(0, maxReceive), Math.max(0, tier().capacity() - energy));
         if (!simulate && received > 0) {
             energy += received;
             setChanged();

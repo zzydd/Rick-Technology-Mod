@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClearConfirmScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">ClearConfirmScreen.java</span></div><h1>ClearConfirmScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+public final class ClearConfirmScreen extends Screen {
+    private static final int PANEL_WIDTH = 240;
+    private static final int PANEL_HEIGHT = 100;
+    private final BooleanConsumer callback;
+    private final Component message;
+    private boolean resolved;
+
+    public ClearConfirmScreen(BooleanConsumer callback, Component title, Component message) {
+<span class="nc" id="L17">        super(title);</span>
+<span class="nc" id="L18">        this.callback = callback;</span>
+<span class="nc" id="L19">        this.message = message;</span>
+<span class="nc" id="L20">    }</span>
+
+    @Override
+    protected void init() {
+<span class="nc" id="L24">        int left = (width - PANEL_WIDTH) / 2;</span>
+<span class="nc" id="L25">        int top = (height - PANEL_HEIGHT) / 2;</span>
+<span class="nc" id="L26">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.yes&quot;), button -&gt; resolve(true))</span>
+<span class="nc" id="L27">                .bounds(left + 28, top + 66, 82, 20).build());</span>
+<span class="nc" id="L28">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.no&quot;), button -&gt; resolve(false))</span>
+<span class="nc" id="L29">                .bounds(left + 130, top + 66, 82, 20).build());</span>
+<span class="nc" id="L30">    }</span>
+
+    private void resolve(boolean confirmed) {
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        if (resolved) return;</span>
+<span class="nc" id="L34">        resolved = true;</span>
+<span class="nc" id="L35">        callback.accept(confirmed);</span>
+<span class="nc" id="L36">    }</span>
+
+    @Override
+    public void onClose() {
+<span class="nc" id="L40">        resolve(false);</span>
+<span class="nc" id="L41">    }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L45">        graphics.fill(0, 0, width, height, 0x88000000);</span>
+<span class="nc" id="L46">        int left = (width - PANEL_WIDTH) / 2;</span>
+<span class="nc" id="L47">        int top = (height - PANEL_HEIGHT) / 2;</span>
+<span class="nc" id="L48">        graphics.fill(left, top, left + PANEL_WIDTH, top + PANEL_HEIGHT, 0xF0131B22);</span>
+<span class="nc" id="L49">        graphics.fill(left + 3, top + 3, left + PANEL_WIDTH - 3, top + PANEL_HEIGHT - 3, 0xFF24343D);</span>
+<span class="nc" id="L50">        graphics.drawCenteredString(font, title, width / 2, top + 14, 0xFFFFFFFF);</span>
+<span class="nc" id="L51">        graphics.drawCenteredString(font, font.plainSubstrByWidth(message.getString(), PANEL_WIDTH - 24),</span>
+                width / 2, top + 38, 0xFFB9CED7);
+<span class="nc" id="L53">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L54">    }</span>
+
+    @Override
+    public void renderBackground(GuiGraphics graphics) {
+        // This screen renders the same clear dim layer and panel style as the waypoint screens.
+<span class="nc" id="L59">    }</span>
+
+    @Override
+    public boolean isPauseScreen() {
+<span class="nc" id="L63">        return false;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -27,7 +27,7 @@ public record SetPortalTargetPayload(InteractionHand hand, int x, int y, int z, 
 
     public static void handle(SetPortalTargetPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> ModNetworking.handleSetTarget(payload, context.getSender()));
+        context.enqueueWork(() -> ModNetworking.setTarget(payload, context.getSender()));
         context.setPacketHandled(true);
     }
 }

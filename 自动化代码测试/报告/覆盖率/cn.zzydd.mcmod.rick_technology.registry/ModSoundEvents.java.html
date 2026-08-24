@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModSoundEvents.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.registry</a> &gt; <span class="el_source">ModSoundEvents.java</span></div><h1>ModSoundEvents.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.registry;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModSoundEvents {
+<span class="nc" id="L10">    public static final DeferredRegister&lt;SoundEvent&gt; SOUND_EVENTS =</span>
+<span class="nc" id="L11">            DeferredRegister.create(Registries.SOUND_EVENT, RickPortalTechnology.MOD_ID);</span>
+
+<span class="nc" id="L13">    public static final RegistryObject&lt;SoundEvent&gt; PORTAL_OPEN = register(&quot;portal_open&quot;);</span>
+<span class="nc" id="L14">    public static final RegistryObject&lt;SoundEvent&gt; PORTAL_CLOSE = register(&quot;portal_close&quot;);</span>
+<span class="nc" id="L15">    public static final RegistryObject&lt;SoundEvent&gt; PORTAL_TRAVEL = register(&quot;portal_travel&quot;);</span>
+
+    private static RegistryObject&lt;SoundEvent&gt; register(String name) {
+<span class="nc" id="L18">        return SOUND_EVENTS.register(name, () -&gt; SoundEvent.createVariableRangeEvent(RickPortalTechnology.id(name)));</span>
+    }
+
+    private ModSoundEvents() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SubAetherInterference.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.world</a> &gt; <span class="el_source">SubAetherInterference.java</span></div><h1>SubAetherInterference.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.world;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.EmitterTier;
+import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class SubAetherInterference {
+<span class="nc" id="L13">    private static final Set&lt;SubAetherEmitterBlockEntity&gt; LOADED = ConcurrentHashMap.newKeySet();</span>
+
+<span class="fc" id="L15">    public enum Strength {</span>
+<span class="fc" id="L16">        NONE, SUB_AETHER, SUPER_AETHER;</span>
+
+        public boolean blocks(boolean gunBypassesSubAether) {
+<span class="fc bfc" id="L19" title="All 6 branches covered.">            return this == SUPER_AETHER || this == SUB_AETHER &amp;&amp; !gunBypassesSubAether;</span>
+        }
+    }
+
+<span class="nc" id="L23">    public static void register(SubAetherEmitterBlockEntity emitter) { LOADED.add(emitter); }</span>
+<span class="nc" id="L24">    public static void unregister(SubAetherEmitterBlockEntity emitter) { LOADED.remove(emitter); }</span>
+    public static void clearServer(MinecraftServer server) {
+<span class="nc bnc" id="L26" title="All 2 branches missed.">        LOADED.removeIf(emitter -&gt; emitter.getLevel() instanceof ServerLevel level</span>
+<span class="nc bnc" id="L27" title="All 2 branches missed.">                &amp;&amp; level.getServer() == server);</span>
+<span class="nc" id="L28">    }</span>
+
+    public static Strength strengthAt(ServerLevel level, double x, double y, double z) {
+<span class="nc bnc" id="L31" title="All 4 branches missed.">        LOADED.removeIf(blockEntity -&gt; blockEntity.isRemoved() || blockEntity.getLevel() == null);</span>
+<span class="nc" id="L32">        Strength result = Strength.NONE;</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        for (SubAetherEmitterBlockEntity emitter : LOADED) {</span>
+<span class="nc" id="L34">            Level emitterLevel = emitter.getLevel();</span>
+<span class="nc bnc" id="L35" title="All 4 branches missed.">            if (emitterLevel != level || !emitter.active()) continue;</span>
+<span class="nc" id="L36">            double radius = emitter.radius();</span>
+<span class="nc bnc" id="L37" title="All 2 branches missed.">            if (emitter.getBlockPos().getCenter().distanceToSqr(x, y, z) &gt; radius * radius) continue;</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            if (emitter.tier() == EmitterTier.SUPER_AETHER) return Strength.SUPER_AETHER;</span>
+<span class="nc" id="L39">            result = Strength.SUB_AETHER;</span>
+<span class="nc" id="L40">        }</span>
+<span class="nc" id="L41">        return result;</span>
+    }
+
+    public static boolean blocks(ServerLevel level, double x, double y, double z, boolean gunBypassesSubAether) {
+<span class="nc" id="L45">        return strengthAt(level, x, y, z).blocks(gunBypassesSubAether);</span>
+    }
+
+    private SubAetherInterference() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

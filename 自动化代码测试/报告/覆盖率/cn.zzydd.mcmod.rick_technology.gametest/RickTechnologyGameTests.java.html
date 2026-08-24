@@ -1,0 +1,553 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RickTechnologyGameTests.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.gametest</a> &gt; <span class="el_source">RickTechnologyGameTests.java</span></div><h1>RickTechnologyGameTests.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.gametest;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.AetherCrystalGeneratorBlockEntity;
+import cn.zzydd.mcmod.rick_technology.block.entity.EmitterTier;
+import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryStore;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import cn.zzydd.mcmod.rick_technology.network.FirePortalPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.portal.PortalEntity;
+import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
+import cn.zzydd.mcmod.rick_technology.portal.PortalTeleportService;
+import cn.zzydd.mcmod.rick_technology.registry.ModBlocks;
+import cn.zzydd.mcmod.rick_technology.registry.ModEntities;
+import cn.zzydd.mcmod.rick_technology.registry.ModItems;
+import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypointStore;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.PlayerAdvancements;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.item.ItemCooldowns;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.gametest.GameTestHolder;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * GameTest integration tests for core server-side behaviour. Executed by the
+ * runGameTestServer Gradle run (namespace rick_technology), no GUI needed.
+ * Forge 1.20.1 discovers test classes annotated with @GameTestHolder during
+ * mod scanning. Each test gets its own batch so tests run serially (the
+ * GameTestServer runs batches in order; PortalPairService is server-global).
+ */
+@GameTestHolder(&quot;rick_technology&quot;)
+<span class="nc" id="L57">public final class RickTechnologyGameTests {</span>
+
+<span class="nc" id="L59">    private static final AABB CLEANUP_AREA = new AABB(-1000, -1000, -1000, 1000, 1000, 1000);</span>
+
+    /**
+     * A real ServerPlayer without a network connection. The GameTestServer
+     * cannot produce connected players, so:
+     * - displayClientMessage is a no-op (null connection would NPE),
+     * - getAdvancements returns a stub whose award/revoke are no-ops,
+     * - getCooldowns returns the plain ItemCooldowns (ServerItemCooldowns
+     *   sends a cooldown packet over the null connection).
+     */
+    private static final class TestPlayer extends ServerPlayer {
+        private PlayerAdvancements stubAdvancements;
+<span class="nc" id="L71">        private final ItemCooldowns cooldowns = new ItemCooldowns();</span>
+
+        private TestPlayer(MinecraftServer server, ServerLevel level, GameProfile profile) {
+<span class="nc" id="L74">            super(server, level, profile);</span>
+<span class="nc" id="L75">        }</span>
+
+        @Override
+        public void displayClientMessage(Component message, boolean actionBar) {
+            // no-op: test server has no network connection
+<span class="nc" id="L80">        }</span>
+
+        @Override
+        public ItemCooldowns getCooldowns() {
+<span class="nc" id="L84">            return cooldowns;</span>
+        }
+
+        @Override
+        public boolean hurt(DamageSource source, float amount) {
+            // Test player takes no damage: dying would trigger the respawn
+            // flow that needs a network connection.
+<span class="nc" id="L91">            return false;</span>
+        }
+
+        @Override
+        public PlayerAdvancements getAdvancements() {
+<span class="nc bnc" id="L96" title="All 2 branches missed.">            if (stubAdvancements == null) {</span>
+<span class="nc" id="L97">                MinecraftServer server = getServer();</span>
+<span class="nc" id="L98">                stubAdvancements = new PlayerAdvancements(server.getFixerUpper(), server.getPlayerList(),</span>
+<span class="nc" id="L99">                        server.getAdvancements(),</span>
+<span class="nc" id="L100">                        server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR)</span>
+<span class="nc" id="L101">                                .resolve(getStringUUID() + &quot;.json&quot;), this) {</span>
+                    @Override
+                    public boolean award(Advancement advancement, String criterionKey) {
+<span class="nc" id="L104">                        return false;</span>
+                    }
+
+                    @Override
+                    public boolean revoke(Advancement advancement, String criterionKey) {
+<span class="nc" id="L109">                        return false;</span>
+                    }
+                };
+            }
+<span class="nc" id="L113">            return stubAdvancements;</span>
+        }
+    }
+
+    /** Closes every live portal in the level (cross-test isolation). */
+    private static void closeAllPortals(ServerLevel level) {
+<span class="nc bnc" id="L119" title="All 2 branches missed.">        List&lt;PortalEntity&gt; portals = level.getEntitiesOfClass(PortalEntity.class, CLEANUP_AREA, p -&gt; !p.isRemoved());</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        for (PortalEntity portal : portals) {</span>
+<span class="nc" id="L121">            PortalPairService.beginClosing(portal, null);</span>
+<span class="nc" id="L122">        }</span>
+<span class="nc" id="L123">    }</span>
+
+    private static int livePortalCount(ServerLevel level) {
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        return level.getEntitiesOfClass(PortalEntity.class, CLEANUP_AREA, p -&gt; !p.isRemoved()).size();</span>
+    }
+
+    private static TestPlayer makePlayer(GameTestHelper helper) {
+<span class="nc" id="L130">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L131">        TestPlayer player = new TestPlayer(level.getServer(), level,</span>
+<span class="nc" id="L132">                new GameProfile(UUID.randomUUID(), &quot;RickTest&quot;));</span>
+        // Stand at the world spawn: that chunk is always fully generated and
+        // stable, unlike the freshly created GameTest structure chunks.
+<span class="nc" id="L135">        BlockPos spawn = level.getSharedSpawnPos();</span>
+<span class="nc" id="L136">        player.moveTo(spawn.getX() + 0.5, spawn.getY() + 1.0, spawn.getZ() + 0.5, 0.0F, 0.0F);</span>
+<span class="nc" id="L137">        return player;</span>
+    }
+
+    /** Arms a gun with the given tier/resources/target and fires it. */
+    private static ItemStack fireGun(TestPlayer player, ServerLevel level, PortalGunTier tier,
+                                     int energy, int fluid) {
+<span class="nc" id="L143">        BlockPos base = player.blockPosition();</span>
+        // Synchronously generate the FULL chunks the portals will occupy: the
+        // open takes the synchronous path only when the target chunks already
+        // exist, and on a freshly created GameTest world they may be absent.
+<span class="nc" id="L147">        forceFullChunk(level, base);</span>
+<span class="nc" id="L148">        Vec3 eye = player.getEyePosition();</span>
+<span class="nc" id="L149">        Vec3 view = player.getViewVector(1.0F);</span>
+<span class="nc" id="L150">        forceFullChunk(level, BlockPos.containing(eye.add(view.scale(5.0))));</span>
+<span class="nc" id="L151">        forceFullChunk(level, new BlockPos(base.getX() + 2, base.getY() + 1, base.getZ() + 2));</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">        ItemStack gun = new ItemStack(tier == PortalGunTier.PROTOTYPE ? ModItems.PROTOTYPE_PORTAL_GUN.get()</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                : tier == PortalGunTier.RICK ? ModItems.RICK_PORTAL_GUN.get()</span>
+<span class="nc" id="L154">                : ModItems.EVIL_MORTY_PORTAL_GUN.get());</span>
+<span class="nc" id="L155">        PortalGunData.setEnergy(gun, energy, tier);</span>
+<span class="nc" id="L156">        PortalGunData.setFluid(gun, fluid, tier);</span>
+<span class="nc" id="L157">        PortalGunData.setTarget(gun, new PortalGunData.Target(</span>
+<span class="nc" id="L158">                base.getX() + 2, base.getY() + 1, base.getZ() + 2,</span>
+<span class="nc" id="L159">                level.dimension().location(), false));</span>
+<span class="nc" id="L160">        PortalGunData.setSourcePortalDistance(gun, 5);</span>
+<span class="nc" id="L161">        player.getInventory().setItem(0, gun);</span>
+<span class="nc" id="L162">        ModNetworking.fire(new FirePortalPayload(InteractionHand.MAIN_HAND), player);</span>
+<span class="nc" id="L163">        return gun;</span>
+    }
+
+    private static void forceFullChunk(ServerLevel level, BlockPos pos) {
+        try {
+<span class="nc" id="L168">            level.getChunkSource().getChunkFuture(</span>
+<span class="nc" id="L169">                            pos.getX() &gt;&gt; 4, pos.getZ() &gt;&gt; 4, ChunkStatus.FULL, true)</span>
+<span class="nc" id="L170">                    .get(15, TimeUnit.SECONDS);</span>
+<span class="nc" id="L171">        } catch (Exception e) {</span>
+<span class="nc" id="L172">            throw new RuntimeException(&quot;failed to generate chunk at &quot; + pos, e);</span>
+<span class="nc" id="L173">        }</span>
+<span class="nc" id="L174">    }</span>
+
+    /**
+     * Emitter energy cost formula against the default configuration
+     * (calculationMode = EXPONENT, Sub-Aether standard = 32 FE/t @16 blocks,
+     * Super-Aether standard = 64 FE/t @16 blocks).
+     */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_formula&quot;)
+    public void emitterEnergyCostFormula(GameTestHelper helper) {
+<span class="nc" id="L183">        int standard = ServerConfig.emitterStandardPerTickFE(EmitterTier.SUB_AETHER);</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (standard != 32) {</span>
+<span class="nc" id="L185">            helper.fail(&quot;Sub-Aether standard FE should be 32, got &quot; + standard);</span>
+<span class="nc" id="L186">            return;</span>
+        }
+<span class="nc bnc" id="L188" title="All 2 branches missed.">        helper.assertTrue(EmitterTier.SUB_AETHER.energyCost(16) == 32,</span>
+                &quot;radius 16 EXPONENT cost must be 32&quot;);
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        helper.assertTrue(EmitterTier.SUB_AETHER.energyCost(32) == 128,</span>
+                &quot;radius 32 EXPONENT cost must be 128 (x4)&quot;);
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        helper.assertTrue(EmitterTier.SUB_AETHER.energyCost(64) == 512,</span>
+                &quot;radius 64 EXPONENT cost must be 512 (x16)&quot;);
+<span class="nc" id="L194">        int superStandard = ServerConfig.emitterStandardPerTickFE(EmitterTier.SUPER_AETHER);</span>
+<span class="nc bnc" id="L195" title="All 2 branches missed.">        if (superStandard != 64) {</span>
+<span class="nc" id="L196">            helper.fail(&quot;Super-Aether standard FE should be 64, got &quot; + superStandard);</span>
+<span class="nc" id="L197">            return;</span>
+        }
+<span class="nc bnc" id="L199" title="All 2 branches missed.">        helper.assertTrue(EmitterTier.SUPER_AETHER.energyCost(128) == 4096,</span>
+                &quot;radius 128 Super-Aether EXPONENT cost must be 4096&quot;);
+<span class="nc bnc" id="L201" title="All 2 branches missed.">        helper.assertTrue(EmitterTier.SUPER_AETHER.energyCost(16) == 64,</span>
+                &quot;radius 16 Super-Aether EXPONENT cost must be 64&quot;);
+<span class="nc bnc" id="L203" title="All 2 branches missed.">        helper.assertTrue(EmitterTier.SUB_AETHER.energyCost(1) &gt;= 1,</span>
+                &quot;cost must never drop below 1&quot;);
+<span class="nc" id="L205">        helper.succeed();</span>
+<span class="nc" id="L206">    }</span>
+
+    /**
+     * Opening a Prototype portal pair deducts exactly one shot of FE
+     * (default 1000) and one portal-fluid use.
+     */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_open_blue&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void openPortalBlueDeductsResources(GameTestHelper helper) {
+<span class="nc" id="L214">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L215">        closeAllPortals(level);</span>
+<span class="nc" id="L216">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L217">        ItemStack gun = fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 10);</span>
+<span class="nc" id="L218">        helper.succeedWhen(() -&gt; {</span>
+<span class="nc" id="L219">            helper.assertTrue(PortalPairService.hasLoadedPortals(level),</span>
+                    &quot;a portal pair should be registered after firing&quot;);
+<span class="nc bnc" id="L221" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 9_000,</span>
+<span class="nc" id="L222">                    &quot;energy should drop by 1000, got &quot; + PortalGunData.energy(gun));</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.fluid(gun) == 9,</span>
+<span class="nc" id="L224">                    &quot;fluid should drop by 1, got &quot; + PortalGunData.fluid(gun));</span>
+<span class="nc" id="L225">            closeAllPortals(level);</span>
+<span class="nc" id="L226">        });</span>
+<span class="nc" id="L227">    }</span>
+
+    /** Opening with the Rick gun deducts 500 FE and one use. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_open_green&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void openPortalGreenDeductsResources(GameTestHelper helper) {
+<span class="nc" id="L232">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L233">        closeAllPortals(level);</span>
+<span class="nc" id="L234">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L235">        ItemStack gun = fireGun(player, level, PortalGunTier.RICK, 500_000, 100);</span>
+<span class="nc" id="L236">        helper.succeedWhen(() -&gt; {</span>
+<span class="nc" id="L237">            helper.assertTrue(PortalPairService.hasLoadedPortals(level), &quot;green pair should open&quot;);</span>
+<span class="nc bnc" id="L238" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 499_500,</span>
+<span class="nc" id="L239">                    &quot;energy should drop by 500, got &quot; + PortalGunData.energy(gun));</span>
+<span class="nc bnc" id="L240" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.fluid(gun) == 99,</span>
+<span class="nc" id="L241">                    &quot;fluid should drop by 1, got &quot; + PortalGunData.fluid(gun));</span>
+<span class="nc" id="L242">            closeAllPortals(level);</span>
+<span class="nc" id="L243">        });</span>
+<span class="nc" id="L244">    }</span>
+
+    /** Opening with the Evil Morty gun deducts 1500 FE and one use. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_open_gold&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void openPortalGoldDeductsResources(GameTestHelper helper) {
+<span class="nc" id="L249">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L250">        closeAllPortals(level);</span>
+<span class="nc" id="L251">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L252">        ItemStack gun = fireGun(player, level, PortalGunTier.EVIL_MORTY, 1_000_000, 150);</span>
+<span class="nc" id="L253">        helper.succeedWhen(() -&gt; {</span>
+<span class="nc" id="L254">            helper.assertTrue(PortalPairService.hasLoadedPortals(level), &quot;gold pair should open&quot;);</span>
+<span class="nc bnc" id="L255" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 998_500,</span>
+<span class="nc" id="L256">                    &quot;energy should drop by 1500, got &quot; + PortalGunData.energy(gun));</span>
+<span class="nc bnc" id="L257" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.fluid(gun) == 149,</span>
+<span class="nc" id="L258">                    &quot;fluid should drop by 1, got &quot; + PortalGunData.fluid(gun));</span>
+<span class="nc" id="L259">            closeAllPortals(level);</span>
+<span class="nc" id="L260">        });</span>
+<span class="nc" id="L261">    }</span>
+
+    /** Firing with too little energy must be rejected without spawning portals. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_reject_energy&quot;)
+    public void fireWithLowEnergyRejected(GameTestHelper helper) {
+<span class="nc" id="L266">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L267">        closeAllPortals(level);</span>
+<span class="nc" id="L268">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L269">        ItemStack gun = fireGun(player, level, PortalGunTier.PROTOTYPE, 999, 10);</span>
+<span class="nc" id="L270">        helper.runAfterDelay(80, () -&gt; {</span>
+<span class="nc" id="L271">            helper.assertFalse(PortalPairService.hasLoadedPortals(level),</span>
+                    &quot;no portal should open with insufficient energy&quot;);
+<span class="nc bnc" id="L273" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 999, &quot;energy must not be consumed&quot;);</span>
+<span class="nc" id="L274">            closeAllPortals(level);</span>
+<span class="nc" id="L275">            helper.succeed();</span>
+<span class="nc" id="L276">        });</span>
+<span class="nc" id="L277">    }</span>
+
+    /** Firing with no portal fluid must be rejected without spawning portals. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_reject_fluid&quot;)
+    public void fireWithEmptyFluidRejected(GameTestHelper helper) {
+<span class="nc" id="L282">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L283">        closeAllPortals(level);</span>
+<span class="nc" id="L284">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L285">        ItemStack gun = fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 0);</span>
+<span class="nc" id="L286">        helper.runAfterDelay(80, () -&gt; {</span>
+<span class="nc" id="L287">            helper.assertFalse(PortalPairService.hasLoadedPortals(level),</span>
+                    &quot;no portal should open with empty fluid&quot;);
+<span class="nc bnc" id="L289" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 10_000, &quot;energy must not be consumed&quot;);</span>
+<span class="nc" id="L290">            closeAllPortals(level);</span>
+<span class="nc" id="L291">            helper.succeed();</span>
+<span class="nc" id="L292">        });</span>
+<span class="nc" id="L293">    }</span>
+
+    /** Firing without any target must be rejected without spawning portals. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_reject_target&quot;)
+    public void fireWithoutTargetRejected(GameTestHelper helper) {
+<span class="nc" id="L298">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L299">        closeAllPortals(level);</span>
+<span class="nc" id="L300">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L301">        ItemStack gun = new ItemStack(ModItems.PROTOTYPE_PORTAL_GUN.get());</span>
+<span class="nc" id="L302">        PortalGunData.setEnergy(gun, 10_000, PortalGunTier.PROTOTYPE);</span>
+<span class="nc" id="L303">        PortalGunData.setFluid(gun, 10, PortalGunTier.PROTOTYPE);</span>
+<span class="nc" id="L304">        player.getInventory().setItem(0, gun);</span>
+<span class="nc" id="L305">        ModNetworking.fire(new FirePortalPayload(InteractionHand.MAIN_HAND), player);</span>
+<span class="nc" id="L306">        helper.runAfterDelay(80, () -&gt; {</span>
+<span class="nc" id="L307">            helper.assertFalse(PortalPairService.hasLoadedPortals(level),</span>
+                    &quot;no portal should exist without a target&quot;);
+<span class="nc bnc" id="L309" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 10_000, &quot;energy must not be consumed&quot;);</span>
+<span class="nc bnc" id="L310" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.fluid(gun) == 10, &quot;fluid must not be consumed&quot;);</span>
+<span class="nc" id="L311">            closeAllPortals(level);</span>
+<span class="nc" id="L312">            helper.succeed();</span>
+<span class="nc" id="L313">        });</span>
+<span class="nc" id="L314">    }</span>
+
+    /** A new pair replaces the previous one: after the closing animation only the new pair remains. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_replace&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void newPairReplacesOld(GameTestHelper helper) {
+<span class="nc" id="L319">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L320">        closeAllPortals(level);</span>
+<span class="nc" id="L321">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L322">        fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 10);</span>
+        // Let pair A stabilize, then open with a different gun type (avoids the
+        // item cooldown); the same player owns both pairs, so the old one must
+        // close and only the new pair remains after the closing animation.
+<span class="nc" id="L326">        helper.runAfterDelay(20, () -&gt; {</span>
+<span class="nc" id="L327">            fireGun(player, level, PortalGunTier.RICK, 500_000, 100);</span>
+<span class="nc" id="L328">            helper.succeedWhen(() -&gt; {</span>
+<span class="nc" id="L329">                int live = livePortalCount(level);</span>
+<span class="nc" id="L330">                boolean indexed = PortalPairService.hasLoadedPortals(level);</span>
+<span class="nc bnc" id="L331" title="All 2 branches missed.">                helper.assertTrue(live == 2,</span>
+                        &quot;old pair should be replaced, live portals = &quot; + live
+                                + &quot; indexed=&quot; + indexed);
+<span class="nc" id="L334">                closeAllPortals(level);</span>
+<span class="nc" id="L335">            });</span>
+<span class="nc" id="L336">        });</span>
+<span class="nc" id="L337">    }</span>
+
+    /** A successful open records a history entry for the player. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_history&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void historyRecordedOnOpen(GameTestHelper helper) {
+<span class="nc" id="L342">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L343">        closeAllPortals(level);</span>
+<span class="nc" id="L344">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L345">        fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 10);</span>
+<span class="nc" id="L346">        helper.succeedWhen(() -&gt; {</span>
+<span class="nc" id="L347">            helper.assertTrue(PortalPairService.hasLoadedPortals(level), &quot;pair should open&quot;);</span>
+<span class="nc" id="L348">            helper.assertFalse(PortalHistoryStore.get(player).isEmpty(),</span>
+                    &quot;history should be recorded after opening&quot;);
+<span class="nc" id="L350">            closeAllPortals(level);</span>
+<span class="nc" id="L351">        });</span>
+<span class="nc" id="L352">    }</span>
+
+    /** The generator burns a crystal and produces energy. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_generator&quot;)
+    public void generatorGeneratesEnergy(GameTestHelper helper) {
+<span class="nc" id="L357">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L358">        BlockPos pos = helper.absolutePos(new BlockPos(2, 2, 2));</span>
+<span class="nc" id="L359">        level.setBlockAndUpdate(pos, ModBlocks.AETHER_CRYSTAL_GENERATOR.get().defaultBlockState());</span>
+<span class="nc" id="L360">        helper.runAfterDelay(5, () -&gt; {</span>
+<span class="nc bnc" id="L361" title="All 2 branches missed.">            if (level.getBlockState(pos).getBlock() != ModBlocks.AETHER_CRYSTAL_GENERATOR.get()) {</span>
+<span class="nc" id="L362">                helper.fail(&quot;generator block not placed at &quot; + pos);</span>
+<span class="nc" id="L363">                return;</span>
+            }
+<span class="nc" id="L365">            AetherCrystalGeneratorBlockEntity generator =</span>
+<span class="nc" id="L366">                    (AetherCrystalGeneratorBlockEntity) level.getBlockEntity(pos);</span>
+<span class="nc bnc" id="L367" title="All 2 branches missed.">            if (generator == null) {</span>
+<span class="nc" id="L368">                helper.fail(&quot;generator block entity missing at &quot; + pos);</span>
+<span class="nc" id="L369">                return;</span>
+            }
+<span class="nc" id="L371">            generator.items().insertItem(0, new ItemStack(ModItems.AETHER_CRYSTAL.get()), false);</span>
+<span class="nc" id="L372">            helper.runAfterDelay(40, () -&gt; {</span>
+<span class="nc" id="L373">                AetherCrystalGeneratorBlockEntity g =</span>
+<span class="nc" id="L374">                        (AetherCrystalGeneratorBlockEntity) level.getBlockEntity(pos);</span>
+<span class="nc bnc" id="L375" title="All 4 branches missed.">                helper.assertTrue(g != null &amp;&amp; g.getEnergyStored() &gt; 0,</span>
+<span class="nc bnc" id="L376" title="All 2 branches missed.">                        &quot;generator should produce energy, got &quot; + (g == null ? &quot;null&quot; : g.getEnergyStored()));</span>
+<span class="nc" id="L377">                helper.succeed();</span>
+<span class="nc" id="L378">            });</span>
+<span class="nc" id="L379">        });</span>
+<span class="nc" id="L380">    }</span>
+
+    /** Waypoint create/get/delete round-trip. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_waypoint&quot;)
+    public void waypointCrud(GameTestHelper helper) {
+<span class="nc" id="L385">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L386">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L387">        ResourceLocation dim = level.dimension().location();</span>
+<span class="nc" id="L388">        helper.assertTrue(PortalWaypointStore.create(player, &quot;基地&quot;, 10, 64, 20, dim, false, 3),</span>
+                &quot;create should succeed&quot;);
+<span class="nc bnc" id="L390" title="All 2 branches missed.">        helper.assertTrue(PortalWaypointStore.get(player).size() == 1,</span>
+                &quot;one waypoint should be stored&quot;);
+<span class="nc" id="L392">        UUID id = PortalWaypointStore.get(player).get(0).id();</span>
+<span class="nc" id="L393">        helper.assertTrue(PortalWaypointStore.delete(player, id), &quot;delete should succeed&quot;);</span>
+<span class="nc" id="L394">        helper.assertTrue(PortalWaypointStore.get(player).isEmpty(),</span>
+                &quot;waypoints should be empty after delete&quot;);
+<span class="nc" id="L396">        helper.succeed();</span>
+<span class="nc" id="L397">    }</span>
+
+    /** Core registries are present at runtime. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_registry&quot;)
+    public void registryPresence(GameTestHelper helper) {
+<span class="nc bnc" id="L402" title="All 2 branches missed.">        helper.assertTrue(ModItems.PROTOTYPE_PORTAL_GUN.get() != null</span>
+<span class="nc bnc" id="L403" title="All 2 branches missed.">                        &amp;&amp; ModItems.RICK_PORTAL_GUN.get() != null</span>
+<span class="nc bnc" id="L404" title="All 2 branches missed.">                        &amp;&amp; ModItems.EVIL_MORTY_PORTAL_GUN.get() != null,</span>
+                &quot;three portal guns must be registered&quot;);
+<span class="nc bnc" id="L406" title="All 2 branches missed.">        helper.assertTrue(ModBlocks.SUB_AETHER_EMITTER.get() != null</span>
+<span class="nc bnc" id="L407" title="All 2 branches missed.">                        &amp;&amp; ModBlocks.SUPER_AETHER_EMITTER.get() != null</span>
+<span class="nc bnc" id="L408" title="All 2 branches missed.">                        &amp;&amp; ModBlocks.AETHER_CRYSTAL_GENERATOR.get() != null,</span>
+                &quot;machines must be registered&quot;);
+<span class="nc bnc" id="L410" title="All 2 branches missed.">        helper.assertTrue(ModEntities.PORTAL.get() != null, &quot;portal entity must be registered&quot;);</span>
+<span class="nc" id="L411">        helper.succeed();</span>
+<span class="nc" id="L412">    }</span>
+
+    /** A Prototype overload (target beyond 2000 blocks) clears resources and opens no portal. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_overload&quot;)
+    public void prototypeOverloadClearsResources(GameTestHelper helper) {
+<span class="nc" id="L417">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L418">        closeAllPortals(level);</span>
+<span class="nc" id="L419">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L420">        ItemStack gun = new ItemStack(ModItems.PROTOTYPE_PORTAL_GUN.get());</span>
+<span class="nc" id="L421">        PortalGunData.setEnergy(gun, 10_000, PortalGunTier.PROTOTYPE);</span>
+<span class="nc" id="L422">        PortalGunData.setFluid(gun, 10, PortalGunTier.PROTOTYPE);</span>
+<span class="nc" id="L423">        BlockPos base = player.blockPosition();</span>
+<span class="nc" id="L424">        PortalGunData.setTarget(gun, new PortalGunData.Target(</span>
+<span class="nc" id="L425">                base.getX() + 5000, base.getY(), base.getZ(),</span>
+<span class="nc" id="L426">                level.dimension().location(), false));</span>
+<span class="nc" id="L427">        player.getInventory().setItem(0, gun);</span>
+<span class="nc" id="L428">        ModNetworking.fire(new FirePortalPayload(InteractionHand.MAIN_HAND), player);</span>
+<span class="nc" id="L429">        helper.runAfterDelay(80, () -&gt; {</span>
+<span class="nc" id="L430">            helper.assertFalse(PortalPairService.hasLoadedPortals(level),</span>
+                    &quot;no portal should open on overload&quot;);
+<span class="nc bnc" id="L432" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.energy(gun) == 0,</span>
+<span class="nc" id="L433">                    &quot;energy should be cleared on overload, got &quot; + PortalGunData.energy(gun));</span>
+<span class="nc bnc" id="L434" title="All 2 branches missed.">            helper.assertTrue(PortalGunData.fluid(gun) == 0,</span>
+<span class="nc" id="L435">                    &quot;fluid should be cleared on overload, got &quot; + PortalGunData.fluid(gun));</span>
+<span class="nc" id="L436">            closeAllPortals(level);</span>
+<span class="nc" id="L437">            helper.succeed();</span>
+<span class="nc" id="L438">        });</span>
+<span class="nc" id="L439">    }</span>
+
+    /** Closing a portal severs an entity standing in its face (NORMAL mode kills mobs). */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_sever&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void severanceKillsOnClose(GameTestHelper helper) {
+<span class="nc" id="L444">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L445">        closeAllPortals(level);</span>
+<span class="nc" id="L446">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L447">        fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 10);</span>
+<span class="nc" id="L448">        helper.runAfterDelay(40, () -&gt; {</span>
+<span class="nc" id="L449">            List&lt;PortalEntity&gt; portals = level.getEntitiesOfClass(</span>
+<span class="nc bnc" id="L450" title="All 2 branches missed.">                    PortalEntity.class, CLEANUP_AREA, p -&gt; !p.isRemoved());</span>
+<span class="nc bnc" id="L451" title="All 2 branches missed.">            if (portals.size() != 2) {</span>
+<span class="nc" id="L452">                helper.fail(&quot;expected 2 portals, got &quot; + portals.size());</span>
+<span class="nc" id="L453">                return;</span>
+            }
+<span class="nc" id="L455">            PortalEntity source = portals.get(0);</span>
+<span class="nc" id="L456">            Vec3 normal = Vec3.atLowerCornerOf(source.normal().getNormal());</span>
+<span class="nc" id="L457">            Chicken chicken = helper.spawn(EntityType.CHICKEN,</span>
+<span class="nc" id="L458">                    BlockPos.containing(source.position().add(normal.scale(0.5))));</span>
+<span class="nc" id="L459">            chicken.moveTo(source.position().x, source.position().y, source.position().z);</span>
+<span class="nc" id="L460">            chicken.setNoAi(true);</span>
+<span class="nc" id="L461">            chicken.setNoGravity(true);</span>
+<span class="nc" id="L462">            chicken.xo = chicken.getX();</span>
+<span class="nc" id="L463">            chicken.yo = chicken.getY();</span>
+<span class="nc" id="L464">            chicken.zo = chicken.getZ();</span>
+            // Close on the same tick: the stable portal wall would otherwise push
+            // the chicken off its face before the severance scan runs.
+<span class="nc" id="L467">            closeAllPortals(level);</span>
+<span class="nc" id="L468">            helper.runAfterDelay(10, () -&gt; {</span>
+<span class="nc bnc" id="L469" title="All 4 branches missed.">                helper.assertTrue(chicken.isRemoved() || chicken.getHealth() &lt;= 0,</span>
+<span class="nc" id="L470">                        &quot;chicken should be severed on close; health=&quot; + chicken.getHealth()</span>
+<span class="nc" id="L471">                                + &quot; removed=&quot; + chicken.isRemoved()</span>
+<span class="nc" id="L472">                                + &quot; pos=&quot; + chicken.position());</span>
+<span class="nc" id="L473">                helper.succeed();</span>
+<span class="nc" id="L474">            });</span>
+<span class="nc" id="L475">        });</span>
+<span class="nc" id="L476">    }</span>
+
+    /** A stable portal pair teleports an entity to the partner endpoint. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_travel&quot;, setupTicks = 100, timeoutTicks = 600)
+    public void portalTravelTeleportsEntity(GameTestHelper helper) {
+<span class="nc" id="L481">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L482">        closeAllPortals(level);</span>
+<span class="nc" id="L483">        TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L484">        fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 10);</span>
+<span class="nc" id="L485">        helper.runAfterDelay(100, () -&gt; {</span>
+<span class="nc" id="L486">            List&lt;PortalEntity&gt; portals = level.getEntitiesOfClass(</span>
+<span class="nc bnc" id="L487" title="All 2 branches missed.">                    PortalEntity.class, CLEANUP_AREA, p -&gt; !p.isRemoved());</span>
+<span class="nc bnc" id="L488" title="All 2 branches missed.">            if (portals.size() != 2) {</span>
+<span class="nc" id="L489">                helper.fail(&quot;expected 2 portals, got &quot; + portals.size());</span>
+<span class="nc" id="L490">                return;</span>
+            }
+<span class="nc" id="L492">            PortalEntity source = portals.get(0);</span>
+<span class="nc bnc" id="L493" title="All 2 branches missed.">            if (!source.transmissionEnabled()) {</span>
+<span class="nc" id="L494">                helper.fail(&quot;portal transmission should be enabled once stable&quot;);</span>
+<span class="nc" id="L495">                return;</span>
+            }
+<span class="nc" id="L497">            Vec3 normal = Vec3.atLowerCornerOf(source.normal().getNormal());</span>
+<span class="nc" id="L498">            Chicken chicken = helper.spawn(EntityType.CHICKEN,</span>
+<span class="nc" id="L499">                    BlockPos.containing(source.position().add(normal.scale(-2.0))));</span>
+<span class="nc" id="L500">            chicken.xo = chicken.getX();</span>
+<span class="nc" id="L501">            chicken.yo = chicken.getY();</span>
+<span class="nc" id="L502">            chicken.zo = chicken.getZ();</span>
+<span class="nc" id="L503">            Vec3 before = chicken.position();</span>
+<span class="nc" id="L504">            PortalTeleportService.TraversalResult result = PortalTeleportService.tryTeleport(chicken, source);</span>
+<span class="nc bnc" id="L505" title="All 2 branches missed.">            helper.assertTrue(result == PortalTeleportService.TraversalResult.TELEPORTED,</span>
+                    &quot;entity should teleport, got &quot; + result);
+<span class="nc bnc" id="L507" title="All 2 branches missed.">            helper.assertTrue(chicken.position().distanceToSqr(before) &gt; 1.0,</span>
+<span class="nc" id="L508">                    &quot;entity should have moved, from &quot; + before + &quot; to &quot; + chicken.position());</span>
+<span class="nc" id="L509">            closeAllPortals(level);</span>
+<span class="nc" id="L510">            helper.succeed();</span>
+<span class="nc" id="L511">        });</span>
+<span class="nc" id="L512">    }</span>
+
+    /** An active Sub-Aether emitter blocks an ordinary gun from firing in range. */
+    @GameTest(template = &quot;empty&quot;, batch = &quot;rt_interference&quot;)
+    public void subAetherInterferenceBlocksFire(GameTestHelper helper) {
+<span class="nc" id="L517">        ServerLevel level = helper.getLevel();</span>
+<span class="nc" id="L518">        closeAllPortals(level);</span>
+        // Emitter next to the world spawn where the test player stands.
+<span class="nc" id="L520">        BlockPos emitterPos = level.getSharedSpawnPos().offset(4, 1, 0);</span>
+<span class="nc" id="L521">        level.setBlockAndUpdate(emitterPos, ModBlocks.SUB_AETHER_EMITTER.get().defaultBlockState());</span>
+<span class="nc" id="L522">        helper.runAfterDelay(5, () -&gt; {</span>
+<span class="nc bnc" id="L523" title="All 2 branches missed.">            if (level.getBlockState(emitterPos).getBlock() != ModBlocks.SUB_AETHER_EMITTER.get()) {</span>
+<span class="nc" id="L524">                helper.fail(&quot;emitter block not placed at &quot; + emitterPos);</span>
+<span class="nc" id="L525">                return;</span>
+            }
+<span class="nc" id="L527">            SubAetherEmitterBlockEntity emitter =</span>
+<span class="nc" id="L528">                    (SubAetherEmitterBlockEntity) level.getBlockEntity(emitterPos);</span>
+<span class="nc bnc" id="L529" title="All 2 branches missed.">            if (emitter == null) {</span>
+<span class="nc" id="L530">                helper.fail(&quot;emitter block entity missing at &quot; + emitterPos);</span>
+<span class="nc" id="L531">                return;</span>
+            }
+<span class="nc" id="L533">            emitter.getCapability(ForgeCapabilities.ENERGY, null).ifPresent(</span>
+<span class="nc" id="L534">                    storage -&gt; storage.receiveEnergy(2_000_000, false));</span>
+<span class="nc" id="L535">            helper.runAfterDelay(10, () -&gt; {</span>
+<span class="nc" id="L536">                TestPlayer player = makePlayer(helper);</span>
+<span class="nc" id="L537">                ItemStack gun = fireGun(player, level, PortalGunTier.PROTOTYPE, 10_000, 10);</span>
+<span class="nc" id="L538">                helper.runAfterDelay(80, () -&gt; {</span>
+<span class="nc" id="L539">                    helper.assertFalse(PortalPairService.hasLoadedPortals(level),</span>
+                            &quot;interference should block the portal from opening&quot;);
+<span class="nc bnc" id="L541" title="All 2 branches missed.">                    helper.assertTrue(PortalGunData.energy(gun) == 10_000,</span>
+                            &quot;energy must not be consumed when blocked&quot;);
+                    // Remove the emitter so later tests at the world spawn are
+                    // not silently blocked by this leftover interference.
+<span class="nc" id="L545">                    level.setBlockAndUpdate(emitterPos, Blocks.AIR.defaultBlockState());</span>
+<span class="nc" id="L546">                    closeAllPortals(level);</span>
+<span class="nc" id="L547">                    helper.succeed();</span>
+<span class="nc" id="L548">                });</span>
+<span class="nc" id="L549">            });</span>
+<span class="nc" id="L550">        });</span>
+<span class="nc" id="L551">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

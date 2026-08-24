@@ -1,10 +1,14 @@
 package cn.zzydd.mcmod.rick_technology.client.screen;
 
+import cn.zzydd.mcmod.rick_technology.client.ClientGameEvents;
+import cn.zzydd.mcmod.rick_technology.client.api.RickTechnologyClientApi;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
 import cn.zzydd.mcmod.rick_technology.network.SetPortalTargetPayload;
+import cn.zzydd.mcmod.rick_technology.network.RandomPortalTargetRequestPayload;
 import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryEntry;
 import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -13,11 +17,13 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 
 public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu> {
     private EditBox xInput;
@@ -29,10 +35,14 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
     private Button confirmButton;
     private int confirmFeedbackTicks;
     private List<ResourceLocation> dimensions = List.of();
+    private List<ResourceLocation> nativeDimensions = List.of();
+    private Map<ResourceLocation, ResourceLocation> dimensionDisplayIds = Map.of();
     private int dimensionIndex;
     private boolean terminalHorizontal;
     private PortalGunData.Target draftTarget;
     private Integer draftSourcePortalDistance;
+
+    public InteractionHand hand() { return menu.hand(); }
 
     public PortalGunScreen(PortalGunMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -59,15 +69,25 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
             expanded.add(target.dimension());
             dimensions = expanded;
         }
+        // The client-side dimension list may contain synthetic extension dimensions
+        // (external-save keys) the player has visited. The "current save" view must
+        // only offer native dimensions; a synthetic key would otherwise be selected
+        // and displayed under its original dimension name, silently targeting the
+        // wrong save. displayDimension maps only synthetic keys away from identity.
+        nativeDimensions = List.copyOf(dimensions.stream()
+                .filter(id -> RickTechnologyClientApi.displayDimension(id).equals(id))
+                .toList());
         dimensionIndex = Math.max(0, dimensions.indexOf(target.dimension()));
         dimensionButton = addRenderableWidget(Button.builder(dimensionName(), button -> cycleDimension())
                 .bounds(leftPos + 28, topPos + 122, 194, 20).build());
         dimensionButton.active = menu.tier().crossDimensional();
 
+        RickTechnologyClientApi.portalGunScreenExtension().initialize(this);
+
         terminalHorizontal = target.horizontal();
-        sourcePortalDistanceInput = new EditBox(font, leftPos + 45, topPos + 154, 38, 18,
+        sourcePortalDistanceInput = new EditBox(font, leftPos + 49, topPos + 154, 38, 18,
                 Component.translatable("gui.rick_technology.source_portal_distance"));
-        sourcePortalDistanceInput.setMaxLength(2);
+        sourcePortalDistanceInput.setMaxLength(3);
         sourcePortalDistanceInput.setFilter(text -> text.isEmpty() || text.matches("\\d+"));
         sourcePortalDistanceInput.setValue(Integer.toString(draftSourcePortalDistance != null
                 ? draftSourcePortalDistance : menu.initialSourcePortalDistance()));
@@ -76,7 +96,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
                     terminalHorizontal = !terminalHorizontal;
                     button.setMessage(terminalDirectionName());
                 })
-                .bounds(leftPos + 110, topPos + 153, 112, 20).build());
+                .bounds(leftPos + 115, topPos + 153, 107, 20).build());
 
         confirmButton = addRenderableWidget(Button.builder(
                 Component.translatable("gui.rick_technology.confirm"), button -> confirm())
@@ -96,7 +116,12 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
 
     private Component dimensionName() {
         ResourceLocation id = dimensions.get(Mth.clamp(dimensionIndex, 0, dimensions.size() - 1));
-        return Component.translatable("gui.rick_technology.dimension_value", id.toString());
+        ResourceLocation displayId = RickTechnologyClientApi.displayDimension(
+                dimensionDisplayIds.getOrDefault(id, id));
+        String translationKey = "dimension.rick_technology." + displayId.getNamespace() + "."
+                + displayId.getPath().replace('/', '.');
+        return Component.translatable("gui.rick_technology.dimension_value",
+                Component.translatableWithFallback(translationKey, displayId.toString()));
     }
 
     private void cycleDimension() {
@@ -117,6 +142,7 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
             int z = Integer.parseInt(zInput.getValue());
             int sourcePortalDistance = parseSourcePortalDistance();
             draftSourcePortalDistance = sourcePortalDistance;
+            sourcePortalDistanceInput.setValue(Integer.toString(sourcePortalDistance));
             ResourceLocation dimension = dimensions.get(dimensionIndex);
             ModNetworking.channel().sendToServer(new SetPortalTargetPayload(
                     menu.hand(), x, y, z, dimension, terminalHorizontal, sourcePortalDistance));
@@ -149,14 +175,103 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
 
     private int parseSourcePortalDistance() {
         int distance = Integer.parseInt(sourcePortalDistanceInput.getValue());
-        if (distance < PortalGunData.MIN_SOURCE_PORTAL_DISTANCE
-                || distance > PortalGunData.MAX_SOURCE_PORTAL_DISTANCE) throw new NumberFormatException();
-        return distance;
+        // Mirror the server's authoritative clamp (PortalGunData#setSourcePortalDistance /
+        // PortalPlacementService#source): out-of-range values snap back to the nearest
+        // allowed value instead of being rejected, like the emitter radius input.
+        return Mth.clamp(distance, PortalGunData.minSourcePortalDistance(),
+                PortalGunData.maxSourcePortalDistance());
     }
 
     public void applyWaypoint(cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypoint waypoint) {
         draftTarget = new PortalGunData.Target(waypoint.x(), waypoint.y(), waypoint.z(),
                 waypoint.dimension(), waypoint.horizontal());
+    }
+
+    public void applyHistoryEndpoint(PortalHistoryEntry.Endpoint endpoint) {
+        draftTarget = new PortalGunData.Target(endpoint.x(), endpoint.y(), endpoint.z(),
+                endpoint.dimension(), endpoint.horizontal());
+    }
+
+    public void acceptRandomTarget(ResourceLocation dimension, int x, int y, int z) {
+        int index = dimensions.indexOf(dimension);
+        if (index < 0) return;
+        dimensionIndex = index;
+        xInput.setValue(Integer.toString(x));
+        yInput.setValue(Integer.toString(y));
+        zInput.setValue(Integer.toString(z));
+        dimensionButton.setMessage(dimensionName());
+    }
+
+    public PortalGunTier portalGunTier() {
+        return menu.tier();
+    }
+
+    public int screenLeft() {
+        return leftPos;
+    }
+
+    public int screenTop() {
+        return topPos;
+    }
+
+    public <T extends net.minecraft.client.gui.components.AbstractWidget> T addExtensionWidget(T widget) {
+        return addRenderableWidget(widget);
+    }
+
+    public void setDimensionButtonBounds(int x, int y, int width, int height) {
+        dimensionButton.setX(x);
+        dimensionButton.setY(y);
+        dimensionButton.setWidth(width);
+        dimensionButton.setHeight(height);
+    }
+
+    public ResourceLocation selectedDimension() {
+        return dimensions.get(dimensionIndex);
+    }
+
+    public void selectExtensionDimension(ResourceLocation dimension) {
+        int index = dimensions.indexOf(dimension);
+        if (index < 0) {
+            ArrayList<ResourceLocation> expanded = new ArrayList<>(dimensions);
+            expanded.add(dimension);
+            dimensions = expanded;
+            index = expanded.size() - 1;
+        }
+        dimensionIndex = index;
+        dimensionButton.setMessage(dimensionName());
+    }
+
+    public void setExtensionDimensions(Map<ResourceLocation, ResourceLocation> extensionDimensions,
+                                       ResourceLocation selectedDimension) {
+        if (extensionDimensions.isEmpty()) return;
+        dimensions = List.copyOf(extensionDimensions.keySet());
+        dimensionDisplayIds = Map.copyOf(extensionDimensions);
+        dimensionIndex = Math.max(0, dimensions.indexOf(selectedDimension));
+        dimensionButton.setMessage(dimensionName());
+    }
+
+    public void restoreNativeDimensions() {
+        if (nativeDimensions.isEmpty()) return;
+        ResourceLocation previous = selectedDimension();
+        dimensions = nativeDimensions;
+        dimensionDisplayIds = Map.of();
+        dimensionIndex = Math.max(0, dimensions.indexOf(previous));
+        dimensionButton.setMessage(dimensionName());
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (ClientGameEvents.CONFIRM_PORTAL_TARGET.matches(keyCode, scanCode)
+                && confirmFeedbackTicks == 0) {
+            confirm();
+            return true;
+        }
+        if (ClientGameEvents.RANDOM_PORTAL_TARGET.matches(keyCode, scanCode)) {
+            ModNetworking.channel().sendToServer(new RandomPortalTargetRequestPayload(
+                    menu.hand(), dimensions.get(dimensionIndex)));
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -196,6 +311,9 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, 12, 10, 0xFFFFFFFF, false);
+        graphics.drawString(font, Component.translatable("gui.rick_technology.random_hint",
+                        ClientGameEvents.RANDOM_PORTAL_TARGET.getTranslatedKeyMessage()),
+                174, 10, 0xFFB9CED7, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy"),
                 16, 38, 0xFFFFFFFF, true);
         graphics.drawString(font, Component.translatable("gui.rick_technology.energy_value",
@@ -211,9 +329,9 @@ public final class PortalGunScreen extends AbstractContainerScreen<PortalGunMenu
         graphics.drawString(font, Component.translatable("gui.rick_technology.coordinate_z"), 159, 96, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.dimension"), 28, 111, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.source_portal_distance"),
-                24, 159, 0xFFFFFFFF, false);
+                28, 159, 0xFFFFFFFF, false);
         graphics.drawString(font, Component.translatable("gui.rick_technology.blocks"),
-                86, 159, 0xFFFFFFFF, false);
+                90, 159, 0xFFFFFFFF, false);
     }
 
     @Override

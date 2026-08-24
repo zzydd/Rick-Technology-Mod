@@ -12,9 +12,17 @@ import net.minecraft.world.item.ItemStack;
  * a stack that has none.
  */
 public final class PortalGunData {
-    public static final int DEFAULT_SOURCE_PORTAL_DISTANCE = 5;
-    public static final int MIN_SOURCE_PORTAL_DISTANCE = 1;
-    public static final int MAX_SOURCE_PORTAL_DISTANCE = 32;
+    public static int defaultSourcePortalDistance() {
+        return cn.zzydd.mcmod.rick_technology.config.ServerConfig.portalOpenDistance();
+    }
+
+    public static int minSourcePortalDistance() {
+        return 1;
+    }
+
+    public static int maxSourcePortalDistance() {
+        return cn.zzydd.mcmod.rick_technology.config.ServerConfig.maxPortalOpenDistance();
+    }
 
     public static int energy(ItemStack stack) {
         return tag(stack).getInt(NbtKeys.GUN_ENERGY);
@@ -60,13 +68,13 @@ public final class PortalGunData {
 
     public static int sourcePortalDistance(ItemStack stack) {
         int distance = tag(stack).getInt(NbtKeys.GUN_SOURCE_PORTAL_DISTANCE);
-        if (distance < MIN_SOURCE_PORTAL_DISTANCE) distance = DEFAULT_SOURCE_PORTAL_DISTANCE;
-        return Math.min(distance, MAX_SOURCE_PORTAL_DISTANCE);
+        if (distance < minSourcePortalDistance()) distance = defaultSourcePortalDistance();
+        return Math.min(distance, maxSourcePortalDistance());
     }
 
     public static void setSourcePortalDistance(ItemStack stack, int distance) {
         stack.getOrCreateTag().putInt(NbtKeys.GUN_SOURCE_PORTAL_DISTANCE,
-                Math.max(MIN_SOURCE_PORTAL_DISTANCE, Math.min(distance, MAX_SOURCE_PORTAL_DISTANCE)));
+                Math.max(minSourcePortalDistance(), Math.min(distance, maxSourcePortalDistance())));
     }
 
     private static CompoundTag tag(ItemStack stack) {

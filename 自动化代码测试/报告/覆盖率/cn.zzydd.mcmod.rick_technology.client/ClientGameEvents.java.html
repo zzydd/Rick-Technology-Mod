@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ClientGameEvents.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client</a> &gt; <span class="el_source">ClientGameEvents.java</span></div><h1>ClientGameEvents.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.network.FirePortalPayload;
+import cn.zzydd.mcmod.rick_technology.network.ClosePortalPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID, value = Dist.CLIENT)
+public final class ClientGameEvents {
+<span class="nc" id="L20">    public static final KeyMapping CLOSE_PORTALS = new KeyMapping(</span>
+            &quot;key.rick_technology.close_portals&quot;, InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_X, &quot;key.categories.rick_technology&quot;);
+<span class="nc" id="L23">    public static final KeyMapping RANDOM_PORTAL_TARGET = new KeyMapping(</span>
+            &quot;key.rick_technology.random_portal_target&quot;, InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_R, &quot;key.categories.rick_technology&quot;);
+<span class="nc" id="L26">    public static final KeyMapping CONFIRM_PORTAL_TARGET = new KeyMapping(</span>
+            &quot;key.rick_technology.confirm_portal_target&quot;, InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, &quot;key.categories.rick_technology&quot;);
+
+    @SubscribeEvent
+    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+<span class="nc" id="L32">        var player = Minecraft.getInstance().player;</span>
+<span class="nc bnc" id="L33" title="All 6 branches missed.">        if (!event.isAttack() || player == null || !(player.getMainHandItem().getItem() instanceof PortalGunItem)) return;</span>
+<span class="nc" id="L34">        event.setCanceled(true);</span>
+<span class="nc" id="L35">        event.setSwingHand(true);</span>
+<span class="nc" id="L36">        ModNetworking.channel().sendToServer(new FirePortalPayload(InteractionHand.MAIN_HAND));</span>
+<span class="nc" id="L37">    }</span>
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if (event.phase != TickEvent.Phase.END) return;</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">        while (CLOSE_PORTALS.consumeClick()) {</span>
+<span class="nc bnc" id="L43" title="All 2 branches missed.">            if (Minecraft.getInstance().player != null) {</span>
+<span class="nc" id="L44">                ModNetworking.channel().sendToServer(new ClosePortalPayload());</span>
+            }
+        }
+<span class="nc" id="L47">    }</span>
+
+    private ClientGameEvents() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

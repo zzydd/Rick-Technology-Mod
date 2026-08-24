@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModNetworking.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.network</a> &gt; <span class="el_source">ModNetworking.java</span></div><h1>ModNetworking.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.network;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
+import cn.zzydd.mcmod.rick_technology.block.entity.EmitterRedstoneMode;
+import cn.zzydd.mcmod.rick_technology.client.EmitterClientState;
+import cn.zzydd.mcmod.rick_technology.client.PortalGunClientState;
+import cn.zzydd.mcmod.rick_technology.client.history.PortalHistoryClientState;
+import cn.zzydd.mcmod.rick_technology.client.waypoint.WaypointClientState;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryStore;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
+import cn.zzydd.mcmod.rick_technology.menu.SubAetherEmitterMenu;
+import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
+import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
+import cn.zzydd.mcmod.rick_technology.portal.ModDamageTypes;
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypointStore;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ExplosionDamageCalculator;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+
+public final class ModNetworking {
+    private static final String PROTOCOL_VERSION = &quot;1&quot;;
+<span class="nc" id="L44">    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(</span>
+<span class="nc" id="L45">            RickPortalTechnology.id(&quot;main&quot;),</span>
+<span class="nc" id="L46">            () -&gt; PROTOCOL_VERSION,</span>
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals);
+
+    static {
+        // Every message is registered with an explicit network direction,
+        // mirroring the 1.21.1 playToServer/playToClient registration. Forge
+        // 1.20.1 validates the packet direction at the network layer
+        // (NetworkHooks.validatePacketDirection) and disconnects a connection
+        // that sends a message in the wrong direction, so a client forging an
+        // S2C message can never reach the client-side handler on the server.
+<span class="nc" id="L57">        int id = 0;</span>
+<span class="nc" id="L58">        CHANNEL.registerMessage(id++, SetPortalTargetPayload.class, SetPortalTargetPayload::encode,</span>
+                SetPortalTargetPayload::decode, SetPortalTargetPayload::handle,
+<span class="nc" id="L60">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L61">        CHANNEL.registerMessage(id++, FirePortalPayload.class, FirePortalPayload::encode,</span>
+                FirePortalPayload::decode, FirePortalPayload::handle,
+<span class="nc" id="L63">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L64">        CHANNEL.registerMessage(id++, SetEmitterRadiusPayload.class, SetEmitterRadiusPayload::encode,</span>
+                SetEmitterRadiusPayload::decode, SetEmitterRadiusPayload::handle,
+<span class="nc" id="L66">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L67">        CHANNEL.registerMessage(id++, ClosePortalPayload.class, ClosePortalPayload::encode,</span>
+                ClosePortalPayload::decode, ClosePortalPayload::handle,
+<span class="nc" id="L69">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L70">        CHANNEL.registerMessage(id++, WaypointListRequestPayload.class, WaypointListRequestPayload::encode,</span>
+                WaypointListRequestPayload::decode, WaypointListRequestPayload::handle,
+<span class="nc" id="L72">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L73">        CHANNEL.registerMessage(id++, WaypointMutationPayload.class, WaypointMutationPayload::encode,</span>
+                WaypointMutationPayload::decode, WaypointMutationPayload::handle,
+<span class="nc" id="L75">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L76">        CHANNEL.registerMessage(id++, WaypointOrderPayload.class, WaypointOrderPayload::encode,</span>
+                WaypointOrderPayload::decode, WaypointOrderPayload::handle,
+<span class="nc" id="L78">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L79">        CHANNEL.registerMessage(id++, PortalHistoryListRequestPayload.class, PortalHistoryListRequestPayload::encode,</span>
+                PortalHistoryListRequestPayload::decode, PortalHistoryListRequestPayload::handle,
+<span class="nc" id="L81">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L82">        CHANNEL.registerMessage(id++, PortalHistoryMutationPayload.class, PortalHistoryMutationPayload::encode,</span>
+                PortalHistoryMutationPayload::decode, PortalHistoryMutationPayload::handle,
+<span class="nc" id="L84">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L85">        CHANNEL.registerMessage(id++, RandomPortalTargetRequestPayload.class, RandomPortalTargetRequestPayload::encode,</span>
+                RandomPortalTargetRequestPayload::decode, RandomPortalTargetRequestPayload::handle,
+<span class="nc" id="L87">                Optional.of(NetworkDirection.PLAY_TO_SERVER));</span>
+<span class="nc" id="L88">        CHANNEL.registerMessage(id++, WaypointListPayload.class, WaypointListPayload::encode,</span>
+                WaypointListPayload::decode, WaypointListPayload::handle,
+<span class="nc" id="L90">                Optional.of(NetworkDirection.PLAY_TO_CLIENT));</span>
+<span class="nc" id="L91">        CHANNEL.registerMessage(id++, PortalHistoryListPayload.class, PortalHistoryListPayload::encode,</span>
+                PortalHistoryListPayload::decode, PortalHistoryListPayload::handle,
+<span class="nc" id="L93">                Optional.of(NetworkDirection.PLAY_TO_CLIENT));</span>
+<span class="nc" id="L94">        CHANNEL.registerMessage(id++, RandomPortalTargetPayload.class, RandomPortalTargetPayload::encode,</span>
+                RandomPortalTargetPayload::decode, RandomPortalTargetPayload::handle,
+<span class="nc" id="L96">                Optional.of(NetworkDirection.PLAY_TO_CLIENT));</span>
+<span class="nc" id="L97">        CHANNEL.registerMessage(id++, EmitterSettingsAppliedPayload.class, EmitterSettingsAppliedPayload::encode,</span>
+                EmitterSettingsAppliedPayload::decode, EmitterSettingsAppliedPayload::handle,
+<span class="nc" id="L99">                Optional.of(NetworkDirection.PLAY_TO_CLIENT));</span>
+<span class="nc" id="L100">        CHANNEL.registerMessage(id++, MenuOpenDataPayload.class, MenuOpenDataPayload::encode,</span>
+                MenuOpenDataPayload::decode, MenuOpenDataPayload::handle,
+<span class="nc" id="L102">                Optional.of(NetworkDirection.PLAY_TO_CLIENT));</span>
+<span class="nc" id="L103">    }</span>
+
+    public static SimpleChannel channel() {
+<span class="nc" id="L106">        return CHANNEL;</span>
+    }
+
+    public static void setTarget(SetPortalTargetPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L110" title="All 4 branches missed.">        if (player == null || !(player.containerMenu instanceof PortalGunMenu menu)</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">                || menu.hand() != payload.hand()) return;</span>
+<span class="nc" id="L112">        ItemStack stack = player.getItemInHand(payload.hand());</span>
+<span class="nc bnc" id="L113" title="All 2 branches missed.">        if (!(stack.getItem() instanceof PortalGunItem gun)) return;</span>
+
+        // Server-side validation mirroring the checks applied when the portal is
+        // actually fired: the dimension must not be blacklisted and the Y must be
+        // inside the world column (including the safe below-build clearance used
+        // by withinWorld). Horizontal coordinates are intentionally not clamped
+        // so authorized extreme-coordinate (BTC) targets stay usable; firing
+        // re-validates them through withinWorld/allowsPortalDimensions.
+<span class="nc" id="L121">        ResourceKey&lt;Level&gt; targetKey = ResourceKey.create(Registries.DIMENSION, payload.dimension());</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">        if (!ServerConfig.allowsPortalDimensions(gun.tier(), player.level().dimension(), targetKey)) {</span>
+<span class="nc" id="L123">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.target_rejected&quot;), true);</span>
+<span class="nc" id="L124">            return;</span>
+        }
+<span class="nc" id="L126">        ServerLevel sourceLevel = (ServerLevel) player.level();</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        if (payload.y() &lt; sourceLevel.getMinBuildHeight() - 64</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">                || payload.y() &gt; sourceLevel.getMaxBuildHeight()) {</span>
+<span class="nc" id="L129">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.target_rejected&quot;), true);</span>
+<span class="nc" id="L130">            return;</span>
+        }
+
+        // Save the target unconditionally like the 1.21.1 original: a target may point
+        // into an external save dimension (Beyond the Curve) that is not currently
+        // mounted/loaded; the dimension is prepared when the portal is actually fired.
+<span class="nc" id="L136">        PortalGunData.setTarget(stack, new PortalGunData.Target(</span>
+<span class="nc" id="L137">                payload.x(), payload.y(), payload.z(), payload.dimension(), payload.horizontal()));</span>
+<span class="nc" id="L138">        PortalGunData.setSourcePortalDistance(stack, payload.sourcePortalDistance());</span>
+<span class="nc" id="L139">        player.displayClientMessage(Component.translatable(&quot;message.rick_technology.target_saved&quot;), true);</span>
+<span class="nc" id="L140">    }</span>
+
+    public static void requestWaypoints(WaypointListRequestPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L143" title="All 4 branches missed.">        if (player != null &amp;&amp; validWaypointMenu(player, payload.hand())) {</span>
+<span class="nc" id="L144">            sendWaypoints(player, payload.hand());</span>
+        }
+<span class="nc" id="L146">    }</span>
+
+    public static void mutateWaypoint(WaypointMutationPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L149" title="All 4 branches missed.">        if (player == null || !validWaypointMenu(player, payload.hand())) return;</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        if (payload.action() != WaypointMutationPayload.Action.DELETE) {</span>
+<span class="nc" id="L151">            var dimensionKey = ResourceKey.create(Registries.DIMENSION, payload.dimension());</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">            if (player.server.getLevel(dimensionKey) == null</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">                    || !Level.isInSpawnableBounds(new BlockPos(</span>
+<span class="nc" id="L154">                    payload.x(), payload.y(), payload.z()))) return;</span>
+        }
+<span class="nc bnc" id="L156" title="All 4 branches missed.">        switch (payload.action()) {</span>
+<span class="nc" id="L157">            case CREATE -&gt; PortalWaypointStore.create(player, payload.name(), payload.x(), payload.y(), payload.z(),</span>
+<span class="nc" id="L158">                    payload.dimension(), payload.horizontal(), payload.color());</span>
+<span class="nc" id="L159">            case UPDATE -&gt; PortalWaypointStore.update(player, payload.id(), payload.name(), payload.x(), payload.y(), payload.z(),</span>
+<span class="nc" id="L160">                    payload.dimension(), payload.horizontal(), payload.color());</span>
+<span class="nc" id="L161">            case DELETE -&gt; PortalWaypointStore.delete(player, payload.id());</span>
+        }
+<span class="nc" id="L163">        sendWaypoints(player, payload.hand());</span>
+<span class="nc" id="L164">    }</span>
+
+    public static void orderWaypoint(WaypointOrderPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L167" title="All 4 branches missed.">        if (player == null || !validWaypointMenu(player, payload.hand())) return;</span>
+<span class="nc bnc" id="L168" title="All 4 branches missed.">        switch (payload.action()) {</span>
+<span class="nc" id="L169">            case MOVE_UP -&gt; PortalWaypointStore.move(player, payload.id(), -1);</span>
+<span class="nc" id="L170">            case MOVE_DOWN -&gt; PortalWaypointStore.move(player, payload.id(), 1);</span>
+<span class="nc" id="L171">            case SET_SORT -&gt; PortalWaypointStore.setSort(player, payload.sortMode(), payload.descending());</span>
+        }
+<span class="nc" id="L173">        sendWaypoints(player, payload.hand());</span>
+<span class="nc" id="L174">    }</span>
+
+    public static void requestPortalHistory(PortalHistoryListRequestPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L177" title="All 4 branches missed.">        if (player != null &amp;&amp; validWaypointMenu(player, payload.hand())) {</span>
+<span class="nc" id="L178">            sendPortalHistory(player, payload.hand());</span>
+        }
+<span class="nc" id="L180">    }</span>
+
+    public static void mutatePortalHistory(PortalHistoryMutationPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L183" title="All 4 branches missed.">        if (player == null || !validWaypointMenu(player, payload.hand())) return;</span>
+<span class="nc bnc" id="L184" title="All 2 branches missed.">        if (payload.action() == PortalHistoryMutationPayload.Action.CLEAR) PortalHistoryStore.clear(player);</span>
+<span class="nc" id="L185">        else PortalHistoryStore.delete(player, payload.id());</span>
+<span class="nc" id="L186">        sendPortalHistory(player, payload.hand());</span>
+<span class="nc" id="L187">    }</span>
+
+    public static void requestRandomTarget(RandomPortalTargetRequestPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L190" title="All 4 branches missed.">        if (player == null || !validWaypointMenu(player, payload.hand())) return;</span>
+<span class="nc" id="L191">        ItemStack stack = player.getItemInHand(payload.hand());</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        if (!(stack.getItem() instanceof PortalGunItem gun)) return;</span>
+<span class="nc" id="L193">        ResourceKey&lt;Level&gt; key = ResourceKey.create(Registries.DIMENSION, payload.dimension());</span>
+<span class="nc" id="L194">        ServerLevel level = player.server.getLevel(key);</span>
+<span class="nc bnc" id="L195" title="All 2 branches missed.">        if (level == null) return;</span>
+<span class="nc bnc" id="L196" title="All 4 branches missed.">        if (gun.tier() == PortalGunTier.PROTOTYPE &amp;&amp; level != (ServerLevel) player.level()) return;</span>
+
+<span class="nc" id="L198">        int[] coordinates = randomCoordinates(player, level, gun.tier());</span>
+<span class="nc" id="L199">        CHANNEL.send(PacketDistributor.PLAYER.with(() -&gt; player), new RandomPortalTargetPayload(</span>
+<span class="nc" id="L200">                payload.hand(), payload.dimension(), coordinates[0], coordinates[1], coordinates[2]));</span>
+<span class="nc" id="L201">    }</span>
+
+    private static int[] randomCoordinates(ServerPlayer player, ServerLevel level, PortalGunTier tier) {
+<span class="nc" id="L204">        ThreadLocalRandom random = ThreadLocalRandom.current();</span>
+<span class="nc" id="L205">        int minY = level.getMinBuildHeight();</span>
+<span class="nc" id="L206">        int maxY = level.getMaxBuildHeight() - 1;</span>
+        // A positive random range overrides the default random semantics; 0 keeps
+        // the default (blue: within maxPortalDistance; green/gold: world border).
+<span class="nc" id="L209">        int randomRange = ServerConfig.gunMaxRandomPortalDistance(tier);</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">        if (randomRange &gt; 0) {</span>
+<span class="nc bnc" id="L211" title="All 2 branches missed.">            for (int attempt = 0; attempt &lt; 128; attempt++) {</span>
+<span class="nc" id="L212">                int x = player.getBlockX() + random.nextInt(-randomRange, randomRange + 1);</span>
+<span class="nc" id="L213">                int y = random.nextInt(minY, maxY + 1);</span>
+<span class="nc" id="L214">                int z = player.getBlockZ() + random.nextInt(-randomRange, randomRange + 1);</span>
+<span class="nc" id="L215">                double dx = x + 0.5 - player.getX();</span>
+<span class="nc" id="L216">                double dy = y + 0.5 - player.getY();</span>
+<span class="nc" id="L217">                double dz = z + 0.5 - player.getZ();</span>
+<span class="nc" id="L218">                BlockPos pos = new BlockPos(x, y, z);</span>
+<span class="nc bnc" id="L219" title="All 2 branches missed.">                if (dx * dx + dy * dy + dz * dz &lt;= (double)randomRange * randomRange</span>
+<span class="nc bnc" id="L220" title="All 2 branches missed.">                        &amp;&amp; Level.isInSpawnableBounds(pos)</span>
+<span class="nc bnc" id="L221" title="All 2 branches missed.">                        &amp;&amp; level.getWorldBorder().isWithinBounds(pos)) return new int[]{x, y, z};</span>
+            }
+<span class="nc" id="L223">            return new int[]{player.getBlockX(), Mth.clamp(player.getBlockY(), minY, maxY), player.getBlockZ()};</span>
+        }
+<span class="nc bnc" id="L225" title="All 2 branches missed.">        if (tier == PortalGunTier.PROTOTYPE) {</span>
+<span class="nc" id="L226">            int range = tier.defaultMaxRange();</span>
+<span class="nc bnc" id="L227" title="All 2 branches missed.">            for (int attempt = 0; attempt &lt; 128; attempt++) {</span>
+<span class="nc" id="L228">                int x = player.getBlockX() + random.nextInt(-range, range + 1);</span>
+<span class="nc" id="L229">                int y = random.nextInt(minY, maxY + 1);</span>
+<span class="nc" id="L230">                int z = player.getBlockZ() + random.nextInt(-range, range + 1);</span>
+<span class="nc" id="L231">                double dx = x + 0.5 - player.getX();</span>
+<span class="nc" id="L232">                double dy = y + 0.5 - player.getY();</span>
+<span class="nc" id="L233">                double dz = z + 0.5 - player.getZ();</span>
+<span class="nc" id="L234">                BlockPos pos = new BlockPos(x, y, z);</span>
+<span class="nc bnc" id="L235" title="All 2 branches missed.">                if (dx * dx + dy * dy + dz * dz &lt;= (double)range * range</span>
+<span class="nc bnc" id="L236" title="All 2 branches missed.">                        &amp;&amp; Level.isInSpawnableBounds(pos)</span>
+<span class="nc bnc" id="L237" title="All 2 branches missed.">                        &amp;&amp; level.getWorldBorder().isWithinBounds(pos)) return new int[]{x, y, z};</span>
+            }
+<span class="nc" id="L239">            return new int[]{player.getBlockX(), Mth.clamp(player.getBlockY(), minY, maxY), player.getBlockZ()};</span>
+        }
+
+<span class="nc" id="L242">        int minX = (int)Math.ceil(Math.max(level.getWorldBorder().getMinX(), -Level.MAX_LEVEL_SIZE + 1.0));</span>
+<span class="nc" id="L243">        int maxX = (int)Math.floor(Math.min(level.getWorldBorder().getMaxX(), Level.MAX_LEVEL_SIZE - 1.0));</span>
+<span class="nc" id="L244">        int minZ = (int)Math.ceil(Math.max(level.getWorldBorder().getMinZ(), -Level.MAX_LEVEL_SIZE + 1.0));</span>
+<span class="nc" id="L245">        int maxZ = (int)Math.floor(Math.min(level.getWorldBorder().getMaxZ(), Level.MAX_LEVEL_SIZE - 1.0));</span>
+<span class="nc bnc" id="L246" title="All 4 branches missed.">        if (minX &gt; maxX || minZ &gt; maxZ) {</span>
+<span class="nc" id="L247">            return new int[]{player.getBlockX(), Mth.clamp(player.getBlockY(), minY, maxY), player.getBlockZ()};</span>
+        }
+<span class="nc" id="L249">        return new int[]{randomInclusive(random, minX, maxX), random.nextInt(minY, maxY + 1),</span>
+<span class="nc" id="L250">                randomInclusive(random, minZ, maxZ)};</span>
+    }
+
+    private static int randomInclusive(ThreadLocalRandom random, int minimum, int maximum) {
+<span class="nc" id="L254">        return (int)random.nextLong(minimum, (long)maximum + 1L);</span>
+    }
+
+    private static boolean validWaypointMenu(ServerPlayer player, InteractionHand hand) {
+<span class="nc bnc" id="L258" title="All 4 branches missed.">        return player.containerMenu instanceof PortalGunMenu menu &amp;&amp; menu.hand() == hand</span>
+<span class="nc bnc" id="L259" title="All 2 branches missed.">                &amp;&amp; player.getItemInHand(hand).getItem() instanceof PortalGunItem;</span>
+    }
+
+    private static void sendWaypoints(ServerPlayer player, InteractionHand hand) {
+<span class="nc" id="L263">        CHANNEL.send(PacketDistributor.PLAYER.with(() -&gt; player), new WaypointListPayload(</span>
+<span class="nc" id="L264">                hand, ServerConfig.maxWaypointsPerPlayer(), PortalWaypointStore.sortMode(player),</span>
+<span class="nc" id="L265">                PortalWaypointStore.sortDescending(player), PortalWaypointStore.get(player)));</span>
+<span class="nc" id="L266">    }</span>
+
+    private static void sendPortalHistory(ServerPlayer player, InteractionHand hand) {
+<span class="nc" id="L269">        CHANNEL.send(PacketDistributor.PLAYER.with(() -&gt; player),</span>
+<span class="nc" id="L270">                new PortalHistoryListPayload(hand, PortalHistoryStore.get(player)));</span>
+<span class="nc" id="L271">    }</span>
+
+    public static void fire(FirePortalPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L274" title="All 2 branches missed.">        if (player == null) return;</span>
+<span class="nc" id="L275">        ItemStack stack = player.getItemInHand(payload.hand());</span>
+<span class="nc bnc" id="L276" title="All 4 branches missed.">        if (!(stack.getItem() instanceof PortalGunItem gun) || !PortalGunData.hasTarget(stack)) {</span>
+<span class="nc" id="L277">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.target_missing&quot;), true);</span>
+<span class="nc" id="L278">            return;</span>
+        }
+<span class="nc bnc" id="L280" title="All 2 branches missed.">        if (player.getCooldowns().isOnCooldown(stack.getItem())) return;</span>
+<span class="nc bnc" id="L281" title="All 2 branches missed.">        if (PortalPairService.isPreparing(player)) return;</span>
+<span class="nc" id="L282">        PortalGunData.Target target = PortalGunData.target(stack, player.level().dimension().location());</span>
+        // An overload is still a firing attempt, so it must not be possible
+        // without the energy and portal-fluid charge required for one shot.
+<span class="nc bnc" id="L285" title="All 2 branches missed.">        if (PortalGunData.energy(stack) &lt; gun.tier().defaultOpenEnergyCost()) {</span>
+<span class="nc" id="L286">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.energy_low&quot;), true);</span>
+<span class="nc" id="L287">            return;</span>
+        }
+<span class="nc bnc" id="L289" title="All 2 branches missed.">        if (PortalGunData.fluid(stack) &lt;= 0) {</span>
+<span class="nc" id="L290">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.fluid_empty&quot;), true);</span>
+<span class="nc" id="L291">            return;</span>
+        }
+<span class="nc bnc" id="L293" title="All 4 branches missed.">        if (gun.tier() == PortalGunTier.PROTOTYPE &amp;&amp; isPrototypeOverRange(player, target)) {</span>
+<span class="nc" id="L294">            ModAdvancements.grant(player, ModAdvancements.FOOLS_RUSH_IN);</span>
+<span class="nc" id="L295">            PortalGunData.setEnergy(stack, 0, gun.tier());</span>
+<span class="nc" id="L296">            PortalGunData.setFluid(stack, 0, gun.tier());</span>
+<span class="nc" id="L297">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.prototype_overload&quot;), true);</span>
+<span class="nc" id="L298">            var damageType = player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)</span>
+<span class="nc" id="L299">                    .getHolderOrThrow(ModDamageTypes.PORTAL_OVERLOAD);</span>
+<span class="nc" id="L300">            var damageSource = new DamageSource(damageType);</span>
+            // Explosion#getEntities deliberately excludes its source entity. Keep the player as
+            // the visual/block explosion source, then apply the overload's exact base damage
+            // separately so normal armor reduction still applies and our death message is used.
+<span class="nc" id="L304">            player.level().explode(player, damageSource, new ExplosionDamageCalculator(),</span>
+<span class="nc" id="L305">                    player.getX(), player.getY() + 0.75, player.getZ(), 5.0F, false,</span>
+<span class="nc bnc" id="L306" title="All 2 branches missed.">                    ServerConfig.prototypeOverloadBreaksBlocks()</span>
+<span class="nc" id="L307">                            ? Level.ExplosionInteraction.BLOCK</span>
+<span class="nc" id="L308">                            : Level.ExplosionInteraction.NONE);</span>
+<span class="nc" id="L309">            player.hurt(damageSource, 40.0F);</span>
+<span class="nc" id="L310">            return;</span>
+        }
+<span class="nc" id="L312">        SubAetherInterference.Strength interference = strongestInterference(player, target);</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">        if (interference.blocks(gun.tier().bypassesInterference())) {</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">            Component message = interference == SubAetherInterference.Strength.SUPER_AETHER</span>
+<span class="nc" id="L315">                    ? Component.translatable(&quot;message.rick_technology.super_interference_blocked&quot;,</span>
+                            &quot;§kINTERFERENCE§r&quot;)
+<span class="nc" id="L317">                    : Component.translatable(&quot;message.rick_technology.interference_blocked&quot;);</span>
+<span class="nc" id="L318">            player.displayClientMessage(message, true);</span>
+<span class="nc" id="L319">            return;</span>
+        }
+<span class="nc" id="L321">        PortalPairService.OpenResult result = PortalPairService.open(player, stack, gun, target, payload.hand(),</span>
+                success -&gt; {
+<span class="nc bnc" id="L323" title="All 2 branches missed.">                    if (!success) {</span>
+<span class="nc" id="L324">                        player.displayClientMessage(</span>
+<span class="nc" id="L325">                                Component.translatable(&quot;message.rick_technology.portal_failed&quot;), true);</span>
+                    }
+<span class="nc" id="L327">                });</span>
+<span class="nc bnc" id="L328" title="All 2 branches missed.">        if (result == PortalPairService.OpenResult.OPENED) {</span>
+<span class="nc" id="L329">            player.getCooldowns().addCooldown(stack.getItem(), 10);</span>
+<span class="nc" id="L330">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.portal_opened&quot;), true);</span>
+<span class="nc bnc" id="L331" title="All 2 branches missed.">        } else if (result == PortalPairService.OpenResult.PREPARING) {</span>
+<span class="nc" id="L332">            player.displayClientMessage(</span>
+<span class="nc" id="L333">                    Component.translatable(&quot;message.rick_technology.portal_opened_generating&quot;), true);</span>
+<span class="nc bnc" id="L334" title="All 2 branches missed.">        } else if (result == PortalPairService.OpenResult.FAILED) {</span>
+<span class="nc" id="L335">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.portal_failed&quot;), true);</span>
+        }
+<span class="nc" id="L337">    }</span>
+
+    private static boolean isPrototypeOverRange(ServerPlayer player, PortalGunData.Target target) {
+<span class="nc bnc" id="L340" title="All 2 branches missed.">        if (!target.dimension().equals(player.level().dimension().location())) return true;</span>
+<span class="nc" id="L341">        double dx = target.x() + 0.5 - player.getX();</span>
+<span class="nc" id="L342">        double dy = target.y() + 0.5 - player.getY();</span>
+<span class="nc" id="L343">        double dz = target.z() + 0.5 - player.getZ();</span>
+<span class="nc" id="L344">        double max = PortalGunTier.PROTOTYPE.defaultMaxRange();</span>
+<span class="nc bnc" id="L345" title="All 2 branches missed.">        return dx * dx + dy * dy + dz * dz &gt; max * max;</span>
+    }
+
+    private static SubAetherInterference.Strength strongestInterference(
+            ServerPlayer player, PortalGunData.Target target) {
+<span class="nc" id="L350">        SubAetherInterference.Strength source = SubAetherInterference.strengthAt(</span>
+<span class="nc" id="L351">                (ServerLevel) player.level(), player.getX(), player.getY(), player.getZ());</span>
+<span class="nc" id="L352">        SubAetherInterference.Strength destination = targetInterference(player, target);</span>
+<span class="nc bnc" id="L353" title="All 2 branches missed.">        return source.ordinal() &gt;= destination.ordinal() ? source : destination;</span>
+    }
+
+    private static SubAetherInterference.Strength targetInterference(ServerPlayer player, PortalGunData.Target target) {
+<span class="nc" id="L357">        var targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());</span>
+<span class="nc" id="L358">        ServerLevel targetLevel = player.server.getLevel(targetKey);</span>
+<span class="nc bnc" id="L359" title="All 2 branches missed.">        return targetLevel == null ? SubAetherInterference.Strength.NONE : SubAetherInterference.strengthAt(</span>
+<span class="nc" id="L360">                targetLevel, target.x() + 0.5, target.y() + 0.5, target.z() + 0.5);</span>
+    }
+
+    public static void setEmitterRadius(SetEmitterRadiusPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L364" title="All 4 branches missed.">        if (player == null || !(player.containerMenu instanceof SubAetherEmitterMenu menu)</span>
+<span class="nc bnc" id="L365" title="All 2 branches missed.">                || !menu.pos().equals(payload.pos())) return;</span>
+<span class="nc bnc" id="L366" title="All 2 branches missed.">        if (player.blockPosition().distSqr(payload.pos()) &gt; 64.0) return;</span>
+<span class="nc bnc" id="L367" title="All 2 branches missed.">        if (player.level().getBlockEntity(payload.pos()) instanceof SubAetherEmitterBlockEntity emitter) {</span>
+<span class="nc" id="L368">            emitter.setRadius(payload.radius());</span>
+<span class="nc" id="L369">            emitter.setRedstoneMode(EmitterRedstoneMode.byId(payload.redstoneMode()));</span>
+<span class="nc" id="L370">            CHANNEL.send(PacketDistributor.PLAYER.with(() -&gt; player), new EmitterSettingsAppliedPayload(</span>
+<span class="nc" id="L371">                    payload.pos(), emitter.radius(), emitter.redstoneMode().ordinal()));</span>
+<span class="nc" id="L372">            player.displayClientMessage(Component.translatable(&quot;message.rick_technology.emitter_updated&quot;,</span>
+<span class="nc" id="L373">                    &quot;§6&quot; + emitter.radius()), true);</span>
+        }
+<span class="nc" id="L375">    }</span>
+
+    /**
+     * All S2C logic lives here, mirroring the 1.21.1 ModNetworking receive*
+     * methods. The per-direction registration (PLAY_TO_CLIENT) already rejects
+     * packets sent in the wrong direction at the network layer: Forge's
+     * NetworkHooks.validatePacketDirection disconnects the sender, so a client
+     * forging one of these messages can never reach this code on the server.
+     */
+    public static void closePortal(ClosePortalPayload payload, ServerPlayer player) {
+<span class="nc bnc" id="L385" title="All 2 branches missed.">        if (player != null) PortalPairService.closeOwned(player, player);</span>
+<span class="nc" id="L386">    }</span>
+
+    public static void receiveWaypoints(WaypointListPayload payload) {
+<span class="nc" id="L389">        WaypointClientState.receive(payload);</span>
+<span class="nc" id="L390">    }</span>
+
+    public static void receivePortalHistory(PortalHistoryListPayload payload) {
+<span class="nc" id="L393">        PortalHistoryClientState.receive(payload);</span>
+<span class="nc" id="L394">    }</span>
+
+    public static void receiveRandomTarget(RandomPortalTargetPayload payload) {
+<span class="nc" id="L397">        PortalGunClientState.receive(payload);</span>
+<span class="nc" id="L398">    }</span>
+
+    public static void receiveEmitterSettings(EmitterSettingsAppliedPayload payload) {
+<span class="nc" id="L401">        EmitterClientState.receive(payload);</span>
+<span class="nc" id="L402">    }</span>
+
+    public static void receiveMenuOpen(MenuOpenDataPayload payload) {
+<span class="nc" id="L405">        EmitterClientState.receiveMenuOpen(payload);</span>
+<span class="nc" id="L406">    }</span>
+
+    private ModNetworking() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

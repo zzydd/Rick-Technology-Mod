@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WaypointMutationPayload.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.network</a> &gt; <span class="el_source">WaypointMutationPayload.java</span></div><h1>WaypointMutationPayload.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.network;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.UUID;
+import java.util.function.Supplier;
+
+<span class="nc" id="L11">public record WaypointMutationPayload(Action action, InteractionHand hand, UUID id, String name,</span>
+                                      int x, int y, int z, ResourceLocation dimension,
+                                      boolean horizontal, int color) {
+<span class="nc" id="L14">    public enum Action { CREATE, UPDATE, DELETE }</span>
+<span class="nc" id="L15">    public static final UUID NEW_ID = new UUID(0L, 0L);</span>
+
+    public static WaypointMutationPayload decode(FriendlyByteBuf buffer) {
+<span class="nc" id="L18">        return new WaypointMutationPayload(Action.values()[Math.max(0, Math.min(buffer.readVarInt(), 2))],</span>
+<span class="nc" id="L19">                InteractionHand.values()[Math.max(0, Math.min(buffer.readVarInt(), 1))], buffer.readUUID(),</span>
+<span class="nc" id="L20">                buffer.readUtf(32), buffer.readInt(), buffer.readInt(), buffer.readInt(),</span>
+<span class="nc" id="L21">                buffer.readResourceLocation(), buffer.readBoolean(), buffer.readVarInt());</span>
+    }
+
+    public static void encode(WaypointMutationPayload payload, FriendlyByteBuf buffer) {
+<span class="nc" id="L25">        buffer.writeVarInt(payload.action.ordinal());</span>
+<span class="nc" id="L26">        buffer.writeVarInt(payload.hand.ordinal());</span>
+<span class="nc" id="L27">        buffer.writeUUID(payload.id);</span>
+<span class="nc" id="L28">        buffer.writeUtf(payload.name, 32);</span>
+<span class="nc" id="L29">        buffer.writeInt(payload.x);</span>
+<span class="nc" id="L30">        buffer.writeInt(payload.y);</span>
+<span class="nc" id="L31">        buffer.writeInt(payload.z);</span>
+<span class="nc" id="L32">        buffer.writeResourceLocation(payload.dimension);</span>
+<span class="nc" id="L33">        buffer.writeBoolean(payload.horizontal);</span>
+<span class="nc" id="L34">        buffer.writeVarInt(payload.color);</span>
+<span class="nc" id="L35">    }</span>
+
+    public static void handle(WaypointMutationPayload payload, Supplier&lt;NetworkEvent.Context&gt; contextSupplier) {
+<span class="nc" id="L38">        NetworkEvent.Context context = contextSupplier.get();</span>
+<span class="nc" id="L39">        context.enqueueWork(() -&gt; ModNetworking.mutateWaypoint(payload, context.getSender()));</span>
+<span class="nc" id="L40">        context.setPacketHandled(true);</span>
+<span class="nc" id="L41">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,6 +1,7 @@
 package cn.zzydd.mcmod.rick_technology.waypoint;
 
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryStore;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -12,6 +13,7 @@ public final class PortalWaypointEvents {
     public static void clonePlayer(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer original && event.getEntity() instanceof ServerPlayer player) {
             PortalWaypointStore.copy(original, player);
+            PortalHistoryStore.copy(original, player);
         }
     }
 

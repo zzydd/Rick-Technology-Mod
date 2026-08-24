@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalHistoryStore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.history</a> &gt; <span class="el_source">PortalHistoryStore.java</span></div><h1>PortalHistoryStore.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.history;
+
+import cn.zzydd.mcmod.rick_technology.portal.PortalStyle;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Per-player, per-server/save portal history stored in the player persistent
+ * data compound. Forge 1.20.1 has no attachment system; the 1.21.1 build used
+ * the same NBT-backed player data, so this class ports almost verbatim.
+ */
+public final class PortalHistoryStore {
+    public static int maximum() {
+<span class="nc" id="L21">        return cn.zzydd.mcmod.rick_technology.config.ServerConfig.maxPortalHistoryPerPlayer();</span>
+    }
+
+    private static final String ROOT_KEY = &quot;rick_technology:portal_history&quot;;
+    private static final String ENTRIES_KEY = &quot;entries&quot;;
+
+    public static List&lt;PortalHistoryEntry&gt; get(ServerPlayer player) {
+<span class="nc" id="L28">        List&lt;PortalHistoryEntry&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L29">        ListTag entries = player.getPersistentData().getCompound(ROOT_KEY)</span>
+<span class="nc" id="L30">                .getList(ENTRIES_KEY, Tag.TAG_COMPOUND);</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        for (int i = 0; i &lt; entries.size(); i++) {</span>
+<span class="nc" id="L32">            CompoundTag tag = entries.getCompound(i);</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">            if (!tag.hasUUID(&quot;id&quot;)) continue;</span>
+<span class="nc" id="L34">            PortalHistoryEntry.Endpoint source = endpoint(tag.getCompound(&quot;source&quot;));</span>
+<span class="nc" id="L35">            PortalHistoryEntry.Endpoint destination = endpoint(tag.getCompound(&quot;destination&quot;));</span>
+<span class="nc bnc" id="L36" title="All 4 branches missed.">            if (source == null || destination == null) continue;</span>
+<span class="nc" id="L37">            result.add(new PortalHistoryEntry(tag.getUUID(&quot;id&quot;), source, destination,</span>
+<span class="nc" id="L38">                    PortalStyle.byId(tag.getInt(&quot;style&quot;)), tag.getLong(&quot;created_at&quot;)));</span>
+        }
+<span class="nc" id="L40">        return result;</span>
+    }
+
+    public static void record(ServerPlayer player, PortalHistoryEntry entry) {
+<span class="nc" id="L44">        List&lt;PortalHistoryEntry&gt; entries = get(player);</span>
+<span class="nc" id="L45">        entries.removeIf(existing -&gt; existing.id().equals(entry.id()));</span>
+<span class="nc" id="L46">        entries.add(0, entry);</span>
+<span class="nc bnc" id="L47" title="All 2 branches missed.">        if (entries.size() &gt; maximum()) entries = new ArrayList&lt;&gt;(entries.subList(0, maximum()));</span>
+<span class="nc" id="L48">        save(player, entries);</span>
+<span class="nc" id="L49">    }</span>
+
+    public static boolean delete(ServerPlayer player, UUID id) {
+<span class="nc" id="L52">        List&lt;PortalHistoryEntry&gt; entries = get(player);</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">        if (!entries.removeIf(entry -&gt; entry.id().equals(id))) return false;</span>
+<span class="nc" id="L54">        save(player, entries);</span>
+<span class="nc" id="L55">        return true;</span>
+    }
+
+    public static void clear(ServerPlayer player) {
+<span class="nc" id="L59">        save(player, List.of());</span>
+<span class="nc" id="L60">    }</span>
+
+    public static void copy(ServerPlayer from, ServerPlayer to) {
+<span class="nc bnc" id="L63" title="All 2 branches missed.">        if (from.getPersistentData().contains(ROOT_KEY, Tag.TAG_COMPOUND)) {</span>
+<span class="nc" id="L64">            to.getPersistentData().put(ROOT_KEY, from.getPersistentData().getCompound(ROOT_KEY).copy());</span>
+        }
+<span class="nc" id="L66">    }</span>
+
+    private static PortalHistoryEntry.Endpoint endpoint(CompoundTag tag) {
+<span class="nc" id="L69">        ResourceLocation dimension = ResourceLocation.tryParse(tag.getString(&quot;dimension&quot;));</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (dimension == null) return null;</span>
+<span class="nc" id="L71">        return new PortalHistoryEntry.Endpoint(tag.getInt(&quot;x&quot;), tag.getInt(&quot;y&quot;), tag.getInt(&quot;z&quot;),</span>
+<span class="nc" id="L72">                dimension, tag.getBoolean(&quot;horizontal&quot;));</span>
+    }
+
+    private static void save(ServerPlayer player, List&lt;PortalHistoryEntry&gt; entries) {
+<span class="nc" id="L76">        CompoundTag root = new CompoundTag();</span>
+<span class="nc" id="L77">        ListTag list = new ListTag();</span>
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        for (PortalHistoryEntry entry : entries) {</span>
+<span class="nc" id="L79">            CompoundTag tag = new CompoundTag();</span>
+<span class="nc" id="L80">            tag.putUUID(&quot;id&quot;, entry.id());</span>
+<span class="nc" id="L81">            tag.put(&quot;source&quot;, endpoint(entry.source()));</span>
+<span class="nc" id="L82">            tag.put(&quot;destination&quot;, endpoint(entry.destination()));</span>
+<span class="nc" id="L83">            tag.putInt(&quot;style&quot;, entry.style().ordinal());</span>
+<span class="nc" id="L84">            tag.putLong(&quot;created_at&quot;, entry.createdAt());</span>
+<span class="nc" id="L85">            list.add(tag);</span>
+<span class="nc" id="L86">        }</span>
+<span class="nc" id="L87">        root.put(ENTRIES_KEY, list);</span>
+<span class="nc" id="L88">        player.getPersistentData().put(ROOT_KEY, root);</span>
+<span class="nc" id="L89">    }</span>
+
+    private static CompoundTag endpoint(PortalHistoryEntry.Endpoint endpoint) {
+<span class="nc" id="L92">        CompoundTag tag = new CompoundTag();</span>
+<span class="nc" id="L93">        tag.putInt(&quot;x&quot;, endpoint.x());</span>
+<span class="nc" id="L94">        tag.putInt(&quot;y&quot;, endpoint.y());</span>
+<span class="nc" id="L95">        tag.putInt(&quot;z&quot;, endpoint.z());</span>
+<span class="nc" id="L96">        tag.putString(&quot;dimension&quot;, endpoint.dimension().toString());</span>
+<span class="nc" id="L97">        tag.putBoolean(&quot;horizontal&quot;, endpoint.horizontal());</span>
+<span class="nc" id="L98">        return tag;</span>
+    }
+
+    private PortalHistoryStore() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

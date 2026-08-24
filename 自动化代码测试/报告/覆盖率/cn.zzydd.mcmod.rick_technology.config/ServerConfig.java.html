@@ -1,0 +1,442 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServerConfig.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.config</a> &gt; <span class="el_source">ServerConfig.java</span></div><h1>ServerConfig.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.config;
+
+import cn.zzydd.mcmod.rick_technology.block.entity.EmitterTier;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.common.ForgeConfigSpec;
+
+import java.util.List;
+
+/**
+ * Server-authoritative configuration. All gameplay numbers live here so server
+ * admins can tune them without touching code. Defaults match the values that
+ * were previously hard-coded (see docs/CONFIG_SYSTEM_DESIGN.md).
+ */
+public final class ServerConfig {
+    public static final ForgeConfigSpec SPEC;
+
+    // [portal]
+    private static final ForgeConfigSpec.IntValue MAX_PORTAL_OPEN_SECONDS;
+    private static final ForgeConfigSpec.IntValue PORTAL_OPEN_TICKS;
+    private static final ForgeConfigSpec.IntValue PORTAL_CLOSE_TICKS;
+
+    // [portalGun]
+    private static final ForgeConfigSpec.EnumValue&lt;PortalClosingDamageMode&gt; PORTAL_CLOSING_DAMAGE_MODE;
+    private static final ForgeConfigSpec.IntValue PORTAL_OPEN_DISTANCE;
+    private static final ForgeConfigSpec.IntValue MAX_PORTAL_OPEN_DISTANCE;
+    private static final ForgeConfigSpec.IntValue MAX_WAYPOINTS_PER_PLAYER;
+    private static final ForgeConfigSpec.IntValue MAX_PORTAL_HISTORY_PER_PLAYER;
+    private static final ForgeConfigSpec.ConfigValue&lt;List&lt;? extends String&gt;&gt; PORTAL_DIMENSION_BLACKLIST;
+
+    // [portalGun.blue]
+    private static final ForgeConfigSpec.IntValue BLUE_INTERNAL_FE;
+    private static final ForgeConfigSpec.IntValue BLUE_INTERNAL_PORTAL_FLUID;
+    private static final ForgeConfigSpec.IntValue BLUE_PER_PORTAL_FE;
+    private static final ForgeConfigSpec.IntValue BLUE_MAX_PORTAL_DISTANCE;
+    private static final ForgeConfigSpec.IntValue BLUE_MAX_RANDOM_PORTAL_DISTANCE;
+    private static final ForgeConfigSpec.BooleanValue BLUE_OVERLOAD_BREAKS_BLOCKS;
+
+    // [portalGun.green]
+    private static final ForgeConfigSpec.IntValue GREEN_INTERNAL_FE;
+    private static final ForgeConfigSpec.IntValue GREEN_INTERNAL_PORTAL_FLUID;
+    private static final ForgeConfigSpec.IntValue GREEN_PER_PORTAL_FE;
+    private static final ForgeConfigSpec.IntValue GREEN_MAX_PORTAL_DISTANCE;
+    private static final ForgeConfigSpec.IntValue GREEN_MAX_RANDOM_PORTAL_DISTANCE;
+    private static final ForgeConfigSpec.BooleanValue GREEN_ALLOW_CROSS_DIMENSION;
+
+    // [portalGun.gold]
+    private static final ForgeConfigSpec.IntValue GOLD_INTERNAL_FE;
+    private static final ForgeConfigSpec.IntValue GOLD_INTERNAL_PORTAL_FLUID;
+    private static final ForgeConfigSpec.IntValue GOLD_PER_PORTAL_FE;
+    private static final ForgeConfigSpec.IntValue GOLD_MAX_PORTAL_DISTANCE;
+    private static final ForgeConfigSpec.IntValue GOLD_MAX_RANDOM_PORTAL_DISTANCE;
+    private static final ForgeConfigSpec.BooleanValue GOLD_ALLOW_CROSS_DIMENSION;
+    private static final ForgeConfigSpec.BooleanValue GOLD_ALLOW_BYPASSES_WORLD_BORDER;
+
+    // [portalGun.gold.btc]（需安装 BTC 附属模组才生效）
+    private static final ForgeConfigSpec.BooleanValue BTC_ALLOW_CROSS_SAVES;
+    private static final ForgeConfigSpec.IntValue BTC_EMERGENCY_RETURN_DAMAGE;
+    private static final ForgeConfigSpec.DoubleValue BTC_EMERGENCY_RETURN_EXTRA_FE;
+    private static final ForgeConfigSpec.DoubleValue BTC_EMERGENCY_RETURN_EXTRA_PORTAL_FLUID;
+    private static final ForgeConfigSpec.IntValue BTC_EMERGENCY_RETURN_COOLDOWN;
+
+    // [emitter.Sub-Aether]
+    private static final ForgeConfigSpec.IntValue SUB_AETHER_EMITTER_INTERNAL_FE;
+    private static final ForgeConfigSpec.IntValue SUB_AETHER_EMITTER_MAX_RADIUS;
+    private static final ForgeConfigSpec.IntValue SUB_AETHER_EMITTER_STANDARD_FE;
+    private static final ForgeConfigSpec.EnumValue&lt;EmitterCalculationMode&gt; SUB_AETHER_EMITTER_MODE;
+
+    // [emitter.Super-Aether]
+    private static final ForgeConfigSpec.IntValue SUPER_AETHER_EMITTER_INTERNAL_FE;
+    private static final ForgeConfigSpec.IntValue SUPER_AETHER_EMITTER_MAX_RADIUS;
+    private static final ForgeConfigSpec.IntValue SUPER_AETHER_EMITTER_STANDARD_FE;
+    private static final ForgeConfigSpec.EnumValue&lt;EmitterCalculationMode&gt; SUPER_AETHER_EMITTER_MODE;
+
+    // [generator.aether_crystal]
+    private static final ForgeConfigSpec.IntValue GENERATOR_INTERNAL_FE;
+    private static final ForgeConfigSpec.IntValue GENERATOR_AETHER_CRYSTAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue GENERATOR_SUB_AETHER_CRYSTAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue GENERATOR_SUPER_AETHER_CRYSTAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue GENERATOR_GENERATE_RATE;
+    private static final ForgeConfigSpec.IntValue GENERATOR_OUTPUT_RATE;
+
+    static {
+<span class="nc" id="L86">        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();</span>
+
+<span class="nc" id="L88">        builder.push(&quot;portal&quot;);</span>
+<span class="nc" id="L89">        MAX_PORTAL_OPEN_SECONDS = builder</span>
+<span class="nc" id="L90">                .comment(&quot;传送门保持开启的最长时间(秒)&quot;, &quot;默认值：30&quot;, &quot;允许值：1 ~ 3600&quot;)</span>
+<span class="nc" id="L91">                .defineInRange(&quot;maxPortalOpenSeconds&quot;, 30, 1, 3600);</span>
+<span class="nc" id="L92">        PORTAL_OPEN_TICKS = builder</span>
+<span class="nc" id="L93">                .comment(&quot;传送门开启时长(tick)&quot;, &quot;默认值：14&quot;, &quot;允许值：1 ~ 200&quot;)</span>
+<span class="nc" id="L94">                .defineInRange(&quot;portalOpenTicks&quot;, 14, 1, 200);</span>
+<span class="nc" id="L95">        PORTAL_CLOSE_TICKS = builder</span>
+<span class="nc" id="L96">                .comment(&quot;传送门关闭时长(tick)&quot;, &quot;默认值：9&quot;, &quot;允许值：1 ~ 200&quot;)</span>
+<span class="nc" id="L97">                .defineInRange(&quot;portalCloseTicks&quot;, 9, 1, 200);</span>
+<span class="nc" id="L98">        builder.pop();</span>
+
+<span class="nc" id="L100">        builder.push(&quot;portalGun&quot;);</span>
+<span class="nc" id="L101">        PORTAL_CLOSING_DAMAGE_MODE = builder</span>
+<span class="nc" id="L102">                .comment(&quot;传送门关闭时的伤害模式&quot;, &quot;OFF 禁用伤害，NORMAL 杀死玩家以及生物，MAX 进一步杀死创造玩家&quot;,</span>
+                        &quot;默认值：NORMAL&quot;, &quot;允许值：OFF, NORMAL, MAX&quot;)
+<span class="nc" id="L104">                .defineEnum(&quot;closingDamageMode&quot;, PortalClosingDamageMode.NORMAL);</span>
+<span class="nc" id="L105">        PORTAL_OPEN_DISTANCE = builder</span>
+<span class="nc" id="L106">                .comment(&quot;传送门默认开启距离&quot;, &quot;默认值：5&quot;, &quot;允许值：1 ~ 128&quot;)</span>
+<span class="nc" id="L107">                .defineInRange(&quot;portalOpenDistance&quot;, 5, 1, 128);</span>
+<span class="nc" id="L108">        MAX_PORTAL_OPEN_DISTANCE = builder</span>
+<span class="nc" id="L109">                .comment(&quot;传送门最大开启距离&quot;, &quot;默认值：32&quot;, &quot;允许值：1 ~ 128&quot;)</span>
+<span class="nc" id="L110">                .defineInRange(&quot;maxPortalOpenDistance&quot;, 32, 1, 128);</span>
+<span class="nc" id="L111">        MAX_WAYPOINTS_PER_PLAYER = builder</span>
+<span class="nc" id="L112">                .comment(&quot;每位玩家允许保存的坐标点数量&quot;, &quot;默认值：100&quot;, &quot;允许值：1 ~ 1000&quot;)</span>
+<span class="nc" id="L113">                .defineInRange(&quot;maxWaypointsPerPlayer&quot;, 100, 1, 1000);</span>
+<span class="nc" id="L114">        MAX_PORTAL_HISTORY_PER_PLAYER = builder</span>
+<span class="nc" id="L115">                .comment(&quot;每位玩家允许保存的传送历史数量&quot;, &quot;默认值：100&quot;, &quot;允许值：1 ~ 10000&quot;)</span>
+<span class="nc" id="L116">                .defineInRange(&quot;maxPortalHistoryPerPlayer&quot;, 100, 1, 10000);</span>
+<span class="nc" id="L117">        PORTAL_DIMENSION_BLACKLIST = builder</span>
+<span class="nc" id="L118">                .comment(&quot;传送维度黑名单&quot;, &quot;禁止传送的维度ID列表，如 minecraft:the_end&quot;)</span>
+<span class="nc" id="L119">                .defineListAllowEmpty(&quot;portalDimensionBlacklist&quot;, () -&gt; List.&lt;String&gt;of(),</span>
+<span class="nc bnc" id="L120" title="All 4 branches missed.">                        value -&gt; value instanceof String id &amp;&amp; ResourceLocation.tryParse(id) != null);</span>
+
+<span class="nc" id="L122">        builder.push(&quot;blue&quot;);</span>
+<span class="nc" id="L123">        BLUE_INTERNAL_FE = builder</span>
+<span class="nc" id="L124">                .comment(&quot;FE容量&quot;, &quot;默认值：10000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L125">                .defineInRange(&quot;internalFE&quot;, 10_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L126">        BLUE_INTERNAL_PORTAL_FLUID = builder</span>
+<span class="nc" id="L127">                .comment(&quot;传送液容量(次)&quot;, &quot;默认值：10&quot;, &quot;允许值：1 ~ 100&quot;)</span>
+<span class="nc" id="L128">                .defineInRange(&quot;internalPortalFluid&quot;, 10, 1, 100);</span>
+<span class="nc" id="L129">        BLUE_PER_PORTAL_FE = builder</span>
+<span class="nc" id="L130">                .comment(&quot;每次传送FE消耗&quot;, &quot;默认值：1000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L131">                .defineInRange(&quot;perPortalFE&quot;, 1_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L132">        BLUE_MAX_PORTAL_DISTANCE = builder</span>
+<span class="nc" id="L133">                .comment(&quot;传送范围(过载范围)&quot;, &quot;默认值：2000&quot;, &quot;允许值：10 ~ 10000&quot;)</span>
+<span class="nc" id="L134">                .defineInRange(&quot;maxPortalDistance&quot;, 2_000, 10, 10_000);</span>
+<span class="nc" id="L135">        BLUE_MAX_RANDOM_PORTAL_DISTANCE = builder</span>
+<span class="nc" id="L136">                .comment(&quot;随机坐标范围&quot;, &quot;设置为0则代表在允许范围内随机传送&quot;, &quot;默认值：0&quot;, &quot;允许值：≥0&quot;)</span>
+<span class="nc" id="L137">                .defineInRange(&quot;maxRandomPortalDistance&quot;, 0, 0, Integer.MAX_VALUE);</span>
+<span class="nc" id="L138">        BLUE_OVERLOAD_BREAKS_BLOCKS = builder</span>
+<span class="nc" id="L139">                .comment(&quot;过载爆炸破坏方块&quot;, &quot;默认值：true&quot;, &quot;允许值：true/false&quot;)</span>
+<span class="nc" id="L140">                .define(&quot;overloadBreaksBlocks&quot;, true);</span>
+<span class="nc" id="L141">        builder.pop();</span>
+
+<span class="nc" id="L143">        builder.push(&quot;green&quot;);</span>
+<span class="nc" id="L144">        GREEN_INTERNAL_FE = builder</span>
+<span class="nc" id="L145">                .comment(&quot;FE容量&quot;, &quot;默认值：500000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L146">                .defineInRange(&quot;internalFE&quot;, 500_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L147">        GREEN_INTERNAL_PORTAL_FLUID = builder</span>
+<span class="nc" id="L148">                .comment(&quot;传送液容量(次)&quot;, &quot;默认值：100&quot;, &quot;允许值：1 ~ 10000&quot;)</span>
+<span class="nc" id="L149">                .defineInRange(&quot;internalPortalFluid&quot;, 100, 1, 10_000);</span>
+<span class="nc" id="L150">        GREEN_PER_PORTAL_FE = builder</span>
+<span class="nc" id="L151">                .comment(&quot;每次传送FE消耗&quot;, &quot;默认值：500&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L152">                .defineInRange(&quot;perPortalFE&quot;, 500, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L153">        GREEN_MAX_PORTAL_DISTANCE = builder</span>
+<span class="nc" id="L154">                .comment(&quot;传送范围&quot;, &quot;设置为0则代表没有限制，即世界边界之内&quot;, &quot;默认值：0&quot;, &quot;允许值：≥0&quot;)</span>
+<span class="nc" id="L155">                .defineInRange(&quot;maxPortalDistance&quot;, 0, 0, Integer.MAX_VALUE);</span>
+<span class="nc" id="L156">        GREEN_MAX_RANDOM_PORTAL_DISTANCE = builder</span>
+<span class="nc" id="L157">                .comment(&quot;随机坐标范围&quot;, &quot;设置为0则代表在允许范围内随机传送&quot;, &quot;默认值：0&quot;, &quot;允许值：≥0&quot;)</span>
+<span class="nc" id="L158">                .defineInRange(&quot;maxRandomPortalDistance&quot;, 0, 0, Integer.MAX_VALUE);</span>
+<span class="nc" id="L159">        GREEN_ALLOW_CROSS_DIMENSION = builder</span>
+<span class="nc" id="L160">                .comment(&quot;允许跨维度传送&quot;, &quot;默认值：true&quot;, &quot;允许值：true/false&quot;)</span>
+<span class="nc" id="L161">                .define(&quot;allowCrossDimension&quot;, true);</span>
+<span class="nc" id="L162">        builder.pop();</span>
+
+<span class="nc" id="L164">        builder.push(&quot;gold&quot;);</span>
+<span class="nc" id="L165">        GOLD_INTERNAL_FE = builder</span>
+<span class="nc" id="L166">                .comment(&quot;FE容量&quot;, &quot;默认值：1000000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L167">                .defineInRange(&quot;internalFE&quot;, 1_000_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L168">        GOLD_INTERNAL_PORTAL_FLUID = builder</span>
+<span class="nc" id="L169">                .comment(&quot;传送液容量(次)&quot;, &quot;默认值：150&quot;, &quot;允许值：1 ~ 10000&quot;)</span>
+<span class="nc" id="L170">                .defineInRange(&quot;internalPortalFluid&quot;, 150, 1, 10_000);</span>
+<span class="nc" id="L171">        GOLD_PER_PORTAL_FE = builder</span>
+<span class="nc" id="L172">                .comment(&quot;每次传送FE消耗&quot;, &quot;默认值：1500&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L173">                .defineInRange(&quot;perPortalFE&quot;, 1_500, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L174">        GOLD_MAX_PORTAL_DISTANCE = builder</span>
+<span class="nc" id="L175">                .comment(&quot;传送范围&quot;, &quot;设置为0则代表没有限制&quot;, &quot;默认值：0&quot;, &quot;允许值：≥0&quot;)</span>
+<span class="nc" id="L176">                .defineInRange(&quot;maxPortalDistance&quot;, 0, 0, Integer.MAX_VALUE);</span>
+<span class="nc" id="L177">        GOLD_MAX_RANDOM_PORTAL_DISTANCE = builder</span>
+<span class="nc" id="L178">                .comment(&quot;随机坐标范围&quot;, &quot;设置为0则代表在允许范围内随机传送&quot;, &quot;默认值：0&quot;, &quot;允许值：≥0&quot;)</span>
+<span class="nc" id="L179">                .defineInRange(&quot;maxRandomPortalDistance&quot;, 0, 0, Integer.MAX_VALUE);</span>
+<span class="nc" id="L180">        GOLD_ALLOW_CROSS_DIMENSION = builder</span>
+<span class="nc" id="L181">                .comment(&quot;允许跨维度传送&quot;, &quot;默认值：true&quot;, &quot;允许值：true/false&quot;)</span>
+<span class="nc" id="L182">                .define(&quot;allowCrossDimension&quot;, true);</span>
+<span class="nc" id="L183">        GOLD_ALLOW_BYPASSES_WORLD_BORDER = builder</span>
+<span class="nc" id="L184">                .comment(&quot;允许突破世界边界&quot;, &quot;默认值：true&quot;, &quot;允许值：true/false&quot;)</span>
+<span class="nc" id="L185">                .define(&quot;allowBypassesWorldBorder&quot;, true);</span>
+
+<span class="nc" id="L187">        builder.push(&quot;btc&quot;);</span>
+<span class="nc" id="L188">        BTC_ALLOW_CROSS_SAVES = builder</span>
+<span class="nc" id="L189">                .comment(&quot;这些配置需安装BTC附属模组才能生效&quot;, &quot;允许跨存档传送&quot;, &quot;默认值：true&quot;, &quot;允许值：true/false&quot;)</span>
+<span class="nc" id="L190">                .define(&quot;allowCrossSaves&quot;, true);</span>
+<span class="nc" id="L191">        BTC_EMERGENCY_RETURN_DAMAGE = builder</span>
+<span class="nc" id="L192">                .comment(&quot;紧急返回伤害&quot;, &quot;默认值：10&quot;, &quot;允许值：≥0&quot;)</span>
+<span class="nc" id="L193">                .defineInRange(&quot;emergencyReturnDamage&quot;, 10, 0, Integer.MAX_VALUE);</span>
+<span class="nc" id="L194">        BTC_EMERGENCY_RETURN_EXTRA_FE = builder</span>
+<span class="nc" id="L195">                .comment(&quot;紧急返回FE消耗(倍)&quot;, &quot;默认值：50.0&quot;, &quot;允许值：≥1.0&quot;)</span>
+<span class="nc" id="L196">                .defineInRange(&quot;emergencyReturnExtraFE&quot;, 50.0, 1.0, Double.MAX_VALUE);</span>
+<span class="nc" id="L197">        BTC_EMERGENCY_RETURN_EXTRA_PORTAL_FLUID = builder</span>
+<span class="nc" id="L198">                .comment(&quot;紧急返回传送液消耗(倍)&quot;, &quot;默认值：10.0&quot;, &quot;允许值：≥1.0&quot;)</span>
+<span class="nc" id="L199">                .defineInRange(&quot;emergencyReturnExtraPortalFluid&quot;, 10.0, 1.0, Double.MAX_VALUE);</span>
+<span class="nc" id="L200">        BTC_EMERGENCY_RETURN_COOLDOWN = builder</span>
+<span class="nc" id="L201">                .comment(&quot;紧急返回冷却时间(秒)&quot;, &quot;默认值：300&quot;, &quot;允许值：1 ~ 3600&quot;)</span>
+<span class="nc" id="L202">                .defineInRange(&quot;emergencyReturnCooldown&quot;, 300, 1, 3600);</span>
+<span class="nc" id="L203">        builder.pop();</span>
+<span class="nc" id="L204">        builder.pop();</span>
+<span class="nc" id="L205">        builder.pop();</span>
+
+<span class="nc" id="L207">        builder.push(&quot;emitter&quot;);</span>
+<span class="nc" id="L208">        builder.push(&quot;Sub-Aether&quot;);</span>
+<span class="nc" id="L209">        SUB_AETHER_EMITTER_INTERNAL_FE = builder</span>
+<span class="nc" id="L210">                .comment(&quot;FE容量&quot;, &quot;默认值：2000000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L211">                .defineInRange(&quot;internalFE&quot;, 2_000_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L212">        SUB_AETHER_EMITTER_MAX_RADIUS = builder</span>
+<span class="nc" id="L213">                .comment(&quot;最大发射半径&quot;, &quot;默认值：1000&quot;, &quot;允许值：1 ~ 5000&quot;)</span>
+<span class="nc" id="L214">                .defineInRange(&quot;maxRadius&quot;, 1_000, 1, 5_000);</span>
+<span class="nc" id="L215">        SUB_AETHER_EMITTER_STANDARD_FE = builder</span>
+<span class="nc" id="L216">                .comment(&quot;FE消耗基准&quot;, &quot;基准为16格半径下每tick消耗，具体消耗将根据基准和距离进行计算&quot;, &quot;默认值：32&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L217">                .defineInRange(&quot;standardPerTickFE&quot;, 32, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L218">        SUB_AETHER_EMITTER_MODE = builder</span>
+<span class="nc" id="L219">                .comment(&quot;能耗计算方式&quot;, &quot;倍数计算模式(Multiple)，若基准距离N能耗是X，则2N距离能耗为2X，以此类推&quot;,</span>
+                        &quot;指数计算模式(Exponent)，若基准距离N能耗是X，则2N距离能耗为X²，以此类推&quot;, &quot;默认值：Exponent&quot;, &quot;允许值：Multiple, Exponent&quot;)
+<span class="nc" id="L221">                .defineEnum(&quot;calculationMode&quot;, EmitterCalculationMode.EXPONENT);</span>
+<span class="nc" id="L222">        builder.pop();</span>
+
+<span class="nc" id="L224">        builder.push(&quot;Super-Aether&quot;);</span>
+<span class="nc" id="L225">        SUPER_AETHER_EMITTER_INTERNAL_FE = builder</span>
+<span class="nc" id="L226">                .comment(&quot;FE容量&quot;, &quot;默认值：100000000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L227">                .defineInRange(&quot;internalFE&quot;, 100_000_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L228">        SUPER_AETHER_EMITTER_MAX_RADIUS = builder</span>
+<span class="nc" id="L229">                .comment(&quot;最大发射半径&quot;, &quot;默认值：5000&quot;, &quot;允许值：1 ~ 10000&quot;)</span>
+<span class="nc" id="L230">                .defineInRange(&quot;maxRadius&quot;, 5_000, 1, 10_000);</span>
+<span class="nc" id="L231">        SUPER_AETHER_EMITTER_STANDARD_FE = builder</span>
+<span class="nc" id="L232">                .comment(&quot;FE消耗基准&quot;, &quot;基准为16格半径下每tick消耗，具体消耗将根据基准和距离进行计算&quot;, &quot;默认值：64&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L233">                .defineInRange(&quot;standardPerTickFE&quot;, 64, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L234">        SUPER_AETHER_EMITTER_MODE = builder</span>
+<span class="nc" id="L235">                .comment(&quot;能耗计算方式&quot;, &quot;倍数计算模式(Multiple)，若基准距离N能耗是X，则2N距离能耗为2X，以此类推&quot;,</span>
+                        &quot;指数计算模式(Exponent)，若基准距离N能耗是X，则2N距离能耗为X²，以此类推&quot;, &quot;默认值：Exponent&quot;, &quot;允许值：Multiple, Exponent&quot;)
+<span class="nc" id="L237">                .defineEnum(&quot;calculationMode&quot;, EmitterCalculationMode.EXPONENT);</span>
+<span class="nc" id="L238">        builder.pop();</span>
+<span class="nc" id="L239">        builder.pop();</span>
+
+<span class="nc" id="L241">        builder.push(&quot;generator&quot;);</span>
+<span class="nc" id="L242">        builder.push(&quot;aether_crystal&quot;);</span>
+<span class="nc" id="L243">        GENERATOR_INTERNAL_FE = builder</span>
+<span class="nc" id="L244">                .comment(&quot;FE容量&quot;, &quot;默认值：2000000&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L245">                .defineInRange(&quot;internalFE&quot;, 2_000_000, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L246">        GENERATOR_AETHER_CRYSTAL_MINUTES = builder</span>
+<span class="nc" id="L247">                .comment(&quot;以太晶体发电时长(分钟)&quot;, &quot;默认值：10&quot;, &quot;允许值：1 ~ 1200&quot;)</span>
+<span class="nc" id="L248">                .defineInRange(&quot;aetherCrystalEnergy&quot;, 10, 1, 1200);</span>
+<span class="nc" id="L249">        GENERATOR_SUB_AETHER_CRYSTAL_MINUTES = builder</span>
+<span class="nc" id="L250">                .comment(&quot;亚以太晶体发电时长(分钟)&quot;, &quot;默认值：40&quot;, &quot;允许值：1 ~ 1200&quot;)</span>
+<span class="nc" id="L251">                .defineInRange(&quot;subAetherCrystalEnergy&quot;, 40, 1, 1200);</span>
+<span class="nc" id="L252">        GENERATOR_SUPER_AETHER_CRYSTAL_MINUTES = builder</span>
+<span class="nc" id="L253">                .comment(&quot;超以太晶体发电时长(分钟)&quot;, &quot;默认值：120&quot;, &quot;允许值：1 ~ 1200&quot;)</span>
+<span class="nc" id="L254">                .defineInRange(&quot;superAetherCrystalEnergy&quot;, 120, 1, 1200);</span>
+<span class="nc" id="L255">        GENERATOR_GENERATE_RATE = builder</span>
+<span class="nc" id="L256">                .comment(&quot;发电速率(FE/tick)&quot;, &quot;默认值：500&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L257">                .defineInRange(&quot;generateRate&quot;, 500, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L258">        GENERATOR_OUTPUT_RATE = builder</span>
+<span class="nc" id="L259">                .comment(&quot;输出速率(FE/tick)&quot;, &quot;默认值：500&quot;, &quot;允许值：&gt;0&quot;)</span>
+<span class="nc" id="L260">                .defineInRange(&quot;outputRate&quot;, 500, 1, Integer.MAX_VALUE);</span>
+<span class="nc" id="L261">        builder.pop();</span>
+<span class="nc" id="L262">        builder.pop();</span>
+
+<span class="nc" id="L264">        SPEC = builder.build();</span>
+<span class="nc" id="L265">    }</span>
+
+    // [portal]
+    public static int maxPortalOpenTicks() {
+<span class="nc" id="L269">        return MAX_PORTAL_OPEN_SECONDS.get() * 20;</span>
+    }
+
+    public static int portalOpenTicks() {
+<span class="nc" id="L273">        return PORTAL_OPEN_TICKS.get();</span>
+    }
+
+    public static int portalCloseTicks() {
+<span class="nc" id="L277">        return PORTAL_CLOSE_TICKS.get();</span>
+    }
+
+    // [portalGun]
+    public static PortalClosingDamageMode portalClosingDamageMode() {
+<span class="nc" id="L282">        return PORTAL_CLOSING_DAMAGE_MODE.get();</span>
+    }
+
+    public static int portalOpenDistance() {
+<span class="nc" id="L286">        return PORTAL_OPEN_DISTANCE.get();</span>
+    }
+
+    public static int maxPortalOpenDistance() {
+<span class="nc" id="L290">        return MAX_PORTAL_OPEN_DISTANCE.get();</span>
+    }
+
+    public static int maxWaypointsPerPlayer() {
+<span class="nc" id="L294">        return MAX_WAYPOINTS_PER_PLAYER.get();</span>
+    }
+
+    public static int maxPortalHistoryPerPlayer() {
+<span class="nc" id="L298">        return MAX_PORTAL_HISTORY_PER_PLAYER.get();</span>
+    }
+
+    public static boolean allowsPortalDimensions(PortalGunTier tier, ResourceKey&lt;Level&gt; source, ResourceKey&lt;Level&gt; target) {
+<span class="nc" id="L302">        List&lt;? extends String&gt; blacklist = PORTAL_DIMENSION_BLACKLIST.get();</span>
+<span class="nc bnc" id="L303" title="All 4 branches missed.">        if (blacklist.contains(source.location().toString()) || blacklist.contains(target.location().toString())) {</span>
+<span class="nc" id="L304">            return false;</span>
+        }
+<span class="nc bnc" id="L306" title="All 4 branches missed.">        return gunAllowCrossDimension(tier) || source.equals(target);</span>
+    }
+
+    // [portalGun.blue]
+    public static boolean prototypeOverloadBreaksBlocks() {
+<span class="nc" id="L311">        return BLUE_OVERLOAD_BREAKS_BLOCKS.get();</span>
+    }
+
+    // [portalGun.gold]
+    public static boolean evilMortyBypassesWorldBorder() {
+<span class="nc" id="L316">        return GOLD_ALLOW_BYPASSES_WORLD_BORDER.get();</span>
+    }
+
+    // [portalGun.blue/green/gold]
+    public static int gunInternalFE(PortalGunTier tier) {
+<span class="nc bnc" id="L321" title="All 3 branches missed.">        return switch (tier) {</span>
+<span class="nc" id="L322">            case PROTOTYPE -&gt; BLUE_INTERNAL_FE.get();</span>
+<span class="nc" id="L323">            case RICK -&gt; GREEN_INTERNAL_FE.get();</span>
+<span class="nc" id="L324">            case EVIL_MORTY -&gt; GOLD_INTERNAL_FE.get();</span>
+        };
+    }
+
+    public static int gunInternalPortalFluid(PortalGunTier tier) {
+<span class="nc bnc" id="L329" title="All 3 branches missed.">        return switch (tier) {</span>
+<span class="nc" id="L330">            case PROTOTYPE -&gt; BLUE_INTERNAL_PORTAL_FLUID.get();</span>
+<span class="nc" id="L331">            case RICK -&gt; GREEN_INTERNAL_PORTAL_FLUID.get();</span>
+<span class="nc" id="L332">            case EVIL_MORTY -&gt; GOLD_INTERNAL_PORTAL_FLUID.get();</span>
+        };
+    }
+
+    public static int gunPerPortalFE(PortalGunTier tier) {
+<span class="nc bnc" id="L337" title="All 3 branches missed.">        return switch (tier) {</span>
+<span class="nc" id="L338">            case PROTOTYPE -&gt; BLUE_PER_PORTAL_FE.get();</span>
+<span class="nc" id="L339">            case RICK -&gt; GREEN_PER_PORTAL_FE.get();</span>
+<span class="nc" id="L340">            case EVIL_MORTY -&gt; GOLD_PER_PORTAL_FE.get();</span>
+        };
+    }
+
+    public static int gunMaxPortalDistance(PortalGunTier tier) {
+<span class="nc bnc" id="L345" title="All 3 branches missed.">        return switch (tier) {</span>
+<span class="nc" id="L346">            case PROTOTYPE -&gt; BLUE_MAX_PORTAL_DISTANCE.get();</span>
+<span class="nc" id="L347">            case RICK -&gt; GREEN_MAX_PORTAL_DISTANCE.get();</span>
+<span class="nc" id="L348">            case EVIL_MORTY -&gt; GOLD_MAX_PORTAL_DISTANCE.get();</span>
+        };
+    }
+
+    public static int gunMaxRandomPortalDistance(PortalGunTier tier) {
+<span class="nc bnc" id="L353" title="All 3 branches missed.">        return switch (tier) {</span>
+<span class="nc" id="L354">            case PROTOTYPE -&gt; BLUE_MAX_RANDOM_PORTAL_DISTANCE.get();</span>
+<span class="nc" id="L355">            case RICK -&gt; GREEN_MAX_RANDOM_PORTAL_DISTANCE.get();</span>
+<span class="nc" id="L356">            case EVIL_MORTY -&gt; GOLD_MAX_RANDOM_PORTAL_DISTANCE.get();</span>
+        };
+    }
+
+    public static boolean gunAllowCrossDimension(PortalGunTier tier) {
+<span class="nc bnc" id="L361" title="All 3 branches missed.">        return switch (tier) {</span>
+<span class="nc" id="L362">            case PROTOTYPE -&gt; false;</span>
+<span class="nc" id="L363">            case RICK -&gt; GREEN_ALLOW_CROSS_DIMENSION.get();</span>
+<span class="nc" id="L364">            case EVIL_MORTY -&gt; GOLD_ALLOW_CROSS_DIMENSION.get();</span>
+        };
+    }
+
+    // [portalGun.gold.btc]
+    public static boolean btcAllowCrossSaves() {
+<span class="nc" id="L370">        return BTC_ALLOW_CROSS_SAVES.get();</span>
+    }
+
+    public static int btcEmergencyReturnDamage() {
+<span class="nc" id="L374">        return BTC_EMERGENCY_RETURN_DAMAGE.get();</span>
+    }
+
+    public static double btcEmergencyReturnExtraFE() {
+<span class="nc" id="L378">        return BTC_EMERGENCY_RETURN_EXTRA_FE.get();</span>
+    }
+
+    public static double btcEmergencyReturnExtraPortalFluid() {
+<span class="nc" id="L382">        return BTC_EMERGENCY_RETURN_EXTRA_PORTAL_FLUID.get();</span>
+    }
+
+    public static int btcEmergencyReturnCooldownTicks() {
+<span class="nc" id="L386">        return BTC_EMERGENCY_RETURN_COOLDOWN.get() * 20;</span>
+    }
+
+    // [emitter.Sub-Aether / Super-Aether]
+    public static int emitterCapacity(EmitterTier tier) {
+<span class="nc bnc" id="L391" title="All 2 branches missed.">        return tier == EmitterTier.SUPER_AETHER</span>
+<span class="nc" id="L392">                ? SUPER_AETHER_EMITTER_INTERNAL_FE.get()</span>
+<span class="nc" id="L393">                : SUB_AETHER_EMITTER_INTERNAL_FE.get();</span>
+    }
+
+    public static int maxEmitterRadius(EmitterTier tier) {
+<span class="nc bnc" id="L397" title="All 2 branches missed.">        return tier == EmitterTier.SUPER_AETHER</span>
+<span class="nc" id="L398">                ? SUPER_AETHER_EMITTER_MAX_RADIUS.get()</span>
+<span class="nc" id="L399">                : SUB_AETHER_EMITTER_MAX_RADIUS.get();</span>
+    }
+
+    public static int emitterStandardPerTickFE(EmitterTier tier) {
+<span class="nc bnc" id="L403" title="All 2 branches missed.">        return tier == EmitterTier.SUPER_AETHER</span>
+<span class="nc" id="L404">                ? SUPER_AETHER_EMITTER_STANDARD_FE.get()</span>
+<span class="nc" id="L405">                : SUB_AETHER_EMITTER_STANDARD_FE.get();</span>
+    }
+
+    public static EmitterCalculationMode emitterCalculationMode(EmitterTier tier) {
+<span class="nc bnc" id="L409" title="All 2 branches missed.">        return tier == EmitterTier.SUPER_AETHER</span>
+<span class="nc" id="L410">                ? SUPER_AETHER_EMITTER_MODE.get()</span>
+<span class="nc" id="L411">                : SUB_AETHER_EMITTER_MODE.get();</span>
+    }
+
+    // [generator.aether_crystal]
+    public static int generatorCapacity() {
+<span class="nc" id="L416">        return GENERATOR_INTERNAL_FE.get();</span>
+    }
+
+    public static int generatorAetherCrystalMinutes() {
+<span class="nc" id="L420">        return GENERATOR_AETHER_CRYSTAL_MINUTES.get();</span>
+    }
+
+    public static int generatorSubAetherCrystalMinutes() {
+<span class="nc" id="L424">        return GENERATOR_SUB_AETHER_CRYSTAL_MINUTES.get();</span>
+    }
+
+    public static int generatorSuperAetherCrystalMinutes() {
+<span class="nc" id="L428">        return GENERATOR_SUPER_AETHER_CRYSTAL_MINUTES.get();</span>
+    }
+
+    public static int generatorGenerateRate() {
+<span class="nc" id="L432">        return GENERATOR_GENERATE_RATE.get();</span>
+    }
+
+    public static int generatorOutputRate() {
+<span class="nc" id="L436">        return GENERATOR_OUTPUT_RATE.get();</span>
+    }
+
+    private ServerConfig() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

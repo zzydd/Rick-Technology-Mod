@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MenuOpenDataPayload.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.network</a> &gt; <span class="el_source">MenuOpenDataPayload.java</span></div><h1>MenuOpenDataPayload.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.network;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.network.NetworkEvent;
+
+import java.util.function.Supplier;
+
+/**
+ * Forge 1.20.1 menus cannot carry extra data through the menu-open packet
+ * (ClientboundOpenScreenPacket has no buffer). The server sends this packet
+ * immediately after opening a block-entity menu so the client-side menu can
+ * fill in the position and tier it cannot infer on its own. Packet ordering
+ * guarantees it is processed after the menu itself is created.
+ */
+<span class="fc" id="L16">public record MenuOpenDataPayload(int handOrdinal, BlockPos pos, int tier, int radius, int redstoneMode) {</span>
+    public static MenuOpenDataPayload decode(FriendlyByteBuf buffer) {
+<span class="fc" id="L18">        return new MenuOpenDataPayload(buffer.readVarInt(), buffer.readBlockPos(),</span>
+<span class="fc" id="L19">                buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt());</span>
+    }
+
+    public static void encode(MenuOpenDataPayload payload, FriendlyByteBuf buffer) {
+<span class="fc" id="L23">        buffer.writeVarInt(payload.handOrdinal);</span>
+<span class="fc" id="L24">        buffer.writeBlockPos(payload.pos);</span>
+<span class="fc" id="L25">        buffer.writeVarInt(payload.tier);</span>
+<span class="fc" id="L26">        buffer.writeVarInt(payload.radius);</span>
+<span class="fc" id="L27">        buffer.writeVarInt(payload.redstoneMode);</span>
+<span class="fc" id="L28">    }</span>
+
+    public static void handle(MenuOpenDataPayload payload, Supplier&lt;NetworkEvent.Context&gt; contextSupplier) {
+<span class="nc" id="L31">        NetworkEvent.Context context = contextSupplier.get();</span>
+<span class="nc" id="L32">        context.enqueueWork(() -&gt; ModNetworking.receiveMenuOpen(payload));</span>
+<span class="nc" id="L33">        context.setPacketHandled(true);</span>
+<span class="nc" id="L34">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

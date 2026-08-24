@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalGunTier.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.item.gun</a> &gt; <span class="el_source">PortalGunTier.java</span></div><h1>PortalGunTier.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.item.gun;
+
+import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
+
+<span class="fc" id="L5">public enum PortalGunTier {</span>
+<span class="fc" id="L6">    PROTOTYPE(&quot;prototype_portal_gun&quot;, 10_000, 1_000, 10, 2_000, false),</span>
+<span class="fc" id="L7">    RICK(&quot;rick_portal_gun&quot;, 500_000, 500, 100, Integer.MAX_VALUE, false),</span>
+<span class="fc" id="L8">    EVIL_MORTY(&quot;evil_morty_portal_gun&quot;, 1_000_000, 1_500, 150, Integer.MAX_VALUE, true);</span>
+
+    private final String itemId;
+    private final int defaultEnergyCapacity;
+    private final int defaultOpenEnergyCost;
+    private final int defaultFuelCapacity;
+    private final int defaultMaxRange;
+    private final boolean bypassesInterference;
+
+    PortalGunTier(
+            String itemId,
+            int defaultEnergyCapacity,
+            int defaultOpenEnergyCost,
+            int defaultFuelCapacity,
+            int defaultMaxRange,
+            boolean bypassesInterference
+<span class="fc" id="L24">    ) {</span>
+<span class="fc" id="L25">        this.itemId = itemId;</span>
+<span class="fc" id="L26">        this.defaultEnergyCapacity = defaultEnergyCapacity;</span>
+<span class="fc" id="L27">        this.defaultOpenEnergyCost = defaultOpenEnergyCost;</span>
+<span class="fc" id="L28">        this.defaultFuelCapacity = defaultFuelCapacity;</span>
+<span class="fc" id="L29">        this.defaultMaxRange = defaultMaxRange;</span>
+<span class="fc" id="L30">        this.bypassesInterference = bypassesInterference;</span>
+<span class="fc" id="L31">    }</span>
+
+    public String itemId() {
+<span class="nc" id="L34">        return itemId;</span>
+    }
+
+    // All gameplay numbers are server-configurable; the fields above only serve
+    // as documentation of the default values used by ServerConfig.
+    public int defaultEnergyCapacity() {
+<span class="nc" id="L40">        return ServerConfig.gunInternalFE(this);</span>
+    }
+
+    public int defaultOpenEnergyCost() {
+<span class="nc" id="L44">        return ServerConfig.gunPerPortalFE(this);</span>
+    }
+
+    public int defaultFuelCapacity() {
+<span class="nc" id="L48">        return ServerConfig.gunInternalPortalFluid(this);</span>
+    }
+
+    public boolean crossDimensional() {
+<span class="nc" id="L52">        return ServerConfig.gunAllowCrossDimension(this);</span>
+    }
+
+    public int defaultMaxRange() {
+<span class="nc" id="L56">        return ServerConfig.gunMaxPortalDistance(this);</span>
+    }
+
+    public boolean bypassesInterference() {
+<span class="nc" id="L60">        return bypassesInterference;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

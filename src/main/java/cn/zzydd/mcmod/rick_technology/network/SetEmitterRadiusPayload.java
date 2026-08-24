@@ -19,7 +19,7 @@ public record SetEmitterRadiusPayload(BlockPos pos, int radius, int redstoneMode
 
     public static void handle(SetEmitterRadiusPayload payload, Supplier<NetworkEvent.Context> contextSupplier) {
         NetworkEvent.Context context = contextSupplier.get();
-        context.enqueueWork(() -> ModNetworking.handleSetEmitterRadius(payload, context.getSender()));
+        context.enqueueWork(() -> ModNetworking.setEmitterRadius(payload, context.getSender()));
         context.setPacketHandled(true);
     }
 }

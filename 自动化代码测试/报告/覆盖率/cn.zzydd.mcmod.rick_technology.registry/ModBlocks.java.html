@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ModBlocks.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.registry</a> &gt; <span class="el_source">ModBlocks.java</span></div><h1>ModBlocks.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.registry;
+
+import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
+import cn.zzydd.mcmod.rick_technology.block.SubAetherEmitterBlock;
+import cn.zzydd.mcmod.rick_technology.block.AetherCrystalGeneratorBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+public final class ModBlocks {
+<span class="nc" id="L15">    public static final DeferredRegister&lt;Block&gt; BLOCKS =</span>
+<span class="nc" id="L16">            DeferredRegister.create(ForgeRegistries.BLOCKS, RickPortalTechnology.MOD_ID);</span>
+
+<span class="nc" id="L18">    public static final RegistryObject&lt;SubAetherEmitterBlock&gt; SUB_AETHER_EMITTER = BLOCKS.register(</span>
+            &quot;sub_aether_emitter&quot;,
+<span class="nc" id="L20">            () -&gt; new SubAetherEmitterBlock(BlockBehaviour.Properties.of()</span>
+<span class="nc" id="L21">                    .mapColor(MapColor.COLOR_PURPLE)</span>
+<span class="nc" id="L22">                    .strength(5.0F, 1200.0F)</span>
+<span class="nc" id="L23">                    .requiresCorrectToolForDrops()</span>
+<span class="nc" id="L24">                    .sound(SoundType.METAL)</span>
+<span class="nc" id="L25">                    .lightLevel(state -&gt; 5))</span>
+    );
+
+<span class="nc" id="L28">    public static final RegistryObject&lt;SubAetherEmitterBlock&gt; SUPER_AETHER_EMITTER = BLOCKS.register(</span>
+            &quot;super_aether_emitter&quot;,
+<span class="nc" id="L30">            () -&gt; new SubAetherEmitterBlock(BlockBehaviour.Properties.of()</span>
+<span class="nc" id="L31">                    .mapColor(MapColor.COLOR_MAGENTA)</span>
+<span class="nc" id="L32">                    .strength(6.0F, 1200.0F)</span>
+<span class="nc" id="L33">                    .requiresCorrectToolForDrops()</span>
+<span class="nc" id="L34">                    .sound(SoundType.METAL)</span>
+<span class="nc" id="L35">                    .lightLevel(state -&gt; 8))</span>
+    );
+
+<span class="nc" id="L38">    public static final RegistryObject&lt;AetherCrystalGeneratorBlock&gt; AETHER_CRYSTAL_GENERATOR = BLOCKS.register(</span>
+            &quot;aether_crystal_generator&quot;,
+<span class="nc" id="L40">            () -&gt; new AetherCrystalGeneratorBlock(BlockBehaviour.Properties.of()</span>
+<span class="nc" id="L41">                    .mapColor(MapColor.COLOR_CYAN)</span>
+<span class="nc" id="L42">                    .strength(5.0F, 1200.0F)</span>
+<span class="nc" id="L43">                    .requiresCorrectToolForDrops()</span>
+<span class="nc" id="L44">                    .sound(SoundType.METAL)</span>
+<span class="nc" id="L45">                    .lightLevel(state -&gt; 4))</span>
+    );
+
+<span class="nc" id="L48">    public static final RegistryObject&lt;Block&gt; AETHER_ORE = ore(&quot;aether_ore&quot;, MapColor.DEEPSLATE, 40.0F);</span>
+<span class="nc" id="L49">    public static final RegistryObject&lt;Block&gt; SUB_AETHER_ORE = ore(&quot;sub_aether_ore&quot;, MapColor.DEEPSLATE, 50.0F);</span>
+<span class="nc" id="L50">    public static final RegistryObject&lt;Block&gt; SUPER_AETHER_ORE = ore(&quot;super_aether_ore&quot;, MapColor.DEEPSLATE, 80.0F);</span>
+
+    private static RegistryObject&lt;Block&gt; ore(String name, MapColor color, float destroyTime) {
+<span class="nc" id="L53">        return BLOCKS.register(name, () -&gt; new Block(BlockBehaviour.Properties.of()</span>
+<span class="nc" id="L54">                .mapColor(color)</span>
+<span class="nc" id="L55">                .strength(destroyTime, 1200.0F)</span>
+<span class="nc" id="L56">                .requiresCorrectToolForDrops()</span>
+<span class="nc" id="L57">                .sound(SoundType.DEEPSLATE)));</span>
+    }
+
+    private ModBlocks() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

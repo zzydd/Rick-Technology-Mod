@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RickTechnologyClientApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.api</a> &gt; <span class="el_source">RickTechnologyClientApi.java</span></div><h1>RickTechnologyClientApi.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.api;
+
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+
+public final class RickTechnologyClientApi {
+<span class="nc" id="L11">    private static volatile PortalGunScreenExtension portalGunScreenExtension = PortalGunScreenExtension.NONE;</span>
+<span class="nc" id="L12">    private static volatile UnaryOperator&lt;ResourceLocation&gt; dimensionDisplayResolver = UnaryOperator.identity();</span>
+<span class="nc" id="L13">    private static volatile Function&lt;ResourceLocation, Optional&lt;ExternalSaveDisplayInfo&gt;&gt; externalSaveDisplayResolver =</span>
+<span class="nc" id="L14">            dimension -&gt; Optional.empty();</span>
+
+    public static void registerPortalGunScreenExtension(PortalGunScreenExtension extension) {
+<span class="nc" id="L17">        portalGunScreenExtension = Objects.requireNonNull(extension);</span>
+<span class="nc" id="L18">    }</span>
+
+    public static PortalGunScreenExtension portalGunScreenExtension() {
+<span class="nc" id="L21">        return portalGunScreenExtension;</span>
+    }
+
+    public static void registerDimensionDisplayResolver(UnaryOperator&lt;ResourceLocation&gt; resolver) {
+<span class="nc" id="L25">        dimensionDisplayResolver = Objects.requireNonNull(resolver);</span>
+<span class="nc" id="L26">    }</span>
+
+    public static ResourceLocation displayDimension(ResourceLocation dimension) {
+<span class="nc" id="L29">        return dimensionDisplayResolver.apply(dimension);</span>
+    }
+
+    public static void registerExternalSaveDisplayResolver(
+            Function&lt;ResourceLocation, Optional&lt;ExternalSaveDisplayInfo&gt;&gt; resolver) {
+<span class="nc" id="L34">        externalSaveDisplayResolver = Objects.requireNonNull(resolver);</span>
+<span class="nc" id="L35">    }</span>
+
+    public static Optional&lt;ExternalSaveDisplayInfo&gt; externalSaveDisplayInfo(ResourceLocation dimension) {
+<span class="nc" id="L38">        return externalSaveDisplayResolver.apply(dimension);</span>
+    }
+
+<span class="nc" id="L41">    public record ExternalSaveDisplayInfo(String name, String folder) {</span>
+    }
+
+    private RickTechnologyClientApi() {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

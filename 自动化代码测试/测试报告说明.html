@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Rick Technology 自动化测试 - 结果说明</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; background: #14171a; color: #e8eaed; padding: 24px 32px; max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; border-bottom: 1px solid #333; padding-bottom: 10px; }
+  h2 { font-size: 16px; color: #8ab4f8; margin-top: 26px; }
+  .box { background: #1e2328; border: 1px solid #333; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .pass { color: #4caf50; font-weight: bold; }
+  .fail { color: #f44336; font-weight: bold; }
+  a { color: #8ab4f8; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  li { margin: 6px 0; }
+  code { background: #2a2f36; padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<h1>🛠 Rick Technology 自动化测试 — 结果说明</h1>
+<p>一键脚本（<code>自动化代码测试\一键测试.bat</code>）跑完后，结果汇总显示在命令行窗口里：</p>
+<div class="box">
+  <p>单元测试 : <span class="pass">PASS</span> 或 <span class="fail">FAIL</span>（纯逻辑类，无需启动游戏）</p>
+  <p>GameTest : <span class="pass">PASS</span> 或 <span class="fail">FAIL</span>（真实游戏环境的服务端集成测试）</p>
+</div>
+
+<h2>📄 报告位置（一键脚本已汇总到「自动化代码测试\报告」）</h2>
+<ul>
+  <li><a href="报告/单元测试/index.html" target="_blank">单元测试报告</a> — 每个测试方法的通过/失败详情</li>
+  <li><a href="报告/覆盖率/index.html" target="_blank">代码覆盖率报告（英文原始页）</a> — 哪些代码被测试执行过</li>
+  <li><a href="报告/集成测试日志.log" target="_blank">集成测试日志</a> — GameTestServer 运行日志（All N required tests passed 即全过）</li>
+  <li><a href="报告/单元测试日志.log" target="_blank">单元测试构建日志</a> — 单元测试阶段的构建输出</li>
+</ul>
+<p>说明：原始报告在项目 <code>build/reports/</code> 与项目根 <code>build-gametest.log</code>；一键脚本每次跑完会把副本汇总到本目录 <code>报告/</code>，直接打开即可。</p>
+
+<h2>❓ 测试通过 = 游戏内没问题吗？</h2>
+<div class="box">
+  <p><b>不等于。</b>测试通过只说明：</p>
+  <ul>
+    <li>代码能编译（语法无误）</li>
+    <li>被测试的路径逻辑正确（当前覆盖约 1%：5 个纯逻辑类 + 3 个服务端场景）</li>
+  </ul>
+  <p>它<b>不能保证</b>：GUI、渲染、网络、客户端表现、组合操作、真实玩家习惯等未被覆盖的部分。
+  功能验收仍需按「测试任务/Rick Technology 完整测试v1」的人工清单 + 游戏内实测。</p>
+  <p>自动化测试的主要价值是<b>回归保护</b>：改代码后一键确认已知行为没被破坏。</p>
+</div>
+
+<h2>🧭 覆盖率报告怎么看</h2>
+<div class="box">
+  <ul>
+    <li><b>绿色</b> = 测试执行过的代码；<b>红色</b> = 没测到（缺口）</li>
+    <li>百分比按 5 种粒度统计：指令 / 分支 / 行 / 方法 / 类</li>
+    <li>点击每个类名可看逐行覆盖情况</li>
+  </ul>
+</div>
+
+</body>
+</html>

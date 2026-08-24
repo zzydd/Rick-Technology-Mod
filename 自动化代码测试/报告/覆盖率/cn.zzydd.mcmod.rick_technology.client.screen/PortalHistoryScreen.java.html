@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PortalHistoryScreen.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">RickPortalTechnology</a> &gt; <a href="index.source.html" class="el_package">cn.zzydd.mcmod.rick_technology.client.screen</a> &gt; <span class="el_source">PortalHistoryScreen.java</span></div><h1>PortalHistoryScreen.java</h1><pre class="source lang-java linenums">package cn.zzydd.mcmod.rick_technology.client.screen;
+
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryEntry;
+import cn.zzydd.mcmod.rick_technology.history.PortalHistoryStore;
+import cn.zzydd.mcmod.rick_technology.network.PortalHistoryListRequestPayload;
+import cn.zzydd.mcmod.rick_technology.network.PortalHistoryMutationPayload;
+import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
+import cn.zzydd.mcmod.rick_technology.portal.PortalStyle;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class PortalHistoryScreen extends Screen {
+    private static final int WIDTH = 380;
+    private static final int HEIGHT = 242;
+    private static final int ROW_HEIGHT = 34;
+    private static final int VISIBLE_ROWS = 5;
+<span class="nc" id="L29">    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern(&quot;yyyy-MM-dd HH:mm:ss&quot;)</span>
+<span class="nc" id="L30">            .withZone(ZoneId.systemDefault());</span>
+    private final PortalWaypointListScreen parent;
+    private final PortalGunScreen gunScreen;
+    private final InteractionHand hand;
+<span class="nc" id="L34">    private final List&lt;PortalHistoryEntry&gt; entries = new ArrayList&lt;&gt;();</span>
+    private int scroll;
+
+    public PortalHistoryScreen(PortalWaypointListScreen parent, PortalGunScreen gunScreen, InteractionHand hand) {
+<span class="nc" id="L38">        super(Component.translatable(&quot;gui.rick_technology.portal_history_title&quot;));</span>
+<span class="nc" id="L39">        this.parent = parent;</span>
+<span class="nc" id="L40">        this.gunScreen = gunScreen;</span>
+<span class="nc" id="L41">        this.hand = hand;</span>
+<span class="nc" id="L42">    }</span>
+
+<span class="nc" id="L44">    public InteractionHand hand() { return hand; }</span>
+
+    @Override
+    protected void init() {
+<span class="nc" id="L48">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L49">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L50">        addRenderableWidget(Button.builder(Component.translatable(&quot;gui.rick_technology.history_clear&quot;), button -&gt; {</span>
+<span class="nc bnc" id="L51" title="All 2 branches missed.">            if (entries.isEmpty()) return;</span>
+<span class="nc" id="L52">            minecraft.setScreen(new ClearConfirmScreen(confirmed -&gt; {</span>
+<span class="nc" id="L53">                minecraft.setScreen(this);</span>
+<span class="nc bnc" id="L54" title="All 2 branches missed.">                if (confirmed) ModNetworking.channel().sendToServer(new PortalHistoryMutationPayload(</span>
+                        PortalHistoryMutationPayload.Action.CLEAR, hand, PortalHistoryMutationPayload.NO_ID));
+<span class="nc" id="L56">            }, Component.translatable(&quot;gui.rick_technology.history_clear_title&quot;),</span>
+<span class="nc" id="L57">                    Component.translatable(&quot;gui.rick_technology.history_clear_prompt&quot;)));</span>
+<span class="nc" id="L58">        }).bounds(left + 300, top + 8, 70, 20).build());</span>
+<span class="nc" id="L59">        ModNetworking.channel().sendToServer(new PortalHistoryListRequestPayload(hand));</span>
+<span class="nc" id="L60">    }</span>
+
+    public void acceptEntries(List&lt;PortalHistoryEntry&gt; received) {
+<span class="nc" id="L63">        entries.clear();</span>
+<span class="nc" id="L64">        entries.addAll(received);</span>
+<span class="nc" id="L65">        clampScroll();</span>
+<span class="nc" id="L66">    }</span>
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (super.mouseClicked(mouseX, mouseY, button)) return true;</span>
+<span class="nc" id="L71">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L72">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        for (int row = 0; row &lt; VISIBLE_ROWS; row++) {</span>
+<span class="nc" id="L74">            int index = scroll + row;</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">            if (index &gt;= entries.size()) break;</span>
+<span class="nc" id="L76">            int y = top + 38 + row * ROW_HEIGHT;</span>
+<span class="nc bnc" id="L77" title="All 4 branches missed.">            if (mouseY &lt; y || mouseY &gt;= y + 30) continue;</span>
+<span class="nc" id="L78">            PortalHistoryEntry entry = entries.get(index);</span>
+<span class="nc bnc" id="L79" title="All 4 branches missed.">            if (mouseX &gt;= left + 208 &amp;&amp; mouseX &lt; left + 248) {</span>
+<span class="nc" id="L80">                playButtonSound();</span>
+<span class="nc" id="L81">                minecraft.setScreen(new PortalHistoryDetailScreen(this, entry));</span>
+<span class="nc" id="L82">                return true;</span>
+            }
+<span class="nc bnc" id="L84" title="All 4 branches missed.">            if (mouseX &gt;= left + 250 &amp;&amp; mouseX &lt; left + 284) {</span>
+<span class="nc" id="L85">                playButtonSound();</span>
+<span class="nc" id="L86">                gunScreen.applyHistoryEndpoint(entry.source());</span>
+<span class="nc" id="L87">                minecraft.setScreen(gunScreen);</span>
+<span class="nc" id="L88">                return true;</span>
+            }
+<span class="nc bnc" id="L90" title="All 4 branches missed.">            if (mouseX &gt;= left + 286 &amp;&amp; mouseX &lt; left + 320) {</span>
+<span class="nc" id="L91">                playButtonSound();</span>
+<span class="nc" id="L92">                gunScreen.applyHistoryEndpoint(entry.destination());</span>
+<span class="nc" id="L93">                minecraft.setScreen(gunScreen);</span>
+<span class="nc" id="L94">                return true;</span>
+            }
+<span class="nc bnc" id="L96" title="All 4 branches missed.">            if (mouseX &gt;= left + 322 &amp;&amp; mouseX &lt; left + 350) {</span>
+<span class="nc" id="L97">                playButtonSound();</span>
+<span class="nc" id="L98">                minecraft.setScreen(new ClearConfirmScreen(confirmed -&gt; {</span>
+<span class="nc" id="L99">                    minecraft.setScreen(this);</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">                    if (confirmed) ModNetworking.channel().sendToServer(new PortalHistoryMutationPayload(</span>
+<span class="nc" id="L101">                            PortalHistoryMutationPayload.Action.DELETE, hand, entry.id()));</span>
+<span class="nc" id="L102">                }, Component.translatable(&quot;gui.rick_technology.history_delete_title&quot;),</span>
+<span class="nc" id="L103">                        Component.translatable(&quot;gui.rick_technology.history_delete_prompt&quot;)));</span>
+<span class="nc" id="L104">                return true;</span>
+            }
+        }
+<span class="nc" id="L107">        return false;</span>
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+<span class="nc" id="L112">        scroll -= (int)Math.signum(delta);</span>
+<span class="nc" id="L113">        clampScroll();</span>
+<span class="nc" id="L114">        return true;</span>
+    }
+
+    private void clampScroll() {
+<span class="nc" id="L118">        scroll = Mth.clamp(scroll, 0, Math.max(0, entries.size() - VISIBLE_ROWS));</span>
+<span class="nc" id="L119">    }</span>
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+<span class="nc" id="L123">        graphics.fill(0, 0, width, height, 0x88000000);</span>
+<span class="nc" id="L124">        int left = (width - WIDTH) / 2;</span>
+<span class="nc" id="L125">        int top = (height - HEIGHT) / 2;</span>
+<span class="nc" id="L126">        graphics.fill(left, top, left + WIDTH, top + HEIGHT, 0xF0131B22);</span>
+<span class="nc" id="L127">        graphics.fill(left + 3, top + 3, left + WIDTH - 3, top + HEIGHT - 3, 0xFF24343D);</span>
+<span class="nc" id="L128">        graphics.drawString(font, title, left + 10, top + 13, 0xFFFFFFFF, false);</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">        for (int row = 0; row &lt; VISIBLE_ROWS; row++) {</span>
+<span class="nc" id="L130">            int index = scroll + row;</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            if (index &gt;= entries.size()) break;</span>
+<span class="nc" id="L132">            PortalHistoryEntry entry = entries.get(index);</span>
+<span class="nc" id="L133">            int y = top + 38 + row * ROW_HEIGHT;</span>
+<span class="nc" id="L134">            graphics.fill(left + 10, y, left + 370, y + 30, 0xFF10191E);</span>
+<span class="nc" id="L135">            graphics.fill(left + 15, y + 5, left + 23, y + 25, styleColor(entry.style()));</span>
+<span class="nc" id="L136">            graphics.drawString(font, TIME_FORMAT.format(Instant.ofEpochMilli(entry.createdAt())),</span>
+                    left + 29, y + 11, 0xFFD5E4EA, false);
+<span class="nc" id="L138">            drawMiniButton(graphics, left + 208, y + 5, 40,</span>
+<span class="nc" id="L139">                    Component.translatable(&quot;gui.rick_technology.history_detail&quot;));</span>
+<span class="nc" id="L140">            drawMiniButton(graphics, left + 250, y + 5, 34,</span>
+<span class="nc" id="L141">                    Component.translatable(&quot;gui.rick_technology.history_source&quot;));</span>
+<span class="nc" id="L142">            drawMiniButton(graphics, left + 286, y + 5, 34,</span>
+<span class="nc" id="L143">                    Component.translatable(&quot;gui.rick_technology.history_destination&quot;));</span>
+<span class="nc" id="L144">            drawMiniButton(graphics, left + 322, y + 5, 28, Component.literal(&quot;×&quot;));</span>
+        }
+<span class="nc" id="L146">        graphics.drawString(font, Component.translatable(&quot;gui.rick_technology.history_count&quot;,</span>
+<span class="nc" id="L147">                entries.size(), PortalHistoryStore.maximum()), left + 10, top + 218, 0xFFB9CED7, false);</span>
+<span class="nc" id="L148">        super.render(graphics, mouseX, mouseY, partialTick);</span>
+<span class="nc" id="L149">    }</span>
+
+    private int styleColor(PortalStyle style) {
+<span class="nc bnc" id="L152" title="All 3 branches missed.">        return switch (style) {</span>
+<span class="nc" id="L153">            case BLUE -&gt; 0xFF2FAEFF;</span>
+<span class="nc" id="L154">            case GREEN -&gt; 0xFF62F04B;</span>
+<span class="nc" id="L155">            case YELLOW -&gt; 0xFFFFD339;</span>
+        };
+    }
+
+    private void drawMiniButton(GuiGraphics graphics, int x, int y, int width, Component text) {
+<span class="nc" id="L160">        graphics.fill(x, y, x + width, y + 20, 0xFF56636A);</span>
+<span class="nc" id="L161">        graphics.drawCenteredString(font, text, x + width / 2, y + 6, 0xFFFFFFFF);</span>
+<span class="nc" id="L162">    }</span>
+
+    private void playButtonSound() {
+<span class="nc" id="L165">        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));</span>
+<span class="nc" id="L166">    }</span>
+
+<span class="nc" id="L168">    @Override public void renderBackground(GuiGraphics graphics) { }</span>
+<span class="nc" id="L169">    @Override public boolean isPauseScreen() { return false; }</span>
+<span class="nc" id="L170">    @Override public void onClose() { minecraft.setScreen(parent); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
