@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -18,6 +19,7 @@ public final class RickTechnologyApi {
     private static final ThreadLocal<Entity> EXTREME_TRANSITION = new ThreadLocal<>();
     private static volatile ExternalDimensionResolver externalDimensionResolver = (server, dimension) -> false;
     private static volatile ExternalDimensionAsyncPreparer externalDimensionAsyncPreparer = (server, dimension) -> null;
+    private static volatile Predicate<ResourceLocation> externalDimensionClassifier = dimension -> false;
     private static volatile ExtremePortalFootprintValidator extremePortalFootprintValidator =
             (centerX, centerZ, radius) -> true;
 
@@ -54,6 +56,19 @@ public final class RickTechnologyApi {
 
     public static void registerExternalDimensionResolver(ExternalDimensionResolver resolver) {
         externalDimensionResolver = java.util.Objects.requireNonNull(resolver);
+    }
+
+    /**
+     * Registers how an optional extension identifies its synthetic external-save
+     * dimensions. The parent uses this classification for gun-tier authorization
+     * before it asks the extension to mount or resolve any world.
+     */
+    public static void registerExternalDimensionClassifier(Predicate<ResourceLocation> classifier) {
+        externalDimensionClassifier = java.util.Objects.requireNonNull(classifier);
+    }
+
+    public static boolean isExternalDimension(ResourceLocation dimension) {
+        return externalDimensionClassifier.test(dimension);
     }
 
     public static boolean ensureDimensionAvailable(MinecraftServer server, ResourceLocation dimension) {

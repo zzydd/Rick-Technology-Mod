@@ -1,6 +1,7 @@
 package cn.zzydd.mcmod.rick_technology.network;
 
 import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
+import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.block.entity.SubAetherEmitterBlockEntity;
 import cn.zzydd.mcmod.rick_technology.block.entity.EmitterRedstoneMode;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
@@ -75,6 +76,12 @@ public final class ModNetworking {
                 || menu.hand() != payload.hand()) return;
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun)) return;
+
+        if (gun.tier() != PortalGunTier.EVIL_MORTY
+                && RickTechnologyApi.isExternalDimension(payload.dimension())) {
+            player.displayClientMessage(Component.translatable("message.rick_technology.target_rejected"), true);
+            return;
+        }
 
         // Server-side validation mirroring the checks applied when the portal is
         // actually fired: the dimension must not be blacklisted and the Y must be

@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import cn.zzydd.mcmod.rick_technology_btc.external.ExternalWorldManager;
+import cn.zzydd.mcmod.rick_technology_btc.external.ExternalDimensionId;
 import cn.zzydd.mcmod.rick_technology_btc.registry.BtcMenus;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.minecraft.server.MinecraftServer;
@@ -28,6 +29,8 @@ public final class RickTechnologyBeyondTheCurve {
                 ExtremeWorldgenPolicy::isPortalFootprintSafe);
         RickTechnologyApi.registerExternalDimensionResolver(ExternalWorldManager::ensureDimensionAvailable);
         RickTechnologyApi.registerExternalDimensionAsyncPreparer(ExternalWorldManager::prepareDimensionAsync);
+        RickTechnologyApi.registerExternalDimensionClassifier(
+                dimension -> ExternalDimensionId.parse(dimension).isPresent());
         modBus.addListener(BtcNetworking::register);
         BtcMenus.MENUS.register(modBus);
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Pre event) ->

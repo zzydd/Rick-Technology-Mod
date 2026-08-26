@@ -5,6 +5,7 @@ import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
 import cn.zzydd.mcmod.rick_technology.registry.ModEntities;
 import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
@@ -51,6 +52,13 @@ public final class PortalPairService {
         if (!runtime.active) return OpenResult.FAILED;
         ServerLevel sourceLevel = player.serverLevel();
         ResourceKey<Level> targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());
+        // External-save dimensions are a BTC-only Evil Morty capability. Repeat
+        // this check at the authoritative firing boundary even if an old item,
+        // history entry or crafted packet already contains a synthetic target.
+        if (gun.tier() != PortalGunTier.EVIL_MORTY
+                && RickTechnologyApi.isExternalDimension(target.dimension())) {
+            return OpenResult.FAILED;
+        }
         if (!ServerConfig.allowsPortalDimensions(gun.tier(), sourceLevel.dimension(), targetKey)) {
             return OpenResult.FAILED;
         }
