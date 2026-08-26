@@ -1,7 +1,9 @@
 package cn.zzydd.mcmod.rick_technology.client.screen;
 
+import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.history.PortalHistoryEntry;
 import cn.zzydd.mcmod.rick_technology.history.PortalHistoryStore;
+import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import cn.zzydd.mcmod.rick_technology.network.PortalHistoryListRequestPayload;
 import cn.zzydd.mcmod.rick_technology.network.PortalHistoryMutationPayload;
 import cn.zzydd.mcmod.rick_technology.network.ModNetworking;
@@ -105,12 +107,14 @@ public final class PortalHistoryScreen extends Screen {
                 return true;
             }
             if (mouseX >= left + 250 && mouseX < left + 284) {
+                if (!canApply(entry.source())) return true;
                 playButtonSound();
                 gunScreen.applyHistoryEndpoint(entry.source());
                 minecraft.setScreen(gunScreen);
                 return true;
             }
             if (mouseX >= left + 286 && mouseX < left + 320) {
+                if (!canApply(entry.destination())) return true;
                 playButtonSound();
                 gunScreen.applyHistoryEndpoint(entry.destination());
                 minecraft.setScreen(gunScreen);
@@ -162,9 +166,9 @@ public final class PortalHistoryScreen extends Screen {
             drawMiniButton(graphics, left + 208, y + 5, 40,
                     Component.translatable("gui.rick_technology.history_detail"));
             drawMiniButton(graphics, left + 250, y + 5, 34,
-                    Component.translatable("gui.rick_technology.history_source"));
+                    Component.translatable("gui.rick_technology.history_source"), canApply(entry.source()));
             drawMiniButton(graphics, left + 286, y + 5, 34,
-                    Component.translatable("gui.rick_technology.history_destination"));
+                    Component.translatable("gui.rick_technology.history_destination"), canApply(entry.destination()));
             drawMiniButton(graphics, left + 322, y + 5, 28, Component.literal("×"));
         }
         graphics.drawString(font, Component.translatable("gui.rick_technology.history_count",
@@ -181,8 +185,18 @@ public final class PortalHistoryScreen extends Screen {
     }
 
     private void drawMiniButton(GuiGraphics graphics, int x, int y, int width, Component text) {
-        graphics.fill(x, y, x + width, y + 20, 0xFF56636A);
-        graphics.drawCenteredString(font, text, x + width / 2, y + 6, 0xFFFFFFFF);
+        drawMiniButton(graphics, x, y, width, text, true);
+    }
+
+    private void drawMiniButton(GuiGraphics graphics, int x, int y, int width, Component text, boolean active) {
+        graphics.fill(x, y, x + width, y + 20, active ? 0xFF56636A : 0xFF343B3F);
+        graphics.drawCenteredString(font, text, x + width / 2, y + 6,
+                active ? 0xFFFFFFFF : 0xFF777777);
+    }
+
+    private boolean canApply(PortalHistoryEntry.Endpoint endpoint) {
+        return gunScreen.portalGunTier() == PortalGunTier.EVIL_MORTY
+                || !RickTechnologyApi.isExternalDimension(endpoint.dimension());
     }
 
     private void playButtonSound() {

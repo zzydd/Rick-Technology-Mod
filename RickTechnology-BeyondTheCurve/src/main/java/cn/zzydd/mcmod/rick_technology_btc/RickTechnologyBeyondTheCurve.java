@@ -1,6 +1,7 @@
 package cn.zzydd.mcmod.rick_technology_btc;
 
 import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
+import cn.zzydd.mcmod.rick_technology_btc.external.ExternalDimensionId;
 import cn.zzydd.mcmod.rick_technology_btc.external.ExternalWorldManager;
 import cn.zzydd.mcmod.rick_technology_btc.network.BtcNetworking;
 import cn.zzydd.mcmod.rick_technology_btc.registry.BtcMenus;
@@ -37,6 +38,8 @@ public final class RickTechnologyBeyondTheCurve {
                 ExtremeWorldgenPolicy::isPortalFootprintSafe);
         RickTechnologyApi.registerExternalDimensionResolver(ExternalWorldManager::ensureDimensionAvailable);
         RickTechnologyApi.registerExternalDimensionAsyncPreparer(ExternalWorldManager::prepareDimensionAsync);
+        RickTechnologyApi.registerExternalDimensionClassifier(
+                dimension -> ExternalDimensionId.parse(dimension).isPresent());
 
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
         BtcMenus.MENUS.register(modBus);
