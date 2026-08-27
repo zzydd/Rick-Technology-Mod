@@ -1,6 +1,5 @@
 package cn.zzydd.mcmod.rick_technology.menu;
 
-import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunData;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
@@ -70,9 +69,7 @@ public final class PortalGunMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.getItemInHand(hand).getItem() instanceof PortalGunItem gun && gun.tier() == tier
-                && (tier != PortalGunTier.RICK
-                || !RickTechnologyApi.isExternalDimension(player.level().dimension().location()));
+        return player.getItemInHand(hand).getItem() instanceof PortalGunItem gun && gun.tier() == tier;
     }
 
 }

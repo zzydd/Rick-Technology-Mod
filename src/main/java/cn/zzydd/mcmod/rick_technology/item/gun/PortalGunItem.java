@@ -11,7 +11,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
-import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.util.EnergyFormat;
 
 import java.util.List;
@@ -35,12 +34,6 @@ public final class PortalGunItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            if (tier == PortalGunTier.RICK
-                    && RickTechnologyApi.isExternalDimension(level.dimension().location())) {
-                serverPlayer.displayClientMessage(Component.translatable(
-                        "message.rick_technology.rick_gun_external_disabled"), true);
-                return InteractionResultHolder.fail(stack);
-            }
             PortalGunData.Target target = PortalGunData.target(stack, level.dimension().location());
             PortalGunData.Target menuTarget = target;
             int sourcePortalDistance = PortalGunData.sourcePortalDistance(stack);
