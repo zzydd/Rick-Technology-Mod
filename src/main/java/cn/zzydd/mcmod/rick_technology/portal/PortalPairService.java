@@ -52,6 +52,10 @@ public final class PortalPairService {
         if (!runtime.active) return OpenResult.FAILED;
         ServerLevel sourceLevel = player.serverLevel();
         ResourceKey<Level> targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());
+        if (gun.tier() == PortalGunTier.RICK
+                && RickTechnologyApi.isExternalDimension(sourceLevel.dimension().location())) {
+            return OpenResult.FAILED;
+        }
         // External-save dimensions are a BTC-only Evil Morty capability. Repeat
         // this check at the authoritative firing boundary even if an old item,
         // history entry or crafted packet already contains a synthetic target.

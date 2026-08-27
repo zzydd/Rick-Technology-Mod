@@ -89,6 +89,7 @@
   "gui.rick_technology.generator_idle": "§eIdle · No fuel",
   "message.rick_technology.target_saved": "§aTarget coordinates saved",
   "message.rick_technology.target_rejected": "§cInvalid target (dimension disabled or height out of range)",
+  "message.rick_technology.rick_gun_external_disabled": "§cThe Rick portal gun cannot be used inside a parallel save",
   "message.rick_technology.target_missing": "§6Coordinates are not set",
   "message.rick_technology.prototype_overload": "§c§lWarning: portal gun overload!",
   "message.rick_technology.interference_blocked": "§c§lSub-aether interference disrupted this teleport",

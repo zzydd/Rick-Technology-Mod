@@ -77,6 +77,12 @@ public final class ModNetworking {
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun)) return;
 
+        if (gun.tier() == PortalGunTier.RICK
+                && RickTechnologyApi.isExternalDimension(player.level().dimension().location())) {
+            player.displayClientMessage(Component.translatable(
+                    "message.rick_technology.rick_gun_external_disabled"), true);
+            return;
+        }
         if (gun.tier() != PortalGunTier.EVIL_MORTY
                 && RickTechnologyApi.isExternalDimension(payload.dimension())) {
             player.displayClientMessage(Component.translatable("message.rick_technology.target_rejected"), true);
@@ -278,6 +284,12 @@ public final class ModNetworking {
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun) || !PortalGunData.hasTarget(stack)) {
             player.displayClientMessage(Component.translatable("message.rick_technology.target_missing"), true);
+            return;
+        }
+        if (gun.tier() == PortalGunTier.RICK
+                && RickTechnologyApi.isExternalDimension(player.level().dimension().location())) {
+            player.displayClientMessage(Component.translatable(
+                    "message.rick_technology.rick_gun_external_disabled"), true);
             return;
         }
         if (player.getCooldowns().isOnCooldown(stack.getItem())) return;

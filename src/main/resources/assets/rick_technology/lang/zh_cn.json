@@ -89,6 +89,7 @@
   "gui.rick_technology.generator_idle": "§e设备待机·缺少燃料",
   "message.rick_technology.target_saved": "§a目标坐标已保存",
   "message.rick_technology.target_rejected": "§c目标坐标无效（维度被禁用或高度越界）",
+  "message.rick_technology.rick_gun_external_disabled": "§c瑞克传送枪无法在平行存档中使用",
   "message.rick_technology.target_missing": "§6未设置坐标",
   "message.rick_technology.prototype_overload": "§c§l警告：传送枪过载！",
   "message.rick_technology.interference_blocked": "§c§l亚以太干扰了本次传送",
