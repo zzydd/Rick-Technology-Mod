@@ -24,7 +24,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,11 +36,14 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
 public final class PortalPairService {
+    private static final long CHUNK_PREPARATION_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(60L);
     private static final Map<MinecraftServer, RuntimeState> STATES = new IdentityHashMap<>();
 
     public static OpenResult open(ServerPlayer player, ItemStack gunStack, PortalGunItem gun,
@@ -95,7 +97,7 @@ public final class PortalPairService {
             if (dimensionPreparation == null) return OpenResult.FAILED;
             return preparePending(player, gunStack, gun, target, hand, asynchronousResult,
                     sourceLevel, targetKey, sourcePlacement, targetPlacement, style,
-                    dimensionPreparation);
+                    dimensionPreparation, null);
         }
         if (!withinWorld(targetLevel, targetPlacement, style)) {
             return OpenResult.FAILED;
@@ -103,14 +105,14 @@ public final class PortalPairService {
 
         Set<ChunkPos> targetChunks = requiredChunks(targetPlacement);
         List<ChunkPos> missingTargetChunks = targetChunks.stream()
-                .filter(chunk -> !targetLevel.hasChunk(chunk.x, chunk.z))
+                .filter(chunk -> targetLevel.getChunkSource().getChunkNow(chunk.x, chunk.z) == null)
                 .toList();
         if (!missingTargetChunks.isEmpty()) {
-            CompletableFuture<Void> chunkPreparation =
-                    prepareChunksSequentially(server, targetLevel, missingTargetChunks);
+            ChunkPreparation chunkPreparation = new ChunkPreparation(
+                    server, targetLevel, missingTargetChunks);
             return preparePending(player, gunStack, gun, target, hand, asynchronousResult,
                     sourceLevel, targetKey, sourcePlacement, targetPlacement, style,
-                    chunkPreparation);
+                    chunkPreparation.future(), chunkPreparation);
         }
 
         return createPair(player, gunStack, gun, target, sourcePlacement, targetPlacement,
@@ -130,72 +132,89 @@ public final class PortalPairService {
                                              ServerLevel sourceLevel, ResourceKey<Level> targetKey,
                                              PortalPlacementService.Placement sourcePlacement,
                                              PortalPlacementService.Placement targetPlacement,
-                                             PortalStyle style, CompletableFuture<?> preparation) {
+                                             PortalStyle style, CompletableFuture<?> preparation,
+                                             @Nullable ChunkPreparation chunkPreparation) {
         MinecraftServer server = player.server;
         RuntimeState runtime = state(server);
-        if (!runtime.pendingOpenByOwner.add(player.getUUID())) return OpenResult.PREPARING;
+        if (!runtime.pendingOpenByOwner.add(player.getUUID())) {
+            if (chunkPreparation != null) chunkPreparation.cancel();
+            return OpenResult.PREPARING;
+        }
         Vec3 source = sourcePlacement.center();
         if (SubAetherInterference.strengthAt(sourceLevel, source.x, source.y, source.z)
                 .blocks(gun.tier().bypassesInterference())) {
             runtime.pendingOpenByOwner.remove(player.getUUID());
+            if (chunkPreparation != null) chunkPreparation.cancel();
             return OpenResult.FAILED;
         }
         PendingPair pendingPair = createPendingPair(player, target, sourcePlacement, targetPlacement,
                 sourceLevel, style);
         if (pendingPair == null) {
             runtime.pendingOpenByOwner.remove(player.getUUID());
+            if (chunkPreparation != null) chunkPreparation.cancel();
             return OpenResult.FAILED;
+        }
+        if (chunkPreparation != null) {
+            runtime.chunkPreparationByPair.put(pendingPair.pairId(),
+                    new PendingChunkPreparation(player.getUUID(), chunkPreparation));
         }
         player.getCooldowns().addCooldown(gunStack.getItem(), 10);
         preparation.whenComplete((ignored, error) -> server.execute(() -> {
-            if (!isCurrent(server, runtime)) return;
-            runtime.pendingOpenByOwner.remove(player.getUUID());
-            boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;
-            // The accepted request belongs to this exact stack, not to the hand slot.
-            // Switching hotbar slots while remote chunks generate must not invalidate
-            // an already visible, half-open portal. Dropping or replacing the stack
-            // still cancels the transaction.
-            boolean validStack = validPlayer && ownsExactStack(player, gunStack)
-                    && gunStack.getItem() == gun;
-            boolean unchangedRequest = validStack && player.serverLevel() == sourceLevel
-                    && target.equals(PortalGunData.target(
-                    gunStack, player.level().dimension().location()));
-            boolean enoughResources = validStack
-                    && PortalGunData.energy(gunStack) >= gun.tier().defaultOpenEnergyCost()
-                    && PortalGunData.fluid(gunStack) > 0;
-            ServerLevel resolvedTarget = server.getLevel(targetKey);
-            boolean opened = error == null && unchangedRequest && enoughResources
-                    && resolvedTarget != null
-                    && withinWorld(resolvedTarget, targetPlacement, style)
-                    && !isInterfered(sourceLevel, sourcePlacement, resolvedTarget, targetPlacement,
-                    gun.tier().bypassesInterference())
-                    && completePendingPair(player, gunStack, gun, pendingPair, resolvedTarget, style);
-            if (!opened) cancelPendingPair(pendingPair);
-            if (validPlayer) {
-                asynchronousResult.accept(opened);
+            try {
+                if (!isCurrent(server, runtime)) return;
+                runtime.pendingOpenByOwner.remove(player.getUUID());
+                boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;
+                // The accepted request belongs to this exact stack, not to the hand slot.
+                // Switching hotbar slots while remote chunks generate must not invalidate
+                // an already visible, half-open portal. Dropping or replacing the stack
+                // still cancels the transaction.
+                boolean validStack = validPlayer && ownsExactStack(player, gunStack)
+                        && gunStack.getItem() == gun;
+                boolean unchangedRequest = validStack && player.serverLevel() == sourceLevel
+                        && target.equals(PortalGunData.target(
+                        gunStack, player.level().dimension().location()));
+                boolean enoughResources = validStack
+                        && PortalGunData.energy(gunStack) >= gun.tier().defaultOpenEnergyCost()
+                        && PortalGunData.fluid(gunStack) > 0;
+                ServerLevel resolvedTarget = server.getLevel(targetKey);
+                boolean opened = error == null && unchangedRequest && enoughResources
+                        && resolvedTarget != null
+                        && withinWorld(resolvedTarget, targetPlacement, style)
+                        && !isInterfered(sourceLevel, sourcePlacement, resolvedTarget, targetPlacement,
+                        gun.tier().bypassesInterference())
+                        && completePendingPair(player, gunStack, gun, pendingPair, resolvedTarget, style);
+                if (!opened) cancelPendingPair(pendingPair);
+                if (validPlayer) {
+                    asynchronousResult.accept(opened);
+                }
+            } finally {
+                if (chunkPreparation != null) {
+                    finishChunkPreparation(runtime, pendingPair.pairId(), chunkPreparation);
+                }
             }
         }));
         return OpenResult.PREPARING;
     }
 
     /**
-     * World generation is asynchronous, but requesting every chunk touched by
-     * a portal at once can still saturate the integrated server's worldgen
-     * workers and make the client animation visibly hitch. Advancing the small
-     * footprint one chunk at a time trades a little preparation latency at
-     * chunk corners for a much lower CPU spike.
+     * Removes the preparation from the active session and releases every temporary
+     * target ticket. The operation is intentionally idempotent because normal
+     * completion, close, timeout and shutdown can converge during the same tick.
      */
-    private static CompletableFuture<Void> prepareChunksSequentially(
-            MinecraftServer server, ServerLevel level, List<ChunkPos> chunks) {
-        CompletableFuture<Void> preparation = CompletableFuture.completedFuture(null);
-        for (ChunkPos chunk : chunks) {
-            preparation = preparation.thenComposeAsync(ignored -> level.getChunkSource()
-                    .getChunkFuture(chunk.x, chunk.z, ChunkStatus.FULL, true)
-                    .thenApply(result -> null), server);
+    private static void finishChunkPreparation(RuntimeState runtime, UUID pairId,
+                                               ChunkPreparation preparation) {
+        PendingChunkPreparation current = runtime.chunkPreparationByPair.get(pairId);
+        if (current != null && current.preparation() == preparation) {
+            runtime.chunkPreparationByPair.remove(pairId);
         }
-        // A broken/custom generator must not leave the owner permanently pending,
-        // with an uncloseable half portal and an unsavable integrated server.
-        return preparation.orTimeout(60L, TimeUnit.SECONDS);
+        preparation.releaseTickets();
+    }
+
+    private static void cancelChunkPreparation(RuntimeState runtime, UUID pairId) {
+        PendingChunkPreparation pending = runtime.chunkPreparationByPair.remove(pairId);
+        if (pending == null) return;
+        runtime.pendingOpenByOwner.remove(pending.ownerId());
+        pending.preparation().cancel();
     }
 
     private static boolean ownsExactStack(ServerPlayer player, ItemStack expected) {
@@ -604,6 +623,7 @@ public final class PortalPairService {
     private static void beginClosing(MinecraftServer server, UUID pairId, @Nullable LivingEntity closer) {
         RuntimeState runtime = STATES.get(server);
         if (runtime == null || !runtime.active) return;
+        cancelChunkPreparation(runtime, pairId);
         Set<Endpoint> endpoints = runtime.endpointsByPair.get(pairId);
         if (endpoints == null || endpoints.isEmpty()) return;
         for (Endpoint endpoint : Set.copyOf(endpoints)) {
@@ -618,6 +638,10 @@ public final class PortalPairService {
         RuntimeState runtime = STATES.get(server);
         if (runtime == null) return;
         runtime.active = false;
+        for (PendingChunkPreparation pending : List.copyOf(runtime.chunkPreparationByPair.values())) {
+            pending.preparation().cancel();
+        }
+        runtime.chunkPreparationByPair.clear();
         runtime.activePairByOwner.clear();
         runtime.endpointsByPair.clear();
         runtime.endpointsByEntity.clear();
@@ -634,7 +658,11 @@ public final class PortalPairService {
      */
     public static void tickPortals(MinecraftServer server) {
         RuntimeState runtime = STATES.get(server);
-        if (runtime == null || !runtime.active || runtime.endpointsByEntity.isEmpty()) return;
+        if (runtime == null || !runtime.active) return;
+        for (PendingChunkPreparation pending : List.copyOf(runtime.chunkPreparationByPair.values())) {
+            pending.preparation().tick();
+        }
+        if (runtime.endpointsByEntity.isEmpty()) return;
         List<PortalEntity> portals = new ArrayList<>(runtime.endpointsByEntity.size());
         for (Endpoint endpoint : runtime.endpointsByEntity.values()) {
             PortalEntity portal = endpoint.portal();
@@ -663,7 +691,76 @@ public final class PortalPairService {
         private final Map<UUID, Endpoint> endpointsByEntity = new HashMap<>();
         private final Map<ResourceLocation, Map<Long, Set<UUID>>> portalIdsByChunk = new HashMap<>();
         private final Set<UUID> pendingOpenByOwner = new LinkedHashSet<>();
+        private final Map<UUID, PendingChunkPreparation> chunkPreparationByPair = new HashMap<>();
         private boolean active = true;
+    }
+
+    /**
+     * A bounded, server-thread-owned request for the target portal's one-to-four
+     * chunks. Tickets start generation; tick() only observes already completed FULL
+     * chunks through getChunkNow and therefore never waits on the server thread.
+     */
+    private static final class ChunkPreparation {
+        private final MinecraftServer server;
+        private final ServerLevel level;
+        private final UUID ticketOwner = UUID.randomUUID();
+        private final List<ChunkPos> chunks;
+        private final long deadlineNanos = System.nanoTime() + CHUNK_PREPARATION_TIMEOUT_NANOS;
+        private final CompletableFuture<Void> future = new CompletableFuture<>();
+        private boolean ticketsReleased;
+
+        private ChunkPreparation(MinecraftServer server, ServerLevel level, List<ChunkPos> chunks) {
+            this.server = server;
+            this.level = level;
+            this.chunks = List.copyOf(chunks);
+            try {
+                if (ModChunkTickets.acquirePreparationTickets(level, ticketOwner, this.chunks)) return;
+                future.completeExceptionally(new IllegalStateException(
+                        "Could not acquire target chunk preparation tickets"));
+            } catch (RuntimeException error) {
+                future.completeExceptionally(error);
+            }
+        }
+
+        private CompletableFuture<Void> future() {
+            return future;
+        }
+
+        private void tick() {
+            if (future.isDone()) return;
+            if (server.getLevel(level.dimension()) != level) {
+                fail(new IllegalStateException("Target level was unloaded during portal preparation"));
+                return;
+            }
+            if (System.nanoTime() >= deadlineNanos) {
+                fail(new TimeoutException("Portal target chunk preparation exceeded 60 seconds"));
+                return;
+            }
+            try {
+                for (ChunkPos chunk : chunks) {
+                    if (level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null) return;
+                }
+                future.complete(null);
+            } catch (RuntimeException error) {
+                fail(error);
+            }
+        }
+
+        private void cancel() {
+            releaseTickets();
+            future.completeExceptionally(new CancellationException("Portal chunk preparation cancelled"));
+        }
+
+        private void fail(Throwable error) {
+            releaseTickets();
+            future.completeExceptionally(error);
+        }
+
+        private void releaseTickets() {
+            if (ticketsReleased) return;
+            ticketsReleased = true;
+            ModChunkTickets.releasePreparationTickets(level, ticketOwner, chunks);
+        }
     }
 
     /** The portal registry stays authoritative even outside vanilla's packed entity-section range. */
@@ -677,6 +774,9 @@ public final class PortalPairService {
             PortalEntity sourcePortal, UUID pairId, UUID ownerId, UUID previousPairId,
             PortalPlacementService.Placement targetPlacement, PortalStyle style,
             PortalHistoryEntry historyEntry) {
+    }
+
+    private record PendingChunkPreparation(UUID ownerId, ChunkPreparation preparation) {
     }
 
     public enum OpenResult {

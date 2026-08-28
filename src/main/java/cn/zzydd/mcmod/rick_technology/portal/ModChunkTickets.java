@@ -8,9 +8,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
+import net.neoforged.neoforge.common.world.chunk.TicketHelper;
 import net.neoforged.neoforge.common.world.chunk.TicketSet;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -26,9 +28,43 @@ public final class ModChunkTickets {
     public static final TicketController PORTALS = new TicketController(
             ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "portal_endpoints"),
             PortalTicketLedger::validateLoadedTickets);
+    public static final TicketController PORTAL_PREPARATION = new TicketController(
+            ResourceLocation.fromNamespaceAndPath(RickPortalTechnology.MOD_ID, "portal_preparation"),
+            ModChunkTickets::discardLoadedPreparationTickets);
 
     public static void register(RegisterTicketControllersEvent event) {
         event.register(PORTALS);
+        event.register(PORTAL_PREPARATION);
+    }
+
+    static boolean acquirePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
+        Set<ChunkPos> acquired = new LinkedHashSet<>();
+        try {
+            for (ChunkPos chunk : chunks) {
+                if (!PORTAL_PREPARATION.forceChunk(level, owner, chunk.x, chunk.z, true, false)) {
+                    releasePreparationTickets(level, owner, acquired);
+                    return false;
+                }
+                acquired.add(chunk);
+            }
+            return true;
+        } catch (RuntimeException error) {
+            releasePreparationTickets(level, owner, acquired);
+            throw error;
+        }
+    }
+
+    static void releasePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
+        for (ChunkPos chunk : chunks) {
+            PORTAL_PREPARATION.forceChunk(level, owner, chunk.x, chunk.z, false, false);
+        }
+    }
+
+    /** Preparation tickets are temporary and must never survive a server restart. */
+    private static void discardLoadedPreparationTickets(ServerLevel level, TicketHelper tickets) {
+        for (UUID owner : tickets.getEntityTickets().keySet()) {
+            tickets.removeAllTickets(owner);
+        }
     }
 
     static void queueValidation(ServerLevel level, UUID owner, TicketSet tickets) {
