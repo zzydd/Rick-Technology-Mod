@@ -206,7 +206,7 @@ public final class PortalEntity extends Entity {
     }
 
     public boolean blocksEntities() {
-        return phase() == PHASE_STABLE && !transmissionEnabled() && !isRemoved();
+        return phase() != PHASE_CLOSING && !transmissionEnabled() && !isRemoved();
     }
 
     public double signedPlaneDistance(Vec3 point) {
@@ -294,7 +294,7 @@ public final class PortalEntity extends Entity {
         AABB box = entity.getBoundingBox();
         // Also used when the pair is active but this entity has no safe exit.
         // In that case the portal surface must fall back to a rigid wall.
-        if (phase() != PHASE_STABLE || isRemoved() || !wall.intersects(box)
+        if (phase() == PHASE_CLOSING || isRemoved() || !wall.intersects(box)
                 || !intersectsPassageCircle(box)) return;
 
         double[] shifts = {

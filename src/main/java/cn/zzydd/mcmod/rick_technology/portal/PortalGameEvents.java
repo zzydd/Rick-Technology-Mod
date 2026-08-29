@@ -57,9 +57,9 @@ public final class PortalGameEvents {
                 net.minecraft.util.Mth.clamp(moveDelta.z, -1024.0, 1024.0));
         var sweptBounds = entity.getBoundingBox().expandTowards(moveDelta).inflate(0.25);
         for (PortalEntity portal : PortalPairService.nearbyPortals(serverLevel, sweptBounds)) {
-            if (portal.phase() != PortalEntity.PHASE_STABLE) continue;
+            if (portal.phase() == PortalEntity.PHASE_CLOSING) continue;
             if (lockedExit != null && portal.getUUID().equals(lockedExit.getUUID())) continue;
-            if (portal.transmissionEnabled()) {
+            if (portal.phase() == PortalEntity.PHASE_STABLE && portal.transmissionEnabled()) {
                 if (!portal.crossedPassage(entity)) continue;
                 PortalTeleportService.TraversalResult result = PortalTeleportService.tryTeleport(entity, portal);
                 if (result == PortalTeleportService.TraversalResult.TELEPORTED) return;
