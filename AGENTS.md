@@ -113,4 +113,5 @@ BTC 是危险实验扩展。极远坐标和跨存档测试只能使用可丢弃�
 - 正式人工验收使用 `测试任务/Rick Technology 完整测试v1/` 的统一测试面板（22 组 321 项）记录结果；旧 Phase Markdown 只作历史/专项参考。
 - 当前处于发布前测试与修复阶段。主模组核心闭环、配置、坐标点、历史、进度、能源设备、矿物和世界生成均已实现；BTC 功能已实现但属于高风险实验。
 - 2026-08-25：主模组与 BTC 完整构建通过；游戏 mods（Forge 47.4.13）可正常启动（@Accessor/@Invoker 注入修复 + MapColor 修复后）。新增 3 个内部图标物品、3 个成就图标、主/BTC 模组 logo（绿色/金色传送门）。
+- 2026-08-29：对齐 1.21.1 区块准备重构——临时票据驱动 `ChunkPreparation`（ModChunkTickets 补 acquire/releasePreparationTickets、60s 超时、关闭/停服幂等取消）替代 `prepareChunksSequentially`；目标缺失区块改用 `getChunkNow` 探测；补 Rick 枪外部源维度守卫（`PortalPairService.open` + `ModNetworking.fire` + zh/en 键）；随机 y 对齐 `randomInclusive`。`gradlew.bat build` 通过，jar 已装入游戏 mods（git `2155245`，详见 DEVELOPMENT_HISTORY）。
 - 下一优先级：用统一测试面板完成主模组 1.0.1 与 BTC 0.0.1 的单人、专服、双客户端、保存重载和高风险回归（重点：历史分页、发射器/发电机极端配置、随机坐标极端范围、BTC 跨存档并发、F4、外部背包），再按证据修复发布阻断问题。
