@@ -12,6 +12,7 @@ import net.minecraftforge.common.world.ForgeChunkManager.TicketHelper;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -41,6 +42,36 @@ public final class ModChunkTickets {
 
     private static boolean forceChunk(ServerLevel level, UUID owner, int x, int z, boolean add, boolean ticking) {
         return ForgeChunkManager.forceChunk(level, RickPortalTechnology.MOD_ID, owner, x, z, add, ticking);
+    }
+
+    /**
+     * Temporary non-ticking tickets that start generation of the target portal's
+     * one-to-four chunks. Mirror of the 1.21.1 PORTAL_PREPARATION controller:
+     * the tickets are released by PortalPairService once preparation finishes,
+     * is cancelled or times out, and never survive a server restart (the
+     * validateLoadedTickets callback removes unknown owners).
+     */
+    static boolean acquirePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
+        Set<ChunkPos> acquired = new LinkedHashSet<>();
+        try {
+            for (ChunkPos chunk : chunks) {
+                if (!forceChunk(level, owner, chunk.x, chunk.z, true, false)) {
+                    releasePreparationTickets(level, owner, acquired);
+                    return false;
+                }
+                acquired.add(chunk);
+            }
+            return true;
+        } catch (RuntimeException error) {
+            releasePreparationTickets(level, owner, acquired);
+            throw error;
+        }
+    }
+
+    static void releasePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
+        for (ChunkPos chunk : chunks) {
+            forceChunk(level, owner, chunk.x, chunk.z, false, false);
+        }
     }
 
     public static void validateLoadedTickets(ServerLevel level, TicketHelper helper) {

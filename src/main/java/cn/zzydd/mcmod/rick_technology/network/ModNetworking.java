@@ -267,7 +267,7 @@ public final class ModNetworking {
         if (minX > maxX || minZ > maxZ) {
             return new int[]{player.getBlockX(), Mth.clamp(player.getBlockY(), minY, maxY), player.getBlockZ()};
         }
-        return new int[]{randomInclusive(random, minX, maxX), random.nextInt(minY, maxY + 1),
+        return new int[]{randomInclusive(random, minX, maxX), randomInclusive(random, minY, maxY),
                 randomInclusive(random, minZ, maxZ)};
     }
 
@@ -299,6 +299,12 @@ public final class ModNetworking {
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun) || !PortalGunData.hasTarget(stack)) {
             player.displayClientMessage(Component.translatable("message.rick_technology.target_missing"), true);
+            return;
+        }
+        if (gun.tier() == PortalGunTier.RICK
+                && RickTechnologyApi.isExternalDimension(player.level().dimension().location())) {
+            player.displayClientMessage(Component.translatable(
+                    "message.rick_technology.rick_gun_external_disabled"), true);
             return;
         }
         if (player.getCooldowns().isOnCooldown(stack.getItem())) return;
