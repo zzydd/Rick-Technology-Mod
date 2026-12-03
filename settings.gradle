@@ -12,6 +12,6 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.7.0'
 }
 
-rootProject.name = 'RickPortalTechnology'
+rootProject.name = 'RickTechnology-1.20.1-Forge'
 
 include('RickTechnology-BeyondTheCurve')
