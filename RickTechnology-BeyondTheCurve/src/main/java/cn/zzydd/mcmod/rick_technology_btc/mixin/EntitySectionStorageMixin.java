@@ -2,6 +2,7 @@ package cn.zzydd.mcmod.rick_technology_btc.mixin;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongSortedSet;
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.entity.EntityAccess;
@@ -14,6 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -44,6 +46,15 @@ abstract class EntitySectionStorageMixin<T extends EntityAccess> {
 
     private static final int SECTION_FIELD_MASK = 0x3FFFFF; // 22 bits
     private static final int SECTION_FIELD_SPAN = 0x400000; // 2^22
+
+    // 按区块加载、保存和卸载实体时，最后一列的闭区间上界是 Long.MAX_VALUE。
+    // 原版加一后回绕到 Long.MIN_VALUE，此时取集合尾部才能包含最后一个区段。
+    @Redirect(method = "getChunkSections", at = @At(value = "INVOKE",
+            target = "Lit/unimi/dsi/fastutil/longs/LongSortedSet;subSet(JJ)Lit/unimi/dsi/fastutil/longs/LongSortedSet;",
+            remap = false))
+    private LongSortedSet rickTechnologyBtc$chunkSectionRange(LongSortedSet ids, long from, long toExclusive) {
+        return toExclusive == Long.MIN_VALUE ? ids.tailSet(from) : ids.subSet(from, toExclusive);
+    }
 
     @Inject(method = "forEachAccessibleNonEmptySection", at = @At("HEAD"), cancellable = true)
     private void rickTechnologyBtc$avoidWrappedExtremeSectionRange(
