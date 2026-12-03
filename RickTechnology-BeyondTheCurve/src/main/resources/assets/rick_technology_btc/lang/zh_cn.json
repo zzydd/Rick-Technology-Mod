@@ -5,6 +5,7 @@
   "hud.rick_technology_btc.near_far_lands": "§6即将抵达边境之地",
   "hud.rick_technology_btc.far_lands": "§d边境之地",
   "hud.rick_technology_btc.near_code_limit": "§c§l崩溃警告：即将抵达代码上限",
+  "hud.rick_technology_btc.noise_coordinate": "§7噪声坐标 X: %s  Z: %s",
   "key.categories.rick_technology_btc": "瑞克科技：曲线之外",
   "key.rick_technology_btc.emergency_return": "紧急返回重生点",
   "message.rick_technology_btc.emergency_return_success": "§a§l紧急返回成功",
@@ -23,7 +24,7 @@
   "gui.rick_technology_btc.reason.dimension": "目标维度不存在",
   "gui.rick_technology_btc.reason.unmount": "旧存档未能安全卸载",
   "message.rick_technology_btc.mount_failed": "§c外部存档挂载失败：%s",
-  "message.rick_technology_btc.returning_to_main_save": "§e正在返回主存档以切换目标外部存档…"
-  ,"key.rick_technology_btc.external_inventory": "打开平行存档玩家背包"
-  ,"gui.rick_technology_btc.external_inventory": "平行存档玩家背包"
+  "message.rick_technology_btc.returning_to_main_save": "§e正在返回主存档以切换目标外部存档…",
+  "key.rick_technology_btc.external_inventory": "打开平行存档玩家背包",
+  "gui.rick_technology_btc.external_inventory": "平行存档玩家背包"
 }

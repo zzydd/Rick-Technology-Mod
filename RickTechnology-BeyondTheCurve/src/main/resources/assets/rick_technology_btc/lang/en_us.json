@@ -5,6 +5,7 @@
   "hud.rick_technology_btc.near_far_lands": "§6Approaching the Far Lands",
   "hud.rick_technology_btc.far_lands": "§dFar Lands",
   "hud.rick_technology_btc.near_code_limit": "§c§lCrash Warning: Approaching the Code Limit",
+  "hud.rick_technology_btc.noise_coordinate": "§7Noise coordinate X: %s  Z: %s",
   "key.categories.rick_technology_btc": "Rick Technology: Beyond the Curve",
   "key.rick_technology_btc.emergency_return": "Emergency Return to Respawn Point",
   "message.rick_technology_btc.emergency_return_success": "§a§lEmergency return complete",
@@ -23,7 +24,7 @@
   "gui.rick_technology_btc.reason.dimension": "Target dimension is unavailable",
   "gui.rick_technology_btc.reason.unmount": "The previous save could not be safely unmounted",
   "message.rick_technology_btc.mount_failed": "§cExternal save mount failed: %s",
-  "message.rick_technology_btc.returning_to_main_save": "§eReturning to the main save to switch external saves…"
-  ,"key.rick_technology_btc.external_inventory": "Open External-Save Player Inventory"
-  ,"gui.rick_technology_btc.external_inventory": "External-Save Player Inventory"
+  "message.rick_technology_btc.returning_to_main_save": "§eReturning to the main save to switch external saves…",
+  "key.rick_technology_btc.external_inventory": "Open External-Save Player Inventory",
+  "gui.rick_technology_btc.external_inventory": "External-Save Player Inventory"
 }

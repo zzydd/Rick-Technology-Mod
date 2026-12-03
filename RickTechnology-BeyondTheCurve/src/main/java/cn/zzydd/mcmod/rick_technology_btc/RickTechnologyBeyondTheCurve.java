@@ -17,6 +17,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import cn.zzydd.mcmod.rick_technology_btc.world.ExtremeServerLoadGuard;
 import cn.zzydd.mcmod.rick_technology_btc.world.ExtremeWorldgenPolicy;
+import cn.zzydd.mcmod.rick_technology_btc.world.FarLandsProbeCommand;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 @Mod(RickTechnologyBeyondTheCurve.MOD_ID)
 public final class RickTechnologyBeyondTheCurve {
@@ -45,6 +47,8 @@ public final class RickTechnologyBeyondTheCurve {
             ExtremeServerLoadGuard.shutdown(event.getServer());
             ExternalWorldManager.shutdown(event.getServer());
         });
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
+                FarLandsProbeCommand.register(event.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((LevelEvent.Save event) -> {
             if (event.getLevel() instanceof ServerLevel level) ExternalWorldManager.onLevelSave(level);
         });

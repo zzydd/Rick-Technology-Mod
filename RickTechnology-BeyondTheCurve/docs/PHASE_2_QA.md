@@ -30,21 +30,21 @@
 4. Inspect `run/client/logs/latest.log` for `[BTC_FARLANDS]`. A warning means that stage was skipped and its partial chunk was retained; it is useful diagnostic evidence, not by itself a failed test.
 5. Repeat at `X=-33554432`, then with Z beyond both positive and negative thresholds. Confirm the threshold works on either axis.
 6. Repeat in the Nether, End and one available mod dimension. The exact terrain differs by generator; failure may degrade to a partial or empty chunk, but must not leave portal control and world saving permanently stuck.
-7. Confirm no new structures, ores, trees, vegetation or normal mob-generation content appears in newly generated modern Far Lands chunks. Existing chunks are not part of this check.
+7. Structures, ores, trees, vegetation and mobs may now generate in modern Far Lands chunks. Record any `[BTC_FARLANDS]` stage warning with its exception; known overflow causes should be fixed at their source rather than suppressed.
 8. Close all portals, save and return to title, then reopen the test save. Confirm the save remains listed and loads. If the integrated server crashed during an experiment, fully close every development-client JVM before judging a temporarily locked save as missing.
 9. If the client crashes, freezes during saving, or leaves a portal request permanently pending, preserve `latest.log` and the crash report. Include all `[BTC_FARLANDS]` entries and the first exception that follows them. Record the result in the unified test panel.
 
-## Continuous virtual precision mapping
+## 64-bit noise-coordinate layers
 
-Use previously ungenerated coordinates; BTC never rewrites an existing chunk. Test a wall with the other horizontal axis near zero, then test a corner with both axes at the same distance:
+Use a fresh world; BTC never rewrites an existing chunk. On a dedicated or integrated server, `/rtbtc probe <x> <z>` (permission 4) generates the chunk and logs `[BTC_PROBE]` with the noise coordinate, surface height and block composition. Then verify visually with the Evil Morty gun:
 
-| Purpose | Wall target | Corner target |
-|---|---|---|
-| Mapping begins | `X=33554432, Z=0` | `X=33554432, Z=33554432` |
-| Early progression | `X=134217728, Z=0` | `X=134217728, Z=134217728` |
-| Packed-section regression | `X=536870912, Z=0` | `X=536870912, Z=536870912` |
-| Late progression | `X=1073741824, Z=0` | `X=1073741824, Z=1073741824` |
+| Real X (Z=0) | Expected |
+|---|---|
+| `100,000,200` → `100,002,000` | ordinary terrain, then the classic Far Lands wall |
+| `300,000,200` → `300,002,000` | walls become stretched caves |
+| `400,000,000` … `401,000,000` | reported pillar layer (visual confirmation pending) |
+| `500,100,000` → `500,400,000` | terrain fades; only water above lava remains |
 
-The effect now strengthens continuously rather than switching between named bands. At the packed-section regression coordinate, verify in particular that the destination chunks become visible, the old portal can close, entities continue updating and a new portal can be opened. Later coordinates may become mostly solid, empty, strongly repeated or visually unstable. A normal generation exception should be rate-limited under `[BTC_FARLANDS]` and degrade that stage instead of wedging the portal request. The signed-int endpoint has no artificial safety exclusion; do not use an important unbacked-up test world when exploring it.
+The HUD second line must show the matching noise coordinate. Also confirm `X=33,554,400` (guard chunk, vanilla aquifer) and a few points between `±1,073,741,824` and `±2,147,483,000` generate without `[BTC_FARLANDS]` warnings.
 
 Expected limitation: `VirtualMachineError`, native/render-driver failure and arbitrary third-party generator corruption cannot be safely recovered with Java exception handling and are not swallowed.

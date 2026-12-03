@@ -1,7 +1,6 @@
 package cn.zzydd.mcmod.rick_technology_btc.mixin;
 
 import cn.zzydd.mcmod.rick_technology_btc.RickTechnologyBeyondTheCurve;
-import cn.zzydd.mcmod.rick_technology_btc.world.ExtremeWorldgenContext;
 import cn.zzydd.mcmod.rick_technology_btc.world.ExtremeWorldgenPolicy;
 import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.util.StaticCache2D;
@@ -23,9 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Runs only the terrain-producing stages in modern Far Lands chunks. Individual
- * stage failures degrade to the partially generated (possibly empty) chunk so a
- * bad extreme coordinate cannot poison the complete server generation pipeline.
+ * Runs every vanilla generation stage near and inside the modern Far Lands, but
+ * lets an individual non-light stage failure degrade to the partially generated
+ * chunk instead of aborting the generation pipeline. Light failures stay fatal
+ * for the requesting future, and VM errors are never swallowed.
  */
 @Mixin(ChunkStep.class)
 abstract class ChunkStepMixin {
@@ -49,17 +49,8 @@ abstract class ChunkStepMixin {
         // storage mixins protect its known packed-coordinate hazards.
         if (target == ChunkStatus.FULL) return;
 
-        // Structures and decoration are intentionally disabled forever in the modern
-        // Far Lands. Only biomes, base noise, surface, carvers and light remain.
-        if (target == ChunkStatus.STRUCTURE_STARTS || target == ChunkStatus.STRUCTURE_REFERENCES
-                || target == ChunkStatus.FEATURES || target == ChunkStatus.SPAWN) {
-            completeStage(context, chunk, target);
-            cir.setReturnValue(CompletableFuture.completedFuture(chunk));
-            return;
-        }
-
         CompletableFuture<ChunkAccess> attempted;
-        try (var ignored = ExtremeWorldgenContext.enter(pos)) {
+        try {
             attempted = step.task().doWork(context, step, cache, chunk);
         } catch (Exception exception) {
             reportFailure(context, pos, target, exception);

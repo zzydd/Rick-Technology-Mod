@@ -1,6 +1,7 @@
 package cn.zzydd.mcmod.rick_technology_btc.client;
 
 import cn.zzydd.mcmod.rick_technology_btc.RickTechnologyBeyondTheCurve;
+import cn.zzydd.mcmod.rick_technology_btc.world.FarLandsNoiseCoordinates;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -48,6 +49,18 @@ public final class BoundaryHud {
         // The font shadow occupies one extra pixel below the glyphs, so a
         // one-pixel visual offset centers the complete rendered text in the panel.
         graphics.drawString(minecraft.font, message, centerX - width / 2, y + 1, 0xFFFFFFFF, true);
+
+        int blockX = (int)Math.floor(minecraft.player.getX());
+        int blockZ = (int)Math.floor(minecraft.player.getZ());
+        if (!FarLandsNoiseCoordinates.isMapped(blockX, blockZ)) return;
+        // Terrain here is vanilla noise sampled at these 64-bit coordinates.
+        Component noise = Component.translatable("hud.rick_technology_btc.noise_coordinate",
+                String.format(java.util.Locale.ROOT, "%,d", FarLandsNoiseCoordinates.map(blockX)),
+                String.format(java.util.Locale.ROOT, "%,d", FarLandsNoiseCoordinates.map(blockZ)));
+        int noiseWidth = minecraft.font.width(noise);
+        int noiseY = y + 19;
+        graphics.fill(centerX - noiseWidth / 2 - 7, noiseY - 4, centerX + noiseWidth / 2 + 7, noiseY + 13, PANEL_COLOR);
+        graphics.drawString(minecraft.font, noise, centerX - noiseWidth / 2, noiseY + 1, 0xFFFFFFFF, true);
     }
 
     private BoundaryHud() {
