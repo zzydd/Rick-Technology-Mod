@@ -22,6 +22,16 @@ abstract class EntityMixin {
         }
     }
 
+    // 1.21.1 读档直接夹取 Pos 后调用 setPosRaw，不经过 absMoveTo。
+    // 只有 X/Z 使用 ±30,000,512，Y 保留原版的独立范围。
+    @Redirect(method = "load", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D"))
+    private double rickTechnologyBtc$restoreSavedCoordinate(double value, double minimum, double maximum) {
+        if (maximum == 30_000_512.0D) {
+            return BoundaryAccess.clampHorizontal((Entity)(Object)this, value, minimum, maximum);
+        }
+        return Mth.clamp(value, minimum, maximum);
+    }
+
     @Redirect(
             method = {"absMoveTo(DDD)V", "absMoveTo(DDDFF)V"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D")
