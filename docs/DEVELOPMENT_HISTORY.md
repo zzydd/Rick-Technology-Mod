@@ -12,6 +12,7 @@
 - [2026-12-03 · 分段 64 位噪声、含水层与矿井修复](history/05-far-lands.md)
 - [迁移前项目记忆中的产品、架构与验收记录](history/PRE_MIGRATION.md)
 - [2026-12-04 · 工作树迁移、构建和验证边界](history/2026-12-04-worktree.md)
+- [2026-12-04 · BTC 实体索引、光照缓存、读档坐标与极远稳定性实测](history/2026-12-04-btc-extreme-stability.md)
 
 ## 原文与后续维护
 

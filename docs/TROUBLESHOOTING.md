@@ -2,6 +2,16 @@
 
 每条分别标明现场、原因、采用的处理及验证边界。原始日志分册见[开发历史](DEVELOPMENT_HISTORY.md)。
 
+## 在 X=33,554,500 附近暂停崩溃或提示网络协议错误
+
+先看第一个异常。若是 `Start element (9223372036853727232) is larger than end element (-9223372036854775808)`，对照 `EntitySectionStorage.getChunkSections`。客户端开始跟踪、服务端保存和卸载均调用这里。实际触发列可能离玩家几个区块，典型区块坐标为 (2,097,151, −1)。末端加一回绕时使用尾部集合，保留最大键。
+
+同一列在区段 Y=−1 还有一处不同机制的故障。若光照线程在 `LayerLightSectionStorage.getStoredLevel` 报空指针，先对照光照层底表和缓存读取结果。原版用合法键 `Long.MAX_VALUE` 标识空槽。修复只移动空槽标记，不能把光照失败标为成功。
+
+如果重进世界落在 X 或 Z 为 ±30,000,512 的位置，先检查原 NBT 的 Pos。1.21.1 的 `Entity.load` 直接在 `setPosRaw` 之前夹取三个轴，单独拦截 `absMoveTo` 不够。现有修复只在读档水平坐标上复用极远授权。此前已经保存为截断值的文件需要从其他证据找回原位置。
+
+[现场、修复与隔离世界实测](history/2026-12-04-btc-extreme-stability.md)保留失败尝试、光照读数和两次连续穿越的差异。
+
 ## 向未生成的区块开门时卡顿
 
 **第一次定位**　2026-08-28，spark 在 Server thread 上记录到 `getChunkFuture(FULL, true)` 进入 `managedBlock`，一次约 7.2 秒。把操作投给服务器执行器仍可能在主线程等待。C2ME 放大了耗时。
