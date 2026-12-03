@@ -17,6 +17,7 @@
 @rem
 
 @if "%DEBUG%"=="" @echo off
+@chcp 65001 >nul
 @rem ##########################################################################
 @rem
 @rem  Gradle startup script for Windows
@@ -38,37 +39,18 @@ for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 @rem Keep the Gradle user home inside the project folder so the 1.20.1 toolchain
 @rem never writes caches or distributions to the system drive. Override by setting
 @rem GRADLE_USER_HOME explicitly before invoking this script.
-if "%GRADLE_USER_HOME%"=="" set GRADLE_USER_HOME=%APP_HOME%\.gradle-home
+if "%GRADLE_USER_HOME%"=="" set "GRADLE_USER_HOME=%APP_HOME%\.gradle-home"
+set "JAVA_HOME=%APP_HOME%\.tools\jdk-17"
 
 @rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 
-@rem Find java.exe
-if defined JAVA_HOME goto findJavaFromJavaHome
-
-set JAVA_EXE=java.exe
-%JAVA_EXE% -version >NUL 2>&1
-if %ERRORLEVEL% equ 0 goto execute
-
-echo. 1>&2
-echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH. 1>&2
-echo. 1>&2
-echo Please set the JAVA_HOME variable in your environment to match the 1>&2
-echo location of your Java installation. 1>&2
-
-goto fail
-
-:findJavaFromJavaHome
-set JAVA_HOME=%JAVA_HOME:"=%
 set JAVA_EXE=%JAVA_HOME%/bin/java.exe
 
 if exist "%JAVA_EXE%" goto execute
 
 echo. 1>&2
-echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1>&2
-echo. 1>&2
-echo Please set the JAVA_HOME variable in your environment to match the 1>&2
-echo location of your Java installation. 1>&2
+echo ERROR: Install JDK 17 in "%JAVA_HOME%" for the Forge 1.20.1 worktree. 1>&2
 
 goto fail
 

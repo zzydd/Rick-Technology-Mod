@@ -1,5 +1,7 @@
 # Phase 2 QA
 
+> **历史清单**　当前紧急返回键为 F4。按配置扣除次数与 FE，触发伤害和冷却。下方的 F2、清零资源及早期地形设想仅用于追溯。Forge 的开发运行目录为本子工程的 `run/`。现行说明见 [BTC 架构](ARCHITECTURE.md)。
+
 ## Emergency return
 
 1. Open Controls and verify “Emergency Return to Respawn Point” exists under the expansion category and defaults to `F2`.

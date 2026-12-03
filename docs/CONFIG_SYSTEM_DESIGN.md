@@ -2,7 +2,7 @@
 
 状态：**[已实现]**——1.21.1 与 1.20.1 均已实施并游戏内验证（2026-08-24）；下方凡与 `ServerConfig` 实际代码冲突处以代码为准（见「BTC 键名修正」标注）。
 
-> 本文档是 Rick Technology 全面数值配置化的权威设计，**供 1.21.1 工程先行实施**（NeoForge `ModConfigSpec`，等价 Forge `ForgeConfigSpec` 写法），1.20.1 负责等价移植。1.21.1 参考工程：`D:\MinecraftDev\RickPortalTechnology`（只读）。
+> 本文档是全面数值配置化的设计定稿。最初由 1.21.1 先行实施（NeoForge `ModConfigSpec`），1.20.1 使用 `ForgeConfigSpec` 移植。迁移后参考分支为 `mc/1.21.1-neoforge`，本版的实际配置以本树 ServerConfig 为准。第 3.4、4 节留下的固定次数和缺少伤害项表述属于实施前方案，实际键见第 2 节 BTC 键名修正。
 > 实施后需同步更新 `AGENTS.md` 中与默认值相关的记录（见「四、与现有实现的差异」）。
 
 ## 一、目标与原则

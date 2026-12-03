@@ -1,5 +1,14 @@
 # Rick Technology 服务器配置测试清单
 
+## 当前执行口径（2026-12-04 核对）
+
+1. 找到目标存档的 `serverconfig/rick_technology-server.toml`。本版开发目录实有 `run/saves/<世界>/serverconfig/` 和 `run/world/serverconfig/`，分别对应集成服务器与默认专服世界。
+2. 用该存档实际生成的配置做对照。默认值为 `portalGun.closingDamageMode=NORMAL`。另行测试 MAX、OFF，最后恢复测试前的配置。
+3. `portalGun.blue.overloadBreaksBlocks` 控制方块破坏。跨维能力分别看 `portalGun.green.allowCrossDimension` 与 `portalGun.gold.allowCrossDimension`。黄色越界开关是 `portalGun.gold.allowBypassesWorldBorder`。发射器半径由各自分区的 `maxRadius` 控制。
+4. 用[配置设计](CONFIG_SYSTEM_DESIGN.md)、本版 ServerConfig 和统一验收面板确认操作与结果。原清单保留覆盖思路，不能照抄其中的历史键名和默认值。
+
+## 原 12 项清单全文（历史记录）
+
 状态：**[已实现]配置系统的配套测试清单**（2026-08-22 配置系统实施后）；当前功能验收仍以「测试任务/」统一测试面板 + 游戏内实测为准。
 
 本清单以最少重启次数覆盖当前全部限制配置。建议在专用测试服务器中执行；单人模式也可使用，但每轮修改配置后应完全退出世界并重启客户端，确保内置服务端重新读取配置。

@@ -1,5 +1,7 @@
 # 实验性功能扩展 — 设计总览
 
+> **设计存档**　以下为早期方案的原始记录。后来由 BTC 独立子项目实现，部分挂载时机和 API 决策已经变化。现行说明见 [BTC 架构](../../RickTechnology-BeyondTheCurve/docs/ARCHITECTURE.md)。
+
 > 状态：**仅设计存档，未实现**。本目录记录三个"史无前例"功能的完整设计，供后续实施参考。
 > 适用版本：Forge 1.20.1（47.4.22）+ Rick Technology 主模组。
 

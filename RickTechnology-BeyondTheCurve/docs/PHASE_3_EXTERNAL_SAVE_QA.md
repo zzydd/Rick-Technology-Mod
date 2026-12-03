@@ -1,5 +1,7 @@
 # Phase 3/4 — External save mount QA
 
+> **历史清单**　当前同一会话允许多源同时挂载。选择目标只编辑设置，最后一个玩家和门对引用释放后才保存并卸载。以下单挂载等旧步骤按当时环境理解。见 [BTC 架构](ARCHITECTURE.md)。
+
 Use disposable test saves first. This feature deliberately writes to the selected source save and creates no backup.
 
 1. Create two saves in the BTC development client's same `saves` directory with the exact same Minecraft and mod set.

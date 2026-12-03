@@ -64,3 +64,8 @@ Release/output/
 *.log
 logs/
 
+# Per-developer instructions
+/AGENTS.local.md
+/CLAUDE.local.md
+/.local/
+
