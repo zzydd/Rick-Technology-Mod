@@ -56,3 +56,8 @@ Release/release.properties
 Release/private/
 Release/work/
 Release/output/
+
+# Per-developer instructions
+/AGENTS.local.md
+/CLAUDE.local.md
+/.local/

@@ -1,14 +1,18 @@
 # Rick Technology 文档索引
 
 > 状态：`[当前权威]`  
-> 最近整理：2026-08-25
+> 2026-12-04 按 1.21.1 NeoForge 工作树整理
 
-本文档是 `docs/` 的统一入口。开始重要工作前先读根目录 [`AGENTS.md`](../AGENTS.md)，再按任务完整阅读相关文档。发现实质冲突时不得自行拼接结论，应核对证据并交由用户决定。
+本版开发从 [AGENTS.md](../AGENTS.md) 和 [README.md](../README.md) 开始。公共规则在总目录，单独检出时可读 `git show main:CONTRIBUTING.md`。旧文档的“当前”按记录日期理解，现行说明见本版架构与实现状态。
+
+开始重要工作前按任务完整阅读相关文档。有实质冲突时列明来源、证据和行为影响，由相应维护者确认。
 
 ## 当前文档
 
 | 文档 | 状态 | 权威范围 |
 |---|---|---|
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | 当前排错 | 动画与区块等待、极远地形、区段追踪、菜单同步和 IDEA 导入 |
+| [history/2026-12-04-worktree.md](history/2026-12-04-worktree.md) | 迁移验证 | 原分支、构建任务、JAR 和未验证范围 |
 | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) | `[当前权威]` | 当前版本、实现能力、默认行为、验证状态和风险 |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | `[当前权威]` | 主模组架构、状态机、服务端权威、持久化和渲染边界 |
 | [`RECIPES_AND_ENERGY.md`](RECIPES_AND_ENERGY.md) | `[当前权威]` | 命名、矿物加工、配方、传送液与能源设计 |
@@ -30,7 +34,11 @@ BTC 扩展：
 
 ## 历史 Phase 文档
 
-`PHASE_1_*`、`PHASE_2_UI_ENERGY_QA.md` 和 `PHASE_2_PORTAL_ENTITY_QA.md` 记录早期视觉与功能验收。它们保留参考价值，但其中“尚未实现”、旧按键、旧版本号、临时声音或 Potion/酿造方案不描述当前产品。
+早期视觉与功能验收中的“尚未实现”、旧按键、旧版本号、临时声音和 Potion 方案仅代表当时。两版相同的正文、9 张概念图与审查规范汇入 `main:docs/archive/README.md`。本树保留原路径索引和不同的记录。
+
+- [Prototype](PHASE_1_VISUAL_QA.md)、[Rick](PHASE_1_RICK_VISUAL_QA.md)、[Evil Morty](PHASE_1_EVIL_MORTY_VISUAL_QA.md)、[材料](PHASE_1_MATERIALS_VISUAL_QA.md)、[概念图入口](concepts/README.md)
+- [合成旧方案](PHASE_1_CRAFTING_BREWING_QA.md)、[UI 与能源](PHASE_2_UI_ENERGY_QA.md)、[实体与动画](PHASE_2_PORTAL_ENTITY_QA.md)、[旧总清单](测试清单.md)
+- [迁移前产品和验收快照](history/PRE_MIGRATION.md)、[专项结果原文](../测试任务/Rick%20Technology%20稳定性与历史分页专项回归v1/result/result.md)
 
 `测试清单.md` 是早期重复副本，已由 `FINAL_ACCEPTANCE_TEST_CHECKLIST.md` 和统一测试面板取代，不再记录新结果。
 

@@ -1,115 +1,23 @@
-# Rick Technology — Agent 项目记忆
+# Rick Technology · 1.21.1 · NeoForge
 
-> 状态：`[当前权威]`  
-> 最近同步：2026-08-25  
-> 文档入口：[`docs/README.md`](docs/README.md)
+这是 `mc/1.21.1-neoforge` 的版本工程。主模组 `rick_technology` 在 `src/`，可选附属 `rick_technology_btc` 在 `RickTechnology-BeyondTheCurve/`。主模组能独立运行，BTC 必须依赖同版本主模组。工具链为 NeoForge 21.1.244、ModDevGradle 2.0.143、Gradle 9.2.1、Java 21。
 
-本文件只保留未来 Agent 开始工作前必须快速掌握的事实、约束和当前状态，不承担完整架构、测试步骤或编年日志职责。执行重要设计、编码、资源制作、构建、调试或审查前，必须完整阅读本文件、`docs/README.md` 以及入口标出的相关权威文档。
+## 先定位，再修改
 
-用户可直接修改本文件。用户最新且经过技术对齐的明确决定优先；若本文件、详细文档、代码、测试结果或当前请求冲突，必须说明影响并交由用户决定，不得静默选边。
+1. 运行 `git worktree list`、`git status -sb`、`git branch --show-current`。确认当前是本版本线或从它派生的任务分支。两个版本独立演进，只处理当前任务指定的版本。
+2. 共享 Git 规则对所有人和 AI 生效。找到 `main` 所在总目录，读其 `AGENTS.md`、`CONTRIBUTING.md` 和 `docs/README.md`。没有本地 `main` 工作目录时，用 `git show main:CONTRIBUTING.md` 或 `git show origin/main:CONTRIBUTING.md` 查看已有引用。总目录或本树如有 `AGENTS.local.md`，仅在相应本地副本使用，禁止纳入 Git。
+3. 读[本版文档地图](docs/README.md)、[实现状态](docs/PROJECT_STATUS.md)和本次相关的设计。保留他人修改，在本树审阅并暂存本次改动。公共文档另在 `main` 提交，代码变更合回 `mc/1.21.1-neoforge`。
+4. 提交写明版本、模块、原因、实际验证和未覆盖范围。移植记录源提交及必要差异。运行世界、日志、发布目录、个人规则和开发缓存留在本地。
 
-## 1. 项目身份
+## 版本约束
 
-| 项目 | 当前值 |
-|---|---|
-| 展示名称 | Rick Technology / 瑞克科技 |
-| 主 Mod ID / 包名 | `rick_technology` / `cn.zzydd.mcmod.rick_technology` |
-| Minecraft / NeoForge | `1.21.1` / `21.1.244` |
-| ModDevGradle / Gradle / Java | `2.0.143` / `9.2.1` / `21` |
-| 主模组版本 | 测试 `1.0.1`；正式发布目标 `1.1.0` |
-| 作者 / 许可证 | ZZYDD / All Rights Reserved |
+- 服务端拥有坐标、配置、扣费、历史、设备和票据状态。客户端只提交意图和展示结果。跨维、跨存档、越界和异步回调须按当前服务器会话确认。见[主模组架构](docs/ARCHITECTURE.md)。
+- 状态存储使用 Data Components 与 Attachments。入口进入稳定阶段后再申请目标区块临时票据。准备中的门阻挡实体。
+- BTC 使用分段 64 位噪声坐标。保留原版 2²⁵ 以内的噪声计算。更新 BTC 版本时同时核对 neoforge.mods.toml 的字面值。
+- [BTC 架构](RickTechnology-BeyondTheCurve/docs/ARCHITECTURE.md)涵盖越界、紧急返回和外部存档。极远坐标和跨存档只用可丢弃或已备份的存档。
 
-可选扩展 Rick Technology: Beyond the Curve 位于 `RickTechnology-BeyondTheCurve/`，Mod ID 为 `rick_technology_btc`，包名为 `cn.zzydd.mcmod.rick_technology_btc`，独立测试版本 `0.0.1`。主模组与 BTC 版本独立；BTC 强依赖主模组，主模组不得反向依赖 BTC。
+## 运行和记录
 
-项目是非商用《Rick and Morty》同人 Mod。模型、贴图、声音和文案采用原创或自行制作的近似表达，不直接分发影视原始资产。
+从本目录使用 Gradle Wrapper 和 Java 21。 Java 改动至少编译相关模块，完整交付使用 `.\gradlew.bat build :RickTechnology-BeyondTheCurve:build`。单独运行主模组用 `:runClient`，同时加载 BTC 用 `:RickTechnology-BeyondTheCurve:runClient`。更多任务见 [README](README.md)。
 
-## 2. 长期产品约束
-
-- 视觉体验是核心产品内容。Prototype、Rick、Evil Morty 三把枪使用独立几何、贴图、轮廓和视角参数，不能共用模型换色。
-- 传送门按确认设计共用正圆几何、旋涡纹理和动画，仅改变蓝、绿、金三种运行时颜色。
-- 枪械与科技组件使用项目自有低分辨率像素贴图；原版方块纹理不得作为正式枪械表面。
-- 不使用 GeckoLib。枪使用 Blockbench 与 NeoForge 标准烘焙模型管线；传送门使用 `PortalEntity` 和专用渲染器。
-- 第一版不引入自定义 Shader；优先保证普通渲染、双面显示和光影兼容。
-- 未经用户批准，不引入新 Mod、Java/Python 库或其他外部依赖。
-
-## 3. 当前玩法基线
-
-### 3.1 传送枪与门
-
-- 三把枪为 Prototype（蓝）、Rick（绿）、Evil Morty（黄）。每次成功开启一对双向门；每位玩家默认一对活动门，新门原子替换旧门。
-- 默认最长开放 30 秒；关闭键可修改，默认 `X`，不要求继续手持枪。
-- 门有效直径 3 格，发光外缘约 3.3 格；门面是不透明双面正圆。开启约 14 tick，关闭约 9 tick，正式 OGG 音效已接入。
-- 入口命中方块时贴附命中面；未命中时按枪内 `1..32` 格开门距离凭空生成。方向吸附到六个标准方向。
-- 终端方向保存为垂直或水平。Prototype 只能同维度，默认最大距离 2,000 格；Rick 与 Evil Morty 默认允许跨维度。
-- 完全封死时门正常显示并成为刚性不可穿越状态；准备/离门防回传状态允许穿过但不传送。
-- 传送成功后以实体离开门面解除防回传，不使用固定时间冷却。
-- 目标新区块串行异步准备 `FULL`：入口先展示并提示区块生成中；目标就绪后创建终端、原子扣费并启用。失败/超时关闭半门且不扣费。
-- 门存活期间只强加载端点所需最小区块集合，通常 1 个、跨区块边界时最多 4 个；关闭后立即释放。
-- Prototype 资源充足但超限时爆炸、清空资源并造成 40 点基础伤害；是否破坏方块由配置控制。
-
-### 3.2 资源、设备和玩家数据
-
-- 服务端是坐标、维度、FE、传送液、扣费、伤害、票据、坐标点、历史和设备状态的唯一权威。
-- ItemStack 状态使用 1.21.1 Data Components；FE 使用标准 `IEnergyStorage`。
-- 传送液是普通合成物品，不使用 Potion/酿造。副手持枪、主手持匹配液体右键装填；剩余次数大于 10% 时拒绝，否则消耗整瓶补满。
-- 亚以太发射器阻止 Prototype/Rick；超以太发射器阻止全部枪。设备只登记已加载的自身，不强加载整个屏蔽区域。
-- 发射器默认最大半径为 1,000 / 5,000 格；实际范围、容量、基准能耗和公式读取配置。
-- 以太晶体发电机拥有燃料槽、枪充电槽、FE 缓冲和对外输出；燃料与缓冲随方块物品保存。
-- 坐标点和历史按玩家、服务器/存档保存。坐标点支持搜索、颜色、名称/时间/自定义排序和升降；历史最多可配置 10,000 条，网络每页 100 条。
-- 历史在门对成功创建并扣费后按 `pairId` 记录一次，不因反复穿越重复记录。
-- 三个开门进度使用内部隐藏物品 `blue_portal_icon`、`green_portal_icon`、`yellow_portal_icon`，不加入创造页签且无配方。
-
-### 3.3 当前默认安全配置
-
-- `closingDamageMode=NORMAL`：普通生物与非创造玩家会被夹断；`OFF` 禁用，`MAX` 也能杀死创造玩家。
-- 黄色枪 `allowBypassesWorldBorder=true`；Prototype `overloadBreaksBlocks=true`。
-- 绿/金枪 `allowCrossDimension=true`，维度黑名单为空；BTC `allowCrossSaves=true`。
-- 配置是服务端权威。GUI 提交超限值后应立即显示服务端实际夹取值。
-- 完整配置键和范围以 `ServerConfig.java` 与生成的 `rick_technology-server.toml` 为准。
-
-## 4. 架构边界
-
-- 主类只装配注册、配置和事件。客户端只处理按键、Screen、渲染、动画和展示缓存；每个游戏状态 C2S 请求都由服务器重新校验。
-- `PortalPairService` 管理门对事务、索引、异步准备与关闭；`PortalPlacementService` 管入口定位；`PortalTeleportService` 管穿越与安全出口；`PortalEntity` 管端点生命周期；`PortalTicketLedger` 管持久票据台账。
-- 活动门、端点索引和 pending 请求按 `MinecraftServer` 会话隔离。停服先使会话失效，旧异步回调不得进入新会话。
-- FE、燃料等大整数经菜单同步时拆为高低 16 位，禁止直接放入单个原版 `DataSlot`。
-- 运行时索引保存实时端点引用；极端坐标不能依赖 `ServerLevel.getEntity(UUID)` 重新进入不可靠的实体区段索引。
-- 主模组仅通过 `cn.zzydd.mcmod.rick_technology.api` 和客户端扩展钩子服务 BTC。
-- 被新方案完全取代且无兼容职责的代码应删除，不保留死分支、旧枚举或空实现。
-
-详细架构见 `docs/ARCHITECTURE.md`；BTC 专属架构见 `RickTechnology-BeyondTheCurve/docs/ARCHITECTURE.md`。
-
-## 5. BTC 当前边界
-
-- BTC 必须客户端和服务端同时安装。只为得到主模组黄色越界授权的实体解除边界外交互、移动和碰撞限制。
-- 黄色授权可使用完整有符号 `int` 水平坐标范围；`2,147,483,000+` 只有红色 HUD 警告，不是人为禁区。
-- `33,554,432` 起是实验性现代边境之地，以内完全原版。实现不改噪声数学：只在该区域取消 `PerlinNoise.wrap` 并把方块坐标替换为分段 1:1 的 64 位噪声坐标（`FarLandsNoiseCoordinates`），各层分别对准约 12,550,822 / 10.04 亿 / 42.2 亿 / 54 亿 / 168.7 亿 / 540 亿；不承诺可玩性、第三方生成器兼容或末端坐标稳定性。
-- 边境区运行全部生成阶段（含结构、装饰、刷怪）。已知报错优先从根因修复（矿井中点 int 溢出、含水层 26 位打包坐标）；其余非光照阶段异常限次记录并降级，光照失败不得伪装成功，`VirtualMachineError` 不吞掉。`/rtbtc probe <x> <z>`（OP 4）可在服务端直接生成并统计远端区块。
-- 极远实体区段、区块跟踪、持久坐标和客户端光照有定向保护；目标是防卡死/坏档，不是修复距离现象。
-- 紧急返回默认 `F4`，仅主手持枪有效；默认消耗 10 倍传送液、50 倍开门 FE，造成配置伤害并施加 5 分钟物品冷却。
-- 外部存档仅用于集成服务器。候选来自同一实例 `saves`，版本和内容 Mod 集合必须兼容且无外部锁；源存档直接实时读写，不复制、不自动备份。
-- 跨存档始终是 Evil Morty 枪的专属能力。Rick 枪可以在外部存档中打开界面并编辑普通设置，但不能把外部存档作为目标，也不能在外部存档中发射。
-- 多个外部存档可并发挂载；同源准备共享任务。有玩家或活动门引用时保持挂载，引用归零后保存释放。
-- 外部同 UUID 背包默认键 `O`。单人主玩家同步 `level.dat/Data/Player` 与 `playerdata/<UUID>.dat`；无数据时打开空界面，未修改不写回。
-
-BTC 是危险实验扩展。极远坐标和跨存档测试只能使用可丢弃或由用户自行备份的存档。
-
-## 6. 工具、协作和文档规则
-
-- 默认中文沟通；保留用户已有和无关修改。授权不扩展到顺手重构、依赖升级、发布或远程操作。
-- 发现范围外缺陷时只报告证据、影响和建议，等待用户决定，不静默修复。
-- 文件修改优先 `apply_patch`；搜索优先 `rg` / `rg --files`。
-- 本项目必须使用本地 Git 记录授权修改：工作前检查状态，验证后只提交本任务涉及的文件或 hunk，并在提交正文记录 Agent、模型、变更摘要和验证结果。不得把构建产物、运行世界、测试客户端/服务端或日志纳入版本库。
-- 不安装全局 Python 包。Python 只能使用项目 `.venv-tools/`；当前 `tools/tint_portal_texture.py` 只依赖标准库。
-- `Release/` 混淆/签名流程未实装、未验证、当前忽略；普通构建不得依赖或执行。
-- 不擅自发布、上传、创建远程仓库、访问 Git 远端或修改机器级环境。
-- 当前事实写入本文件或 `docs/PROJECT_STATUS.md`；详细设计写入对应架构/设计文档；关键历史写入 `docs/DEVELOPMENT_HISTORY.md`，不要继续在本文件堆编年日志。
-
-## 7. 构建、测试与当前状态
-
-- 使用 Gradle Wrapper。Java 变更至少运行 `gradlew.bat compileJava`；完整功能或资源交付默认运行主模组与 BTC 的 `build`。
-- 编译不等于运行验证。渲染、Mixin、GUI、多人、专服、持久化、声音和极端坐标必须取得对应证据。
-- 正式人工验收使用 `测试任务/Rick Technology 完整测试v1/` 的统一测试面板记录结果；旧 Phase Markdown 只作历史/专项参考。
-- 当前处于发布前测试与修复阶段。主模组核心闭环、配置、坐标点、历史、进度、能源设备、矿物和世界生成均已实现；BTC 功能已实现但属于高风险实验。
-- 2026-08-25：主模组与 BTC 完整构建通过。三个内部传送门图标的尺寸、透明遮罩和 JSON 已自动校验；游戏内进度图标视觉仍需人工验收。
-- 下一优先级：用统一测试面板完成主模组 1.1.0 与 BTC 0.0.1 的单人、专服、双客户端、保存重载和高风险回归，再按证据修复发布阻断问题。
+当前状态写入 `docs/PROJECT_STATUS.md`。按主题更新设计、[排错记录](docs/TROUBLESHOOTING.md)与[详细历史](docs/DEVELOPMENT_HISTORY.md)，保留原有证据和被替代方案。编译、启动、游戏内验收分别记录。

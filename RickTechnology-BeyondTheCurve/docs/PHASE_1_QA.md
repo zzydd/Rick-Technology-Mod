@@ -1,12 +1,10 @@
 # Phase 1 QA
 
-> Status: `[historical QA]`. This preserves the first border-interaction acceptance pass; current release results belong in the unified test panel.
+> 历史归档。两条线的正文相同，公共原文保存在总目录的 `docs/archive/BTC_PHASE_1_QA.md`。当时的规则和验收范围不适用于当前版本。
 
-1. Launch client with both mods and verify both appear in the Mods list.
-2. In a world with a small border, confirm a normal player cannot place, use or break blocks outside it.
-3. Travel outside through an Evil Morty yellow portal. Confirm block placement, block use and block breaking now work.
-4. Confirm spawn-protected blocks still cannot be modified by a non-operator even with a valid yellow pass.
-5. Confirm the vanilla red border vignette is absent and the translucent “当前处于边界之外” HUD is shown.
-6. Return inside the border and confirm the custom HUD disappears.
-7. Disable `evilMortyBypassesWorldBorder` in the parent server config and confirm outside interaction is denied.
-8. Launch a dedicated server with both mods and repeat steps 2–7 from a client carrying both mods.
+从任一工作树读取公共记录或本版本迁移前原文。
+
+```powershell
+git show main:docs/archive/BTC_PHASE_1_QA.md
+git show a9c9168:RickTechnology-BeyondTheCurve/docs/PHASE_1_QA.md
+```
