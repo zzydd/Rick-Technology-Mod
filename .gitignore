@@ -1,0 +1,14 @@
+# Linked checkouts have their own index. Never add them as gitlinks.
+/1.21.1-NeoForge/
+/1.20.1-Forge/
+/.worktrees/
+
+# Per-clone settings, private notes and migration archives
+/.local/
+/AGENTS.local.md
+/CLAUDE.local.md
+/.idea/
+/.vscode/
+/.gradle/
+*.iml
+*.log
