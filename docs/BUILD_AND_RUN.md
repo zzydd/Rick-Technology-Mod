@@ -40,9 +40,25 @@ Windows 在所选版本根目录运行 `.\gradlew.bat --version` 查看实际 Ja
 
 ## 如何使用 IDEA
 
-1. 导入版本根目录。BTC 已在该版 `settings.gradle` 注册，无需把它单独导入。遇到 `prepareKotlinBuildScriptModel` 缺失，先核对导入路径。
-2. 每版使用本树 Wrapper、匹配的 Gradle JVM 和配置目录。IDEA 的 Gradle 同步不一定调用 Windows 批处理，Forge 需要单独确认 Gradle 用户目录与本地 JDK 17。
-3. 同一个窗口浏览时，清楚标注版本和运行目标，如 `1.20.1 Forge · BTC 客户端`。两个 Gradle 根项目同名。在共享窗口中若不能分别指定缓存，请从各自工作树使用 Wrapper 或独立导入。Git 工作树不会为 IDEA 自动设置 JVM 或缓存。
+### 日常启动
+
+打开检出 `main` 的总目录。右上角运行配置下拉框中，先看版本，再选模组组合和客户端或服务端。点击绿色三角启动。两个版本同时可用，无须切换 Git 分支。用 `主模组+BTC` 时，当前游戏进程同时加载两个模组。
+
+| 选择前缀 | 该版本的四个选项 | Gradle 任务组 |
+|---|---|---|
+| `1.20.1 Forge` | 主模组 · 客户端、主模组 · 服务端、主模组+BTC · 客户端、主模组+BTC · 服务端 | `ForgeGradle runs` |
+| `1.21.1 NeoForge` | 主模组 · 客户端、主模组 · 服务端、主模组+BTC · 客户端、主模组+BTC · 服务端 | `mod development` |
+
+总目录 `.run/` 中的八份原生 Gradle 配置都绑定版本目录和完整任务路径。Forge 启动使用 `1.20.1-Forge/.gradle-home/`，NeoForge 启动使用用户目录的 `.gradle/`。这两个位置由各配置的 `--gradle-user-home` 指定。右侧面板直接双击原始任务、插件自动生成的 `Client` 和 `Server` 不继承这些参数。**想保留启动缓存隔离时，使用带版本号的八个入口。**
+
+### 首次设置或更换设备
+
+1. 按[工作树指南](WORKTREES.md)准备两个标准目录。总目录是 IDEA 工作区，构建由各树自己的 Gradle 根项目负责。在右侧 Gradle 面板用加号分别关联两版的根 `build.gradle`。仅关联一次，BTC 已由各自的 `settings.gradle` 注册。
+2. 在 Gradle 设置里按工程选择 JVM。给 `RickTechnology-1.20.1-Forge` 指定工作树内的 JDK 17，给 `RickTechnology-1.21.1-NeoForge` 指定 JDK 21。IDEA 的导入不会执行 Windows Wrapper 的环境设置。可在 Forge 工作树的 `.gradle/config.properties` 将 `java.home` 设为本机 JDK 17 绝对路径（用正斜杠），并选择 `GRADLE_LOCAL_JAVA_HOME`。
+3. 同一窗口的 Gradle 用户目录供两套模型同步共用。常规首选各自 Wrapper。若 Forge 导入时下载 Gradle 8.8 超时，可在版本目录先运行 `.\gradlew.bat --version`，将 IDEA 中该工程的分发方式指向本树 `.gradle-home/wrapper/dists/gradle-8.8-bin/<缓存目录>/gradle-8.8`。选择含 `bin` 与 `lib` 的目录。保持另一个工程使用 9.2.1。
+4. 同步全部 Gradle 工程。右侧应出现两个带版本号的顶层项目，各含本版 `Tasks` 与 `RickTechnology-BeyondTheCurve`。需要查原始任务时，主模组选根节点的任务组，附属选 BTC 下的同名组。单独打开某一版本时，只能看到该版本的任务。
+
+两版的 `rootProject.name` 用于区分工程。主模组和 BTC 的 Mod ID、包名和产物名保持独立定义。新设备会拿到 `.run/` 配置，具体 JDK、Gradle 安装路径、IDEA 关联和上次选中的运行项按本机设置。
 
 ## 到哪里找 JAR
 

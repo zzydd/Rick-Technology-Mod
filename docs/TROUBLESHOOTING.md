@@ -16,6 +16,14 @@
 
 **处理**　运行 `git worktree list`，随后用 `git -C 1.21.1-NeoForge status -sb` 与 `git -C 1.20.1-Forge status -sb`。在真正修改的目录里提交。若 Git 报某分支已被占用，先检查哪一棵树正在使用它，需要并行写入时另建任务分支。不要对版本目录执行强制添加。
 
+## 同一窗口只看到 NeoForge 主模组与 BTC
+
+**现场**　2026-12-04，总目录已经关联两版，但右侧只有一组 `mod development` 任务。IDEA 的 Forge 导入在 Wrapper 下载阶段报 `Connect timed out`。共享目录只有尚未下完的 8.8 分发包，Forge 工作树的专用目录已有完整副本。两个工程还都选中了 Java 21，且当时根项目同名。
+
+**解决**　给两版 Gradle 根项目分别附上版本与加载器。Forge 导入选用本树已解压的 Gradle 8.8 和 JDK 17，NeoForge 使用 9.2.1 和 JDK 21。模型同步共用 IDEA 的缓存，启动通过[八个带版本号的运行配置](BUILD_AND_RUN.md#如何使用-idea)指定各版缓存。
+
+**验证范围**　从 Gradle Tooling API 加载两个 IDEA 模型，核对各自的主模组和 BTC 任务。逐项解析配置并执行对应的启动准备，核对 Java 和实际 Gradle 用户目录。两版主模组与 BTC 构建均通过。窗口重开后的显示和游戏内行为需分别确认。
+
 ## 移动目录后还能编译，启动却找不到类
 
 **现场**　旧的 IDEA 配置、NeoForge 参数文件、Forge classpath 和 Python 启动器均可能保存绝对路径。一次成功的 `build` 不保证这些文件全部重写。

@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="1.20.1 Forge · 主模组+BTC · 服务端" type="GradleRunConfiguration" factoryName="Gradle">
+    <ExternalSystemSettings>
+      <option name="externalProjectPath" value="$PROJECT_DIR$/1.20.1-Forge" />
+      <option name="externalSystemIdString" value="GRADLE" />
+      <option name="scriptParameters" value="--gradle-user-home &quot;$PROJECT_DIR$/1.20.1-Forge/.gradle-home&quot;" />
+      <option name="taskNames">
+        <list>
+          <option value=":RickTechnology-BeyondTheCurve:runServer" />
+        </list>
+      </option>
+    </ExternalSystemSettings>
+    <method v="2" />
+  </configuration>
+</component>
