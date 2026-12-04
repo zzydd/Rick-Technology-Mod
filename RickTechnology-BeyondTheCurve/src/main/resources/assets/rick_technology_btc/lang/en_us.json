@@ -5,7 +5,6 @@
   "hud.rick_technology_btc.near_far_lands": "§6Approaching the Far Lands",
   "hud.rick_technology_btc.far_lands": "§dFar Lands",
   "hud.rick_technology_btc.near_code_limit": "§c§lCrash Warning: Approaching the Code Limit",
-  "hud.rick_technology_btc.noise_coordinate": "§7Noise coordinate X: %s  Z: %s",
   "key.categories.rick_technology_btc": "Rick Technology: Beyond the Curve",
   "key.rick_technology_btc.emergency_return": "Emergency Return to Respawn Point",
   "message.rick_technology_btc.emergency_return_success": "§a§lEmergency return complete",

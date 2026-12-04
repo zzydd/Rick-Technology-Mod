@@ -5,7 +5,6 @@
   "hud.rick_technology_btc.near_far_lands": "§6即将抵达边境之地",
   "hud.rick_technology_btc.far_lands": "§d边境之地",
   "hud.rick_technology_btc.near_code_limit": "§c§l崩溃警告：即将抵达代码上限",
-  "hud.rick_technology_btc.noise_coordinate": "§7噪声坐标 X: %s  Z: %s",
   "key.categories.rick_technology_btc": "瑞克科技：曲线之外",
   "key.rick_technology_btc.emergency_return": "紧急返回重生点",
   "message.rick_technology_btc.emergency_return_success": "§a§l紧急返回成功",
