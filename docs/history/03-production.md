@@ -1,6 +1,6 @@
 # 2026-08-25 · 生产映射、补丁差异与图标
 
-> 历史原文 · 3f3a456 · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
+> 历史原文 · 25453df · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
 
 ---
 

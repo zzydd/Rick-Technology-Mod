@@ -1,7 +1,7 @@
 # Rick Technology 当前实现状态（Forge 1.20.1）
 
 > 状态：`[当前权威]`
-> 2026-12-05 依据 `mc/1.21.1-neoforge` 的 `00a39c0` 核对并移植。
+> 2026-12-05 依据 `mc/1.21.1-neoforge` 的 `5e81a0d` 核对并移植。
 
 ## 维护线与实现差异
 
@@ -58,7 +58,7 @@
 - 2026-12-04：迁移后 Java 17.0.20、Gradle 8.8 构建通过，两份重混淆输出与 BTC refmap 已核实。启动文件和 IDEA 配置生成成功。真实游戏补丁、联机与重载没有重测。详见[迁移记录](history/2026-12-04-worktree.md)和[排错记录](TROUBLESHOOTING.md)。
 
 - 构建：`gradlew.bat build` 通过（主模组 + BTC，零错误）；游戏 mods（Forge 47.4.13）可正常启动。
-- 2026-08-29：对齐 1.21.1 区块准备重构（临时票据 `ChunkPreparation`）与 Rick 枪源端外部存档守卫；`gradlew.bat build` 通过，jar 已装入 1.20.1-Forge_47.4.12 mods（旧版备份 `_old_before_fix/`，git `2155245`）。
+- 2026-08-29：对齐 1.21.1 区块准备重构（临时票据 `ChunkPreparation`）与 Rick 枪源端外部存档守卫；`gradlew.bat build` 通过，jar 已装入 1.20.1-Forge_47.4.12 mods（旧版备份 `_old_before_fix/`，git `2678884`）。
 - 已知环境差异：**游戏 Forge 47.4.13 与项目 dev 47.4.22 存在 Forge patch 差异**（如 `MapColor.DEEPSLATE`），产物 jar 必须用真实游戏版本验证；再遇 `NoSuchFieldError/NoSuchMethodError` 优先换 1.20.1 原版 API。
 - 自动化测试设施（`自动化代码测试/`）当前**临时断开**（gradle 配置已回滚，目录保留）；重新启用按 `AGENTS.md` 记录恢复。
 - 功能验收：以 `测试任务/Rick Technology 完整测试v1/` 统一测试面板（22 组 321 项）+ 游戏内实测为准；编译/启动通过 ≠ 功能验收。

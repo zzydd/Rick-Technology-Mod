@@ -6,5 +6,5 @@
 
 ```powershell
 git show main:docs/archive/PHASE_2_UI_ENERGY_QA.md
-git show 3f3a456:docs/PHASE_2_UI_ENERGY_QA.md
+git show 25453df:docs/PHASE_2_UI_ENERGY_QA.md
 ```

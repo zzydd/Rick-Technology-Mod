@@ -32,7 +32,7 @@
 
 ## 原始架构分册
 
-以下依次对应 `3f3a456:docs/ARCHITECTURE.md` 全文。分册中的“当前”和“未来”指编写时点。原架构从 1.21.1 设计演进而来。NeoForge 专有接口保留为移植来源，实际采用本页的 Forge 实现。
+以下依次对应 `25453df:docs/ARCHITECTURE.md` 全文。分册中的“当前”和“未来”指编写时点。原架构从 1.21.1 设计演进而来。NeoForge 专有接口保留为移植来源，实际采用本页的 Forge 实现。
 
 - [1–4 · 工程身份、目录、注册](architecture/01-structure.md)
 - [5–7 · 物品、数据、GUI 与网络](architecture/02-items-and-ui.md)

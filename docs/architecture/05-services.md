@@ -1,6 +1,6 @@
 # 服务边界、配置与验收设计
 
-> 历史原文 · 3f3a456 · ARCHITECTURE.md。日期、路径、规则和验证范围按记录当时理解。[架构入口](../ARCHITECTURE.md)标明现行结论。
+> 历史原文 · 25453df · ARCHITECTURE.md。日期、路径、规则和验证范围按记录当时理解。[架构入口](../ARCHITECTURE.md)标明现行结论。
 
 ---
 

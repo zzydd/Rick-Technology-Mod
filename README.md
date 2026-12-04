@@ -29,4 +29,4 @@ Forge 的 BTC 开发配置使用子工程 `run/`。准备生产包时确认双�
 - [协作入口](AGENTS.md)和[文档地图](docs/README.md)说明本版边界和文档位置。
 - [实现状态](docs/PROJECT_STATUS.md)、[主模组架构](docs/ARCHITECTURE.md)、[扩展架构](RickTechnology-BeyondTheCurve/docs/ARCHITECTURE.md)、[踩坑记录](docs/TROUBLESHOOTING.md)。
 - 项目级贡献规则见 `git show main:CONTRIBUTING.md`。仅有远程跟踪分支时用 `git show origin/main:CONTRIBUTING.md`。从本版本线派生任务，向本版本线集成。另一版按需移植，单独验证。
-- 本版 [LICENSE](LICENSE) 为 All Rights Reserved。迁移前入口原文可用 `git show 3f3a456:README.md` 查阅。
+- 本版 [LICENSE](LICENSE) 为 All Rights Reserved。迁移前入口原文可用 `git show 25453df:README.md` 查阅。

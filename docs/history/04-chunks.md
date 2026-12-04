@@ -1,6 +1,6 @@
 # 2026-08-29 · 临时票据、源端校验和被替代方案
 
-> 历史原文 · 3f3a456 · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
+> 历史原文 · 25453df · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
 
 ---
 
@@ -12,7 +12,7 @@
 - **Rick 枪源端守卫**：`PortalPairService.open` 补 Rick 枪位于外部存档源维度时拒绝开火；`ModNetworking.fire` 补同一检查并显示 `rick_gun_external_disabled`（zh/en 补该语言键）；`setTarget` 的非黄枪拒绝外部目标校验 1.20.1 已有。
 - 随机坐标尾部兜底 y 改 `randomInclusive`（对齐 1.21.1 的 long 采样上限语义）。
 - `Endpoint` record 补 `entityId()`（1.21.1 源码对齐，无调用者）。
-- 验证：`gradlew.bat build` 通过（主模组 + BTC）；jar 已装入 1.20.1-Forge_47.4.12 mods（旧版备份 `_old_before_fix/`）；git 提交 `2155245`。
+- 验证：`gradlew.bat build` 通过（主模组 + BTC）；jar 已装入 1.20.1-Forge_47.4.12 mods（旧版备份 `_old_before_fix/`）；git 提交 `2678884`。
 
 ## 被替代方案
 

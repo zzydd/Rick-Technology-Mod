@@ -14,6 +14,6 @@
 
 ## 原文与后续维护
 
-原始时间线从头到尾按标题连续拆分。可用 `git show 3f3a456:docs/DEVELOPMENT_HISTORY.md` 阅读拆分前的全文，用 `git show 3f3a456:AGENTS.md` 查看原始项目记忆。迁移前的工作约定不再作为公共 Git 规则，当前规则见 `main:CONTRIBUTING.md`。
+原始时间线从头到尾按标题连续拆分。可用 `git show 25453df:docs/DEVELOPMENT_HISTORY.md` 阅读拆分前的全文，用 `git show 25453df:AGENTS.md` 查看原始项目记忆。迁移前的工作约定不再作为公共 Git 规则，当前规则见 `main:CONTRIBUTING.md`。
 
 新增条目应留下触发问题的环境、现象、判断依据、采用和否决的方案、落地位置、提交与实际验证。需要反复查阅的原因和解决方法同时整理进[排错记录](TROUBLESHOOTING.md)。

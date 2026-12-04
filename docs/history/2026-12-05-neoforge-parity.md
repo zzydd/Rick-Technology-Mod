@@ -1,6 +1,6 @@
 # 2026-12-05 · NeoForge 1.21.1 对齐记录
 
-`mc/1.21.1-neoforge` 的 `00a39c0` 是本轮行为基准。Forge 起点为 `c3fc424`。本轮涉及 `rick_technology` 和 `rick_technology_btc`。
+`mc/1.21.1-neoforge` 的 `5e81a0d` 是本轮行为基准。Forge 起点为 `24238b4`。本轮涉及 `rick_technology` 和 `rick_technology_btc`。
 
 ## 旧实现与移植
 

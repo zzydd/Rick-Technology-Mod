@@ -1,6 +1,6 @@
 # 2026-08-22 至 24 · 审查、配置和独立测试
 
-> 历史原文 · 3f3a456 · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
+> 历史原文 · 25453df · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
 
 ---
 

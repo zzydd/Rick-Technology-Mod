@@ -6,5 +6,5 @@
 
 ```powershell
 git show main:docs/archive/BTC_PHASE_1_QA.md
-git show 3f3a456:RickTechnology-BeyondTheCurve/docs/PHASE_1_QA.md
+git show 25453df:RickTechnology-BeyondTheCurve/docs/PHASE_1_QA.md
 ```
