@@ -80,4 +80,8 @@ git -C .worktrees/hud status --ignored --short
 - 移动单一工作树使用 `git worktree move`。整体移动过总目录后，先在新的总目录运行 `git worktree repair <版本目录> …`，再检查清单和每棵树的状态。若路径失效，先确认磁盘和存档可用，勿先清理注册信息。
 - 恢复旧状态优先从[迁移归档](MIGRATION.md)指定的标签开独立的只读对照工作树。已有修改保留在原目录。
 
+## 记录 AI 模型
+
+需要追溯具体模型时，在任务交接或对应的验证记录中写明工具、已知模型和它参与的工作。模型名称以实际可核实的信息为准。
+
 参考 [Git Worktree](https://git-scm.com/docs/git-worktree) 和 [Git Bundle](https://git-scm.com/docs/git-bundle)。

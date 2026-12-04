@@ -8,7 +8,7 @@
 | 1.21.1 原 `feat/far-lands-noise-offset` | `a9c9168` | `mc/1.21.1-neoforge` 迁移起点 | `archive/20261204/1.21.1-far-lands` |
 | 1.20.1 原 `main` | `3f3a456` | `mc/1.20.1-forge` 迁移起点 | `archive/20261204/1.20.1-main` |
 
-原 NeoForge 线从 `811b2fd` 起共 7 个提交。原 Forge 线从 `2063eaa` 起共 9 个提交。Forge 以原始源码快照启动移植，两个仓库没有共同 Git 祖先。NeoForge 的新功能直接接在原 main 后，保留最新提交便同时包含旧主线。没有重写作者、提交正文或父子关系。
+原 NeoForge 线从 `811b2fd` 起共 7 个提交。原 Forge 线从 `2063eaa` 起共 9 个提交。Forge 以原始源码快照启动移植，两个仓库没有共同 Git 祖先。NeoForge 的新功能直接接在原 main 后，保留最新提交便同时包含旧主线。2026-12-04 的工作树迁移保留了原始 Git 记录。
 
 总目录继续使用原 NeoForge 仓库的对象库，以本地 Git bundle 导入 Forge 历史。`main` 新建独立的文档历史。两套代码在相应目录中单独检出，未把一边的代码覆盖到另一边。历史标签用于追溯，当前开发使用维护分支。
 
@@ -27,7 +27,11 @@ git log --graph --decorate --oneline --branches --tags
 git show archive/20261204/1.21.1-main:AGENTS.md
 git show archive/20261204/1.21.1-far-lands:docs/DEVELOPMENT_HISTORY.md
 git show archive/20261204/1.20.1-main:docs/ARCHITECTURE.md
-git diff --stat 47f63fd a9c9168
+git diff --stat archive/20261204/1.21.1-main archive/20261204/1.21.1-far-lands
 ```
 
 需要完整的历史源码时，从总目录执行 `git worktree add --detach .worktrees/inspect-1201 archive/20261204/1.20.1-main`。它只检出当时的已跟踪文件。旧盘符、旧目录和已替代规则应按当时环境解读。若需要从该状态开发，先为任务创建分支。
+
+## 2026-12-05 · 统一提交署名
+
+三条开发分支按[项目 Git 规则](../CONTRIBUTING.md#ai-提交署名)统一了作者和提交者。原有提交的文件树、正文和时间保留，父提交按原顺序对应到新哈希。开发文档使用新哈希，表中的归档标签继续指向迁移前的原始记录。
