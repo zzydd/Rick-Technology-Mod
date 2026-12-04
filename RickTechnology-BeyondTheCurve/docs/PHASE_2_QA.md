@@ -52,11 +52,16 @@ Use a fresh world; BTC never rewrites an existing chunk. On a dedicated or integ
 
 | Real X (Z=0) | Expected |
 |---|---|
-| `100,000,200` → `100,002,000` | ordinary terrain, then the classic Far Lands wall |
-| `300,000,200` → `300,002,000` | walls become stretched caves |
-| `400,000,000` … `401,000,000` | reported pillar layer (visual confirmation pending) |
-| `500,100,000` → `500,400,000` | terrain fades; only water above lava remains |
+| `33,554,400` → `33,554,432` | Wrapped terrain gives way to the first wall. There is no second wall reset at 100 million. |
+| `399,998,000` → `400,002,000` | The selector changes with little visible difference. |
+| `699,999,920` → `700,000,200` | The noise coordinate increases by 280. There is no restart at 700 million. |
+| `799,998,000` → `800,002,000` | Inspect the stretched caves below the surface. Trees may still grow above them. |
+| `1,399,998,000` → `1,400,002,000` | Pillars fill part of the cave network. |
+| `2,000,000,000` → `2,000,200,000` → `2,001,000,000` | Sample several Z columns to see the gradual loss of terrain. |
+| `2,050,000,000`, `2,100,000,000`, `2,147,483,000` | Deep fade. Check for water over lava and verify that the first wall does not return. |
 
-Verify that the HUD shows only the applicable boundary warning, with no noise-coordinate line or second background panel. Check noise coordinates in the probe output. Also confirm `X=33,554,400` (guard chunk, vanilla aquifer) and a few points between `±1,073,741,824` and `±2,147,483,000` generate without `[BTC_FARLANDS]` warnings.
+Repeat on negative X and both Z directions. At the four offset changes (399, 799, 1,399 and 1,999 million blocks), compare the noise coordinates on both sides. The magnitude must jump forward and retain the block's position within its chunk. Inside each band the step is one block. The old coordinates and measurements are preserved in the [comparison](../../docs/history/2026-12-04-btc-far-order.md).
+
+Verify that the HUD shows only the applicable boundary warning, with no noise-coordinate line or second background panel. Check noise coordinates in the probe output. Also confirm `X=33,554,416` (guard chunk, wrapped terrain noise) and a few points between `±1,073,741,824` and `±2,147,483,000` generate without `[BTC_FARLANDS]` warnings.
 
 Expected limitation: `VirtualMachineError`, native/render-driver failure and arbitrary third-party generator corruption cannot be safely recovered with Java exception handling and are not swallowed.
