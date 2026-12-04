@@ -1,29 +1,62 @@
 # Rick Technology · 瑞克科技
 
-一个仓库，两条独立的 Minecraft 维护线。打开对应版本的工作树就能开发主模组和可选扩展 **Beyond the Curve（BTC）**。总目录检出 `main`，用于项目导航、共同约定和跨版本记录。
+![Rick Technology 瑞克科技封面](docs/%E5%B0%81%E9%9D%A2.png)
 
-| 开发对象 | 工作目录 | 长期分支 | 工具链 |
-|---|---|---|---|
-| 公共规则与共用文档 | 仓库总目录 | `main` | Git |
-| Minecraft 1.21.1 | `1.21.1-NeoForge/` | `mc/1.21.1-neoforge` | NeoForge 21.1.244 · Java 21 · Gradle 9.2.1 |
-| Minecraft 1.20.1 | `1.20.1-Forge/` | `mc/1.20.1-forge` | Forge 47.4.22 · Java 17 · Gradle 8.8 |
+瑞克科技是一个受《瑞克与莫蒂》启发的 Minecraft Java 版模组。从蓝色的初代空间传送枪起步，采集以太矿石、合成传送液并给设备充电。升级到瑞克或邪莫的传送枪，就能在不同维度间开启双向传送门。
 
-**新设备**先按[工作树指南](docs/WORKTREES.md)检出需要的版本。普通克隆只展开当前分支，网页上通过分支选择器查看各自的代码、提交和版本文档。版本目录由 Git 在本机构建，`main` 不收录子仓库或源码副本。
+**[在 Modrinth 下载主模组](https://modrinth.com/mod/rick-technology/versions)** · [开发入口](#开发入口) · [English summary](#english-summary)
 
-**在 IDEA 中切换版本**　打开总目录，在右上角选择带版本号的 Gradle 运行配置。每版都有主模组、主模组加 BTC 的客户端和服务端，共八个入口。两个版本同时检出，无须切换 Git 分支。首次关联、JDK 和缓存设置见[单窗口使用说明](docs/BUILD_AND_RUN.md#如何使用-idea)。
+## 下载与安装
 
-**已有工作区**可在总目录执行以下命令。示例使用 PowerShell。
+| Minecraft | 加载器 | Java |
+| --- | --- | --- |
+| 1.20.1 | Forge | 17 |
+| 1.21.1 | NeoForge | 21 |
 
-```powershell
-git worktree list
-git -C 1.21.1-NeoForge status -sb
-git -C 1.20.1-Forge status -sb
-```
+在 Modrinth 选择对应 Minecraft 版本和加载器的文件，将下载的 `.jar` 放入游戏实例的 `mods/` 目录。联机时，在服务端和每个客户端都安装匹配的模组版本。主模组可以独立安装。
 
-- [全项目 Git 规则](CONTRIBUTING.md)适用于所有贡献者、AI、设备和未来的远程协作。
-- [构建与运行](docs/BUILD_AND_RUN.md)列出两个版本的环境、任务、输出和运行目录。
-- [版本差异与移植](docs/PORTING.md)记录两条线已经对齐和仍有差异的功能。两边无须同步发布。
-- [文档地图](docs/README.md)按问题定位设计、排错、旧版验收和迁移记录。
-- [自动化协作入口](AGENTS.md)说明如何定位当前工作树和适用规则。
+## 主模组玩法
 
-主模组 `rick_technology` 和附属 `rick_technology_btc` 独立编号，BTC 依赖同一 Minecraft 版本的主模组。项目是非商用《Rick and Morty》同人 Mod，授权范围见 [LICENSE](LICENSE)。
+| 传送枪 | 门的颜色 | 用途 |
+| --- | --- | --- |
+| 初代空间传送枪 | 蓝色 | 同维度内的短距离传送 |
+| 瑞克传送枪 | 绿色 | 同维度传送与跨维度旅行 |
+| 邪莫传送枪 | 金色 | 跨维度旅行，搭配 BTC 可探索世界边界之外 |
+
+- **FE 能量与传送液。** 开门同时消耗能量和对应的传送液。传送液在工作台合成，以太晶体发电机可以为设备供电。
+- **双向传送门。** 两端可用后即可往返，远处的出口由游戏先准备目标区块。默认按 `X` 关闭自己的传送门。
+- **以太矿物。** 在主世界深层寻找以太、亚以太和超以太矿石，作为制作传送设备和相关物品的原材料。
+- **干扰与配置。** 亚以太和超以太发射器可以干扰传送枪。服务器可以调整能耗、距离和传送限制。
+
+## 附属模组 · Beyond the Curve
+
+**Beyond the Curve（BTC，`rick_technology_btc`）** 是依赖瑞克科技（`rick_technology`）的可选实验扩展。两条开发分支都可以单独构建 BTC。
+
+- **越过世界边界。** 使用邪莫传送枪取得越界权限后，可以探索边境之墙、遥远之地等极远地形。
+- **跨存档旅行。** 单人游戏中可以用邪莫传送枪前往同一游戏实例的其他兼容存档。扩展直接读写目标存档，体验前请先备份。
+- **紧急返回。** 默认按 `F4` 发起返回，成功后清空主手传送枪的能量与传送液。
+
+上方的 Modrinth 下载链接对应主模组。BTC 联机使用时，客户端与服务端都需要同时安装主模组和匹配的 BTC。
+
+## 开发入口
+
+`main` 是项目首页和公共文档。要查看源码、对应版本的实现状态或启动说明，在 GitHub 的分支选择器切换到目标维护线。
+
+| Minecraft | 维护分支 | 本地工作树 |
+| --- | --- | --- |
+| 1.20.1 Forge | `mc/1.20.1-forge` | `1.20.1-Forge/` |
+| 1.21.1 NeoForge | `mc/1.21.1-neoforge` | `1.21.1-NeoForge/` |
+
+每条维护线的根工程是主模组，`RickTechnology-BeyondTheCurve/` 是 BTC。新设备按[工作树指南](docs/WORKTREES.md)检出目标版本，再按[构建与运行](docs/BUILD_AND_RUN.md)使用该版本的 Gradle Wrapper 或 IDEA 运行配置。
+
+[文档地图](docs/README.md) · [版本差异与移植](docs/PORTING.md) · [贡献规则](CONTRIBUTING.md)
+
+## English summary
+
+Rick Technology is a Minecraft Java Edition fan mod inspired by *Rick and Morty*. Craft three portal guns, power them with FE and portal fluid, and travel through two-way portals. The optional *Beyond the Curve* add-on explores terrain beyond the world border and adds experimental travel between compatible local saves in singleplayer.
+
+The base mod is available for **Forge 1.20.1** and **NeoForge 1.21.1**. Install the matching build on both the server and clients for multiplayer. [Download on Modrinth](https://modrinth.com/mod/rick-technology/versions)
+
+## 授权
+
+本项目是非官方、非商用的《瑞克与莫蒂》同人作品。项目采用 **All Rights Reserved** 授权，详见 [LICENSE](LICENSE)。
