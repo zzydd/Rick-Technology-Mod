@@ -32,8 +32,9 @@
 
 ### AI 提交署名
 
-- 项目所有者委托 AI 完成的提交，Git 作者和提交者都使用所有者的 GitHub 账号 [zzydd](https://github.com/zzydd) 及该账号关联的提交邮箱。其他协作者使用各自的账号和提交邮箱。
-- AI 的实际参与记录在提交正文，例如 `Agent: Codex` 或 `Agent: Claude`。AI 名称和邮箱不写入 Git 作者、提交者或 `Co-authored-by`，避免在托管平台的贡献者列表中另列 AI 账号。
+- **提交与推送。** Git 主作者和提交者使用负责该改动的人类协作者身份。项目所有者委托的改动使用 [zzydd](https://github.com/zzydd) 及其 GitHub 关联邮箱，其他协作者使用各自的身份。推送使用实际上传者自己的 GitHub 凭据。
+- **本地协作。** 在提交正文用 `Agent:` 记录实际参与的工具，例如 `Agent: Codex`、`Agent: Claude` 或 `Agent: ChatGPT`。多个 AI 参与时各写一行，可用 `Model:` 补充已知的模型。纯手工提交可省略 `Agent:`。用 `git log --grep='^Agent: Claude$'` 可查找当前分支由 Claude 参与的提交。
+- **共同作者。** 可以给实际参与的 AI 添加 GitHub 能识别的共同作者署名，例如 `Co-authored-by: Codex <codex@openai.com>` 或 `Co-authored-by: Claude <noreply@anthropic.com>`。共同作者可能计入 GitHub 的贡献者列表。
 
 ## 4. 集成、跨设备与远程
 
