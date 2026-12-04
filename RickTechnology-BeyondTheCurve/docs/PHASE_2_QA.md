@@ -46,6 +46,12 @@
 8. Close all portals, save and return to title, then reopen the test save. Confirm the save remains listed and loads. If the integrated server crashed during an experiment, fully close every development-client JVM before judging a temporarily locked save as missing.
 9. If the client crashes, freezes during saving, or leaves a portal request permanently pending, preserve `latest.log` and the crash report. Include all `[BTC_FARLANDS]` entries and the first exception that follows them. Record the result in the unified test panel.
 
+## 20 亿格处的水和岩浆
+
+1. 在隔离世界中分别沿正负 X、正负 Z 放置水桶和岩浆桶。岩浆源的轴坐标绝对值依次为 1,999,999,999、2,000,000,000、2,000,000,001，另一轴接近零。第一处应生成黑曜石，后两处不应生成。交换放置顺序，并让水和岩浆源位于边界的不同侧。
+2. 等流体更新后核对服务端和客户端方块。普通水流仍可扩散。检查流动岩浆遇水生成圆石以及灵魂土上岩浆遇蓝冰生成玄武岩，确认直接放置黑曜石不受影响。
+3. 在渐消区激活新区块，检查 Y=−54 的水与 Y=−55 的岩浆交界、黑曜石转化事件、`BTC_STALL` 和连锁邻居更新超限。仅请求 FULL 区块不足以触发完整后处理。对照点和测试口径见[实测记录](../../docs/history/2026-12-05-btc-obsidian.md)。
+
 ## 64-bit noise-coordinate layers
 
 Use a fresh world; BTC never rewrites an existing chunk. On a dedicated or integrated server, `/rtbtc probe <x> <z>` (permission 4) generates the chunk and logs `[BTC_PROBE]` with the noise coordinate, surface height and block composition. Then verify visually with the Evil Morty gun:
