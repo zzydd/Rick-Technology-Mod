@@ -18,7 +18,7 @@
 
 1. Open Controls and verify “Emergency Return to Respawn Point” exists under the expansion category and defaults to `F4`.
 2. Put a portal gun with at least 10 times the tier's normal portal-fluid cost and 50 times its normal opening FE cost in the main hand, set a bed or respawn-anchor spawn, move elsewhere, and press the key.
-3. Verify the player reaches that respawn point, only the configured costs are deducted, 10 points of configured emergency damage are applied, and the gun receives a 300-second vanilla item cooldown.
+3. Verify the player reaches that respawn point with zero FE and zero portal fluid in the used gun, takes the configured 10 points of damage and receives a 300-second item cooldown. Repeat with surplus resources. Below either threshold, verify both balances remain unchanged and no cooldown starts.
 4. During cooldown verify right-click can still open settings, while firing and repeated emergency return are rejected. Break or obstruct the respawn block after cooldown and repeat; verify vanilla fallback spawn behavior and no crash.
 5. Put the gun in the off hand and press the key; verify nothing happens and no resources are cleared.
 6. Repeat on a dedicated server with both mods installed on client and server.

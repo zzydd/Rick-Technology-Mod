@@ -19,7 +19,7 @@ Use disposable test saves first. This feature deliberately writes to the selecte
    inventory, shift-click works both ways, and reopening reflects changes. For a UUID without B data, verify an empty
    upper inventory and that merely opening/closing creates no file.
 8. From A or while standing in B, target and open a portal to a third compatible save C. Verify selecting C only edits the gun target; B remains mounted while a player or active portal still references it. Verify B is saved and its `session.lock` is released only after no player and no active portal references B.
-9. Verify F4 performs emergency return only with a portal gun in the main hand, deducts the configured 10× portal-fluid and 50× FE costs, applies configured damage and cooldown, and does not clear unrelated remaining resources.
+9. Travel from the Overworld in A to the End in A at Y=300, change just X/Z, then open portals to B and C at the same Y. Verify that F4 requires the configured minimum resources in the main-hand gun (default 10 uses and 50 times the opening FE). A successful return clears all FE and fluid in that gun, applies configured damage and cooldown, and releases unused mounts. Confirm a subsequent visit can mount B again.
 10. Start a dedicated server and verify the save selector/mount request is unavailable and cannot mount server folders.
 
 If mounting fails, preserve `run/client/logs/latest.log` and the source save's `level.dat`; do not repeatedly force-load
