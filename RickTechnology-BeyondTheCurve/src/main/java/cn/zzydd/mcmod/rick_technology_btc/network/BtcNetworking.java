@@ -71,17 +71,17 @@ public final class BtcNetworking {
         if (!(stack.getItem() instanceof PortalGunItem gun)) return;
 
         if (player.getCooldowns().isOnCooldown(stack.getItem())) return;
-        int energyCost = saturatedScaledCost(
+        int requiredEnergy = saturatedScaledCost(
                 cn.zzydd.mcmod.rick_technology.config.ServerConfig.btcEmergencyReturnExtraFE(),
                 gun.tier().defaultOpenEnergyCost());
-        int fluidCost = saturatedScaledCost(
+        int requiredFluid = saturatedScaledCost(
                 cn.zzydd.mcmod.rick_technology.config.ServerConfig.btcEmergencyReturnExtraPortalFluid(), 1);
-        if (PortalGunData.energy(stack) < energyCost) {
+        if (PortalGunData.energy(stack) < requiredEnergy) {
             player.displayClientMessage(Component.translatable(
                     "message.rick_technology_btc.emergency_return_energy_low"), true);
             return;
         }
-        if (PortalGunData.fluid(stack) < fluidCost) {
+        if (PortalGunData.fluid(stack) < requiredFluid) {
             player.displayClientMessage(Component.translatable(
                     "message.rick_technology_btc.emergency_return_fluid_low"), true);
             return;
@@ -98,8 +98,8 @@ public final class BtcNetworking {
             return;
         }
 
-        PortalGunData.setEnergy(stack, PortalGunData.energy(stack) - energyCost, gun.tier());
-        PortalGunData.setFluid(stack, PortalGunData.fluid(stack) - fluidCost, gun.tier());
+        PortalGunData.setEnergy(stack, 0, gun.tier());
+        PortalGunData.setFluid(stack, 0, gun.tier());
         player.getCooldowns().addCooldown(stack.getItem(),
                 cn.zzydd.mcmod.rick_technology.config.ServerConfig.btcEmergencyReturnCooldownTicks());
         sourceLevel.playSound(null, sourcePosition.x, sourcePosition.y, sourcePosition.z,
