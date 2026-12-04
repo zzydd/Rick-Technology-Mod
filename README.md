@@ -59,4 +59,4 @@ The base mod is available for **Forge 1.20.1** and **NeoForge 1.21.1**. Install 
 
 ## 授权
 
-本项目是非官方、非商用的《瑞克与莫蒂》同人作品。项目采用 **All Rights Reserved** 授权，详见 [LICENSE](LICENSE)。
+本项目是非官方的《瑞克与莫蒂》同人作品，采用 [瑞克科技非商业源码许可 1.0](LICENSE)。个案授权、私下漏洞报告和普通反馈可通过邮箱 `zzydd6699@qq.com`、QQ `1918735084` 或 [Bilibili 私信](https://space.bilibili.com/543085311) 联系。
