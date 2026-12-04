@@ -16,6 +16,7 @@
     "DensityWeirdScaledSamplerMixin",
     "EntityMixin",
     "EntitySectionStorageMixin",
+    "LevelLightEngineMixin",
     "LevelStorageAccessMixin",
     "MineshaftPieceMixin",
     "NoiseBasedAquiferMixin",
@@ -29,9 +30,8 @@
     "SurfaceSystemMixin"
   ],
   "client": [
-    "client.BlockAndTintGetterMixin",
+    "client.ClientLevelMixin",
     "client.GuiMixin",
-    "client.LevelRendererMixin",
     "client.MultiPlayerGameModeMixin"
   ],
   "injectors": {
