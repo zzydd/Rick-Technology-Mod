@@ -11,7 +11,6 @@ modLoader="javafml" #mandatory
 loaderVersion="${loader_version_range}" #mandatory
 
 # The license for you mod. This is mandatory metadata and allows for easier comprehension of your redistributive properties.
-# Review your options at https://choosealicense.com/. All rights reserved is the default copyright stance, and is thus the default here.
 license="${mod_license}"
 
 # Mod icon shown in the mod list UI (green portal icon).
@@ -51,9 +50,8 @@ description='''
 与瑞莫动画的创作者、发行方、及其他相关权利方不存在任何隶属、授权、赞助或合作关系。
 相关名称、角色、概念及商标的权利归其各自权利人所有。本模组未使用或分发影视作品中的模型贴图等原始素材。
 
-§f本模组原创代码及自制资源采用
-§cAll Rights Reserved.
-§f未经作者许可，禁止任何形式的 传播 分发 编辑 逆向
+§f许可协议：瑞克科技非商业源码许可 1.0
+https://github.com/zzydd/Rick-Technology-Mod/blob/main/LICENSE
 
 §bZZYDD §a2026.08
 §f作者主页：https://space.bilibili.com/543085311
