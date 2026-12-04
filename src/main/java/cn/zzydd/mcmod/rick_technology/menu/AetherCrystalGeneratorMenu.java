@@ -14,23 +14,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.items.ItemStackHandler;
 import net.minecraftforge.items.SlotItemHandler;
 
-import java.util.function.IntSupplier;
-
 public final class AetherCrystalGeneratorMenu extends AbstractContainerMenu {
     private static final int MACHINE_SLOTS = 2;
-    private BlockPos pos;
+    private final BlockPos pos;
     private final SplitIntData energyData;
     private final SplitIntData burnRemainingData;
     private final SplitIntData burnTotalData;
     private final DataSlot activeData;
 
     public AetherCrystalGeneratorMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        // Forge 1.20.1 menus get an empty buffer; the position arrives via MenuOpenDataPayload.
-        this(id, inventory, BlockPos.ZERO, null);
-    }
-
-    public void setClientPos(BlockPos pos) {
-        this.pos = pos;
+        this(id, inventory, buffer.readBlockPos(), null);
     }
 
     public AetherCrystalGeneratorMenu(int id, Inventory inventory, AetherCrystalGeneratorBlockEntity generator) {
@@ -68,7 +61,7 @@ public final class AetherCrystalGeneratorMenu extends AbstractContainerMenu {
     }
 
     private static SplitIntData splitData(AetherCrystalGeneratorBlockEntity generator,
-                                          IntSupplier value) {
+                                          java.util.function.IntSupplier value) {
         return generator == null ? SplitIntData.client(0) : SplitIntData.server(value);
     }
 

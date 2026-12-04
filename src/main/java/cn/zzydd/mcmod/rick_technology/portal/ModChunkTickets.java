@@ -5,6 +5,7 @@ import com.mojang.datafixers.util.Pair;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.common.world.ForgeChunkManager;
@@ -13,6 +14,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -28,6 +30,8 @@ import java.util.UUID;
  */
 public final class ModChunkTickets {
     private static final long VALIDATION_GRACE_TICKS = 200L;
+    private static final TicketType<UUID> PORTAL_PREPARATION = TicketType.create(
+            "rick_technology_portal_preparation", Comparator.<UUID>naturalOrder());
     private static final Map<ServerLevel, Map<UUID, PendingTicketValidation>> PENDING_VALIDATION =
             new IdentityHashMap<>();
 
@@ -44,24 +48,15 @@ public final class ModChunkTickets {
         return ForgeChunkManager.forceChunk(level, RickPortalTechnology.MOD_ID, owner, x, z, add, ticking);
     }
 
-    /**
-     * Temporary non-ticking tickets that start generation of the target portal's
-     * one-to-four chunks. Mirror of the 1.21.1 PORTAL_PREPARATION controller:
-     * the tickets are released by PortalPairService once preparation finishes,
-     * is cancelled or times out, and never survive a server restart (the
-     * validateLoadedTickets callback removes unknown owners).
-     */
-    static boolean acquirePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
+    // ForgeChunkManager.forceChunk loads synchronously and persists tickets.
+    // Preparation only needs an in-memory ticket at FULL (33 - 0).
+    static void acquirePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
         Set<ChunkPos> acquired = new LinkedHashSet<>();
         try {
             for (ChunkPos chunk : chunks) {
-                if (!forceChunk(level, owner, chunk.x, chunk.z, true, false)) {
-                    releasePreparationTickets(level, owner, acquired);
-                    return false;
-                }
+                level.getChunkSource().addRegionTicket(PORTAL_PREPARATION, chunk, 0, owner, false);
                 acquired.add(chunk);
             }
-            return true;
         } catch (RuntimeException error) {
             releasePreparationTickets(level, owner, acquired);
             throw error;
@@ -70,7 +65,7 @@ public final class ModChunkTickets {
 
     static void releasePreparationTickets(ServerLevel level, UUID owner, Collection<ChunkPos> chunks) {
         for (ChunkPos chunk : chunks) {
-            forceChunk(level, owner, chunk.x, chunk.z, false, false);
+            level.getChunkSource().removeRegionTicket(PORTAL_PREPARATION, chunk, 0, owner, false);
         }
     }
 

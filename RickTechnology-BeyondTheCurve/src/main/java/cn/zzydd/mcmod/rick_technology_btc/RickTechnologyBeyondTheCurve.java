@@ -7,11 +7,13 @@ import cn.zzydd.mcmod.rick_technology_btc.network.BtcNetworking;
 import cn.zzydd.mcmod.rick_technology_btc.registry.BtcMenus;
 import cn.zzydd.mcmod.rick_technology_btc.world.ExtremeServerLoadGuard;
 import cn.zzydd.mcmod.rick_technology_btc.world.ExtremeWorldgenPolicy;
+import cn.zzydd.mcmod.rick_technology_btc.world.FarLandsProbeCommand;
 import com.mojang.logging.LogUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -60,8 +62,9 @@ public final class RickTechnologyBeyondTheCurve {
         MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent event) -> {
             ExtremeServerLoadGuard.shutdown(event.getServer());
             ExternalWorldManager.shutdown(event.getServer());
-            cn.zzydd.mcmod.rick_technology_btc.world.WorldgenFailureTracker.clearSession();
         });
+        MinecraftForge.EVENT_BUS.addListener((RegisterCommandsEvent event) ->
+                FarLandsProbeCommand.register(event.getDispatcher()));
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Save event) -> {
             if (event.getLevel() instanceof ServerLevel level) ExternalWorldManager.onLevelSave(level);
         });

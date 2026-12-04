@@ -12,24 +12,17 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
 
 public final class SubAetherEmitterMenu extends AbstractContainerMenu {
-    private BlockPos pos;
+    private final BlockPos pos;
     private final SplitIntData energyData;
     private final DataSlot radiusData;
     private final SplitIntData costData;
     private final DataSlot activeData;
     private final DataSlot redstoneModeData;
-    private EmitterTier tier;
+    private final EmitterTier tier;
 
     public SubAetherEmitterMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        // Forge 1.20.1 menus get an empty buffer; the position/tier arrive via MenuOpenDataPayload.
-        this(id, inventory, BlockPos.ZERO, null, 0, 0, EmitterTier.SUB_AETHER);
-    }
-
-    public void setClientOpenData(BlockPos pos, int tier, int radius, int redstoneMode) {
-        this.pos = pos;
-        this.tier = EmitterTier.byId(tier);
-        if (radiusData != null) radiusData.set(radius);
-        if (redstoneModeData != null) redstoneModeData.set(redstoneMode);
+        this(id, inventory, buffer.readBlockPos(), null, buffer.readVarInt(), buffer.readVarInt(),
+                EmitterTier.byId(buffer.readVarInt()));
     }
 
     public SubAetherEmitterMenu(int id, Inventory inventory, SubAetherEmitterBlockEntity emitter) {

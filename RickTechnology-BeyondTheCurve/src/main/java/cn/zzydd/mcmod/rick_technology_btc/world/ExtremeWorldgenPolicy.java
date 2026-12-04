@@ -5,10 +5,6 @@ import net.minecraft.world.level.ChunkPos;
 /** Shared policy for experimental modern Far Lands generation. */
 public final class ExtremeWorldgenPolicy {
     public static final long FAR_LANDS_START = 33_554_432L;
-    /** Reduced experimental projection: preserves the broken-lattice character without overwhelming every octave. */
-    public static final double LEGACY_LATTICE_SCALE = 32.0D;
-    /** Prevents a saturated lattice interpolation from poisoning the density pipeline. */
-    public static final double MAX_LEGACY_NOISE_MAGNITUDE = 8.0D;
     /** Vanilla aquifers and structures sample outside their owning chunk. */
     public static final long PACKED_COORDINATE_GUARD_START = FAR_LANDS_START - 16L;
     /** BTC deliberately exposes the complete signed-int coordinate range. */
@@ -37,17 +33,6 @@ public final class ExtremeWorldgenPolicy {
     public static boolean isModernFarLandsBlock(int blockX, int blockZ) {
         return Math.abs((long)blockX) >= FAR_LANDS_START
                 || Math.abs((long)blockZ) >= FAR_LANDS_START;
-    }
-
-    public static double precisionProgressForChunkAxis(int chunkCoordinate) {
-        long minBlock = (long)chunkCoordinate << 4;
-        long maxBlock = minBlock + 15L;
-        long magnitude = Math.max(Math.abs(minBlock), Math.abs(maxBlock));
-        if (magnitude < FAR_LANDS_START) return -1.0D;
-        return Math.max(0.0D, Math.min(
-                (magnitude - (double)FAR_LANDS_START)
-                        / (Integer.MAX_VALUE - (double)FAR_LANDS_START),
-                1.0D));
     }
 
     public static boolean requiresGenerationGuard(ChunkPos pos) {

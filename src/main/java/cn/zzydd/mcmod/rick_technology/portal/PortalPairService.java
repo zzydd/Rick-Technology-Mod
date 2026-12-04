@@ -41,6 +41,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class PortalPairService {
     private static final long CHUNK_PREPARATION_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(60L);
@@ -52,7 +53,7 @@ public final class PortalPairService {
         MinecraftServer server = player.server;
         RuntimeState runtime = state(server);
         if (!runtime.active) return OpenResult.FAILED;
-        ServerLevel sourceLevel = (ServerLevel) player.level();
+        ServerLevel sourceLevel = player.serverLevel();
         ResourceKey<Level> targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());
         if (gun.tier() == PortalGunTier.RICK
                 && RickTechnologyApi.isExternalDimension(sourceLevel.dimension().location())) {
@@ -92,12 +93,14 @@ public final class PortalPairService {
             // The target dimension is not loaded yet (for example an external save
             // that still has to be mounted). Let the extension prepare it in the
             // background while the entrance portal plays its opening animation.
-            CompletableFuture<Boolean> dimensionPreparation =
-                    RickTechnologyApi.prepareExternalDimension(server, target.dimension());
-            if (dimensionPreparation == null) return OpenResult.FAILED;
             return preparePending(player, gunStack, gun, target, hand, asynchronousResult,
                     sourceLevel, targetKey, sourcePlacement, targetPlacement, style,
-                    dimensionPreparation, null);
+                    ignored -> {
+                        CompletableFuture<Boolean> dimensionPreparation =
+                                RickTechnologyApi.prepareExternalDimension(server, target.dimension());
+                        return dimensionPreparation == null
+                                ? null : new PreparationHandle(dimensionPreparation, null);
+                    });
         }
         if (!withinWorld(targetLevel, targetPlacement, style)) {
             return OpenResult.FAILED;
@@ -108,11 +111,14 @@ public final class PortalPairService {
                 .filter(chunk -> targetLevel.getChunkSource().getChunkNow(chunk.x, chunk.z) == null)
                 .toList();
         if (!missingTargetChunks.isEmpty()) {
-            ChunkPreparation chunkPreparation = new ChunkPreparation(
-                    server, targetLevel, missingTargetChunks);
             return preparePending(player, gunStack, gun, target, hand, asynchronousResult,
                     sourceLevel, targetKey, sourcePlacement, targetPlacement, style,
-                    chunkPreparation.future(), chunkPreparation);
+                    pendingPair -> {
+                        ChunkPreparation chunkPreparation = new ChunkPreparation(
+                                server, targetLevel, missingTargetChunks,
+                                pendingPair.sourcePortal());
+                        return new PreparationHandle(chunkPreparation.future(), chunkPreparation);
+                    });
         }
 
         return createPair(player, gunStack, gun, target, sourcePlacement, targetPlacement,
@@ -132,37 +138,54 @@ public final class PortalPairService {
                                              ServerLevel sourceLevel, ResourceKey<Level> targetKey,
                                              PortalPlacementService.Placement sourcePlacement,
                                              PortalPlacementService.Placement targetPlacement,
-                                             PortalStyle style, CompletableFuture<?> preparation,
-                                             @Nullable ChunkPreparation chunkPreparation) {
+                                             PortalStyle style,
+                                             Function<PendingPair, PreparationHandle> preparationFactory) {
         MinecraftServer server = player.server;
         RuntimeState runtime = state(server);
         if (!runtime.pendingOpenByOwner.add(player.getUUID())) {
-            if (chunkPreparation != null) chunkPreparation.cancel();
             return OpenResult.PREPARING;
         }
         Vec3 source = sourcePlacement.center();
         if (SubAetherInterference.strengthAt(sourceLevel, source.x, source.y, source.z)
                 .blocks(gun.tier().bypassesInterference())) {
             runtime.pendingOpenByOwner.remove(player.getUUID());
-            if (chunkPreparation != null) chunkPreparation.cancel();
             return OpenResult.FAILED;
         }
         PendingPair pendingPair = createPendingPair(player, target, sourcePlacement, targetPlacement,
                 sourceLevel, style);
         if (pendingPair == null) {
             runtime.pendingOpenByOwner.remove(player.getUUID());
-            if (chunkPreparation != null) chunkPreparation.cancel();
             return OpenResult.FAILED;
         }
+        PreparationHandle preparation;
+        try {
+            preparation = preparationFactory.apply(pendingPair);
+        } catch (RuntimeException error) {
+            runtime.pendingOpenByOwner.remove(player.getUUID());
+            cancelPendingPair(pendingPair);
+            return OpenResult.FAILED;
+        }
+        if (preparation == null) {
+            runtime.pendingOpenByOwner.remove(player.getUUID());
+            cancelPendingPair(pendingPair);
+            return OpenResult.FAILED;
+        }
+        ChunkPreparation chunkPreparation = preparation.chunkPreparation();
         if (chunkPreparation != null) {
             runtime.chunkPreparationByPair.put(pendingPair.pairId(),
                     new PendingChunkPreparation(player.getUUID(), chunkPreparation));
         }
         player.getCooldowns().addCooldown(gunStack.getItem(), 10);
-        preparation.whenComplete((ignored, error) -> server.execute(() -> {
+        preparation.future().whenComplete((ignored, error) -> server.execute(() -> {
             try {
                 if (!isCurrent(server, runtime)) return;
                 runtime.pendingOpenByOwner.remove(player.getUUID());
+                // Closing the entrance withdraws this request, even if a shared
+                // external-save preparation completes later. Clean up silently.
+                if (!pendingPair.pairId().equals(runtime.activePairByOwner.get(pendingPair.ownerId()))) {
+                    cancelPendingPair(pendingPair);
+                    return;
+                }
                 boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;
                 // The accepted request belongs to this exact stack, not to the hand slot.
                 // Switching hotbar slots while remote chunks generate must not invalidate
@@ -170,7 +193,7 @@ public final class PortalPairService {
                 // still cancels the transaction.
                 boolean validStack = validPlayer && ownsExactStack(player, gunStack)
                         && gunStack.getItem() == gun;
-                boolean unchangedRequest = validStack && player.level() == sourceLevel
+                boolean unchangedRequest = validStack && player.serverLevel() == sourceLevel
                         && target.equals(PortalGunData.target(
                         gunStack, player.level().dimension().location()));
                 boolean enoughResources = validStack
@@ -261,8 +284,7 @@ public final class PortalPairService {
             PendingPair pendingPair, ServerLevel targetLevel, PortalStyle style) {
         PortalEntity sourcePortal = pendingPair.sourcePortal();
         RuntimeState runtime = state(player.server);
-        if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING
-                || !pendingPair.pairId().equals(runtime.activePairByOwner.get(pendingPair.ownerId()))) {
+        if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING) {
             return false;
         }
         PortalEntity targetPortal = new PortalEntity(ModEntities.PORTAL.get(), targetLevel);
@@ -401,10 +423,10 @@ public final class PortalPairService {
     private static boolean withinWorld(ServerLevel level, PortalPlacementService.Placement placement,
                                        PortalStyle style) {
         BlockPos pos = BlockPos.containing(placement.center());
-        boolean bypassesEngineLimits = style == PortalStyle.YELLOW
+        boolean bypassesHorizontalLimits = style == PortalStyle.YELLOW
                 && RickTechnologyApi.extremeCoordinatesEnabled();
-        boolean withinEngineLimits = (bypassesEngineLimits || Level.isInSpawnableBounds(pos))
-                && pos.getY() >= level.getMinBuildHeight() - 63;
+        boolean withinEngineLimits = placement.withinHeight(level)
+                && (bypassesHorizontalLimits || Level.isInSpawnableBounds(pos));
         boolean bypassesBorder = style == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder();
         boolean withinConfiguredBorder = bypassesBorder || level.getWorldBorder().isWithinBounds(pos);
         return withinEngineLimits && withinConfiguredBorder;
@@ -412,7 +434,7 @@ public final class PortalPairService {
 
     private static boolean canFireFrom(ServerPlayer player, PortalStyle style) {
         return (style == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder())
-                || ((ServerLevel) player.level()).getWorldBorder().isWithinBounds(player.blockPosition());
+                || player.serverLevel().getWorldBorder().isWithinBounds(player.blockPosition());
     }
 
     private static Set<ChunkPos> requiredChunks(PortalPlacementService.Placement placement) {
@@ -524,41 +546,6 @@ public final class PortalPairService {
         return dimensionIndex != null && !dimensionIndex.isEmpty();
     }
 
-    /** Chunk keys that currently contain at least one portal endpoint in the given level. */
-    public static Set<Long> loadedPortalChunkKeys(ServerLevel level) {
-        RuntimeState runtime = STATES.get(level.getServer());
-        if (runtime == null || !runtime.active) return Set.of();
-        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());
-        return dimensionIndex == null ? Set.of() : Set.copyOf(dimensionIndex.keySet());
-    }
-
-    /**
-     * Min/max Y of the live portal endpoints in the given chunk, or null if the
-     * chunk currently holds none. Lets the level-tick interaction scan restrict
-     * its entity query to a small vertical band around the doors instead of the
-     * whole column height.
-     */
-    @Nullable
-    public static int[] portalYBounds(ServerLevel level, long chunkKey) {
-        RuntimeState runtime = STATES.get(level.getServer());
-        if (runtime == null || !runtime.active) return null;
-        Map<Long, Set<UUID>> dimensionIndex = runtime.portalIdsByChunk.get(level.dimension().location());
-        if (dimensionIndex == null) return null;
-        Set<UUID> ids = dimensionIndex.get(chunkKey);
-        if (ids == null || ids.isEmpty()) return null;
-        int minY = Integer.MAX_VALUE;
-        int maxY = Integer.MIN_VALUE;
-        for (UUID id : ids) {
-            Endpoint endpoint = runtime.endpointsByEntity.get(id);
-            PortalEntity portal = endpoint == null ? null : endpoint.portal();
-            if (portal == null || portal.isRemoved() || portal.level() != level) continue;
-            int portalY = net.minecraft.util.Mth.floor(portal.getY());
-            minY = Math.min(minY, portalY);
-            maxY = Math.max(maxY, portalY);
-        }
-        return minY == Integer.MAX_VALUE ? null : new int[]{minY, maxY};
-    }
-
     public static boolean isPreparing(ServerPlayer player) {
         RuntimeState runtime = STATES.get(player.server);
         return runtime != null && runtime.active && runtime.pendingOpenByOwner.contains(player.getUUID());
@@ -584,33 +571,6 @@ public final class PortalPairService {
         PortalEntity partner = endpoint == null ? null : endpoint.portal();
         return partner != null && !partner.isRemoved()
                 && endpoint.dimension().equals(portal.partnerDimension()) ? partner : null;
-    }
-
-    /**
-     * Drives the server-side lifecycle of every registered portal once per server
-     * tick. On 1.20.1 an endpoint whose extreme chunk is not fully loaded is never
-     * entity-ticked, which would freeze the portal in its OPENING phase (invisible
-     * and transmission-disabled => wall). Driving lifecycle here instead of the
-     * entity tick keeps portals working regardless of the target chunk state.
-     * Pending chunk preparations are also ticked here: their tickets start
-     * generation, while tick() only observes completed FULL chunks and therefore
-     * never waits on the server thread.
-     */
-    public static void tickPortals(MinecraftServer server) {
-        RuntimeState runtime = STATES.get(server);
-        if (runtime == null || !runtime.active) return;
-        for (PendingChunkPreparation pending : List.copyOf(runtime.chunkPreparationByPair.values())) {
-            pending.preparation().tick();
-        }
-        if (runtime.endpointsByEntity.isEmpty()) return;
-        List<PortalEntity> portals = new ArrayList<>(runtime.endpointsByEntity.size());
-        for (Endpoint endpoint : runtime.endpointsByEntity.values()) {
-            PortalEntity portal = endpoint.portal();
-            if (portal != null && !portal.isRemoved()) portals.add(portal);
-        }
-        for (PortalEntity portal : portals) {
-            portal.tickServerLifecycle();
-        }
     }
 
     public static void refreshTransmissionState(PortalEntity portal) {
@@ -711,6 +671,30 @@ public final class PortalPairService {
         runtime.pendingOpenByOwner.clear();
     }
 
+    /**
+     * Drives the server-side portal lifecycle once per server tick. An endpoint
+     * whose extreme chunk is not fully loaded is never entity-ticked, which would
+     * freeze the portal in its OPENING phase (invisible and
+     * transmission-disabled => wall). Driving the lifecycle here instead of the
+     * entity tick keeps portals working regardless of the target chunk state.
+     */
+    public static void tickPortals(MinecraftServer server) {
+        RuntimeState runtime = STATES.get(server);
+        if (runtime == null || !runtime.active) return;
+        for (PendingChunkPreparation pending : List.copyOf(runtime.chunkPreparationByPair.values())) {
+            pending.preparation().tick();
+        }
+        if (runtime.endpointsByEntity.isEmpty()) return;
+        List<PortalEntity> portals = new ArrayList<>(runtime.endpointsByEntity.size());
+        for (Endpoint endpoint : runtime.endpointsByEntity.values()) {
+            PortalEntity portal = endpoint.portal();
+            if (portal != null && !portal.isRemoved()) portals.add(portal);
+        }
+        for (PortalEntity portal : portals) {
+            portal.tickServerLifecycle();
+        }
+    }
+
     public static void finishServerShutdown(MinecraftServer server) {
         STATES.remove(server);
     }
@@ -735,29 +719,28 @@ public final class PortalPairService {
 
     /**
      * A bounded, server-thread-owned request for the target portal's one-to-four
-     * chunks. Tickets start generation; tick() only observes already completed FULL
-     * chunks through getChunkNow and therefore never waits on the server thread.
+     * chunks. The entrance must finish its visual opening before tickets start
+     * generation, so integrated-server worldgen cannot stall that animation.
+     * tick() only observes already completed FULL chunks through getChunkNow and
+     * therefore never waits on the server thread.
      */
     private static final class ChunkPreparation {
         private final MinecraftServer server;
         private final ServerLevel level;
+        private final PortalEntity sourcePortal;
         private final UUID ticketOwner = UUID.randomUUID();
         private final List<ChunkPos> chunks;
         private final long deadlineNanos = System.nanoTime() + CHUNK_PREPARATION_TIMEOUT_NANOS;
         private final CompletableFuture<Void> future = new CompletableFuture<>();
+        private boolean ticketsAcquired;
         private boolean ticketsReleased;
 
-        private ChunkPreparation(MinecraftServer server, ServerLevel level, List<ChunkPos> chunks) {
+        private ChunkPreparation(MinecraftServer server, ServerLevel level, List<ChunkPos> chunks,
+                                 PortalEntity sourcePortal) {
             this.server = server;
             this.level = level;
+            this.sourcePortal = sourcePortal;
             this.chunks = List.copyOf(chunks);
-            try {
-                if (ModChunkTickets.acquirePreparationTickets(level, ticketOwner, this.chunks)) return;
-                future.completeExceptionally(new IllegalStateException(
-                        "Could not acquire target chunk preparation tickets"));
-            } catch (RuntimeException error) {
-                future.completeExceptionally(error);
-            }
         }
 
         private CompletableFuture<Void> future() {
@@ -766,6 +749,10 @@ public final class PortalPairService {
 
         private void tick() {
             if (future.isDone()) return;
+            if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING) {
+                cancel();
+                return;
+            }
             if (server.getLevel(level.dimension()) != level) {
                 fail(new IllegalStateException("Target level was unloaded during portal preparation"));
                 return;
@@ -775,6 +762,11 @@ public final class PortalPairService {
                 return;
             }
             try {
+                if (!ticketsAcquired) {
+                    if (sourcePortal.phase() != PortalEntity.PHASE_STABLE) return;
+                    ModChunkTickets.acquirePreparationTickets(level, ticketOwner, chunks);
+                    ticketsAcquired = true;
+                }
                 for (ChunkPos chunk : chunks) {
                     if (level.getChunkSource().getChunkNow(chunk.x, chunk.z) == null) return;
                 }
@@ -797,7 +789,9 @@ public final class PortalPairService {
         private void releaseTickets() {
             if (ticketsReleased) return;
             ticketsReleased = true;
-            ModChunkTickets.releasePreparationTickets(level, ticketOwner, chunks);
+            if (ticketsAcquired) {
+                ModChunkTickets.releasePreparationTickets(level, ticketOwner, chunks);
+            }
         }
     }
 
@@ -815,6 +809,10 @@ public final class PortalPairService {
     }
 
     private record PendingChunkPreparation(UUID ownerId, ChunkPreparation preparation) {
+    }
+
+    private record PreparationHandle(CompletableFuture<?> future,
+                                     @Nullable ChunkPreparation chunkPreparation) {
     }
 
     public enum OpenResult {

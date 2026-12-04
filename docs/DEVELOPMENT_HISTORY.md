@@ -10,6 +10,7 @@
 - [2026-08-29 · 区块准备、Rick 源端守卫、被替代方案](history/04-chunks.md)
 - [迁移前项目记忆中的产品、架构与验收记录](history/PRE_MIGRATION.md)
 - [2026-12-04 · 工作树迁移、构建和验证边界](history/2026-12-04-worktree.md)
+- [2026-12-05 · 对齐 1.21.1 的传送门和边境之地](history/2026-12-05-neoforge-parity.md)
 
 ## 原文与后续维护
 

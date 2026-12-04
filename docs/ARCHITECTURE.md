@@ -14,14 +14,14 @@
 | `ModChunkTickets`、`PortalTicketLedger` | 临时准备票据、活动端点最小区块集合与持久台账 |
 | `SubAetherInterference` | 按维度维护已加载设备索引，开门和设备启用时核对受影响端点 |
 
-本版使用 NbtKeys 读写 ItemStack NBT，EntityPortalData 维护实体持久 NBT。SimpleChannel 在构造期初始化，按方向注册报文。跨维使用 ITeleporter 与 PortalInfo，同维非玩家在原实体上 moveTo。区块加载使用 ForgeChunkManager，物品能力通过 ForgeCapabilities 公开。
+本版使用 NbtKeys 读写 ItemStack NBT，EntityPortalData 维护实体持久 NBT。SimpleChannel 在构造期初始化，按方向注册报文。`NetworkHooks.openScreen` 随菜单创建发送初始参数。跨维使用 ITeleporter 与 PortalInfo，同维非玩家在原实体上 moveTo。活动端点以 ForgeChunkManager 持久化票据，准备阶段使用内存区块票据。物品能力通过 ForgeCapabilities 公开。
 
 ## 从开门到关闭
 
 1. 服务端验证起点、目标、屏蔽、资源与越界授权。进入异步阶段时绑定受理的物品、门对和服务器会话。单纯切换手槽不等同于丢弃或替换原物品。
-2. 需要准备目标区块时，入口先承担等待状态。本版在构造 ChunkPreparation 时申请临时票据。设计要求准备中的门挡住实体。当前 PortalEntity 的阻挡条件限定于稳定阶段，开启阶段的差异保留为待核对项。 每 tick 以 `getChunkNow` 查询，60 秒超时，避免服务器线程同步等生成。
+2. 需要准备目标区块时先建立入口，等开启动画完成后申请临时票据。准备中的门从开启阶段起阻挡实体。每 tick 用 `getChunkNow` 查询 FULL，60 秒超时。Forge 的 `forceChunk` 会同步取得区块，因此准备阶段直接提交内存区块票据。
 3. 目标达到 FULL 后复核状态，完成双端点创建和一次扣费，按 `pairId` 记一条历史。替换时保留旧门标识，失败时释放临时票据并恢复仍存活的旧映射。主动关闭、失败、超时和停服都要收束。
-4. 两端稳定且有安全出口时允许穿越。实体离开目标门面后解除防回传。完全封死时阻挡通行。关闭瞬间判定夹断并释放票据，端点按关闭动画结束。旧服务器会话的回调不得进入新会话。
+4. 两端稳定且有安全出口时允许穿越。Forge 在世界刻结束后遍历本刻可更新的实体，沿用同一套扫掠、出口和离面判定。主动关门后晚到的准备回调静默清理。关闭瞬间判定夹断并释放票据，端点按关闭动画结束。旧服务器会话的回调不得进入新会话。
 
 ## 数据、资源与扩展
 

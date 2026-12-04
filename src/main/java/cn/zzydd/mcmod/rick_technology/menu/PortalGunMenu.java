@@ -5,6 +5,7 @@ import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunItem;
 import cn.zzydd.mcmod.rick_technology.item.gun.PortalGunTier;
 import cn.zzydd.mcmod.rick_technology.registry.ModMenus;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -22,11 +23,9 @@ public final class PortalGunMenu extends AbstractContainerMenu {
     private final DataSlot fluidData = DataSlot.standalone();
 
     public PortalGunMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        // Forge 1.20.1 menus get an empty buffer; read the state from the held gun.
-        this(id, inventory, InteractionHand.MAIN_HAND,
-                PortalGunData.target(inventory.player.getMainHandItem(),
-                        inventory.player.level().dimension().location()),
-                PortalGunData.sourcePortalDistance(inventory.player.getMainHandItem()));
+        this(id, inventory, InteractionHand.values()[Mth.clamp(buffer.readVarInt(), 0, 1)],
+                new PortalGunData.Target(buffer.readInt(), buffer.readInt(), buffer.readInt(),
+                        buffer.readResourceLocation(), buffer.readBoolean()), buffer.readVarInt());
     }
 
     public PortalGunMenu(int id, Inventory inventory, InteractionHand hand, PortalGunData.Target initialTarget,
@@ -37,8 +36,8 @@ public final class PortalGunMenu extends AbstractContainerMenu {
         ItemStack stack = inventory.player.getItemInHand(hand);
         this.tier = stack.getItem() instanceof PortalGunItem gun ? gun.tier() : PortalGunTier.PROTOTYPE;
         this.initialTarget = initialTarget;
-        this.initialSourcePortalDistance = Math.max(PortalGunData.minSourcePortalDistance(),
-                Math.min(initialSourcePortalDistance, PortalGunData.maxSourcePortalDistance()));
+        this.initialSourcePortalDistance = Mth.clamp(initialSourcePortalDistance,
+                PortalGunData.minSourcePortalDistance(), PortalGunData.maxSourcePortalDistance());
 
         energyData = inventory.player.level().isClientSide
                 ? SplitIntData.client(PortalGunData.energy(stack))

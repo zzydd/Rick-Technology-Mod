@@ -60,21 +60,7 @@ public final class ExtremeServerLoadGuard {
                             || now - state.lastHeartbeatNanos < STALL_WARNING_NANOS) {
                         continue;
                     }
-                    // Singleplayer pauses the integrated server (Esc menu / window
-                    // losing focus): the tick loop parks in waitUntilNextTick and no
-                    // heartbeat fires. 1.20.1 has no public isPaused(), so detect the
-                    // paused/idle state from the server thread stack instead. That is
-                    // not a stall.
-                    boolean waitingForTick = false;
-                    for (StackTraceElement frame : serverThread.getStackTrace()) {
-                        String method = frame.getMethodName();
-                        if ("waitUntilNextTick".equals(method) || "waitForTasks".equals(method)
-                                || "managedBlock".equals(method)) {
-                            waitingForTick = true;
-                            break;
-                        }
-                    }
-                    if (waitingForTick) {
+                    if (state.server instanceof PauseState pause && pause.rickTechnologyBtc$isPaused()) {
                         state.lastHeartbeatNanos = now;
                         continue;
                     }
@@ -91,6 +77,10 @@ public final class ExtremeServerLoadGuard {
         StringBuilder result = new StringBuilder();
         for (StackTraceElement frame : stack) result.append("\tat ").append(frame).append('\n');
         return result.toString();
+    }
+
+    public interface PauseState {
+        boolean rickTechnologyBtc$isPaused();
     }
 
     private static final class State {

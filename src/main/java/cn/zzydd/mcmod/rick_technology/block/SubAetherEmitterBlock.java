@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public final class SubAetherEmitterBlock extends Block implements EntityBlock {
@@ -44,12 +45,12 @@ public final class SubAetherEmitterBlock extends Block implements EntityBlock {
                                  InteractionHand hand, BlockHitResult hitResult) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof SubAetherEmitterBlockEntity emitter) {
-            serverPlayer.openMenu(emitter);
-            cn.zzydd.mcmod.rick_technology.network.ModNetworking.channel().send(
-                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> serverPlayer),
-                    new cn.zzydd.mcmod.rick_technology.network.MenuOpenDataPayload(
-                            hand.ordinal(), pos, emitter.tier().ordinal(), emitter.radius(),
-                            emitter.redstoneMode().ordinal()));
+            NetworkHooks.openScreen(serverPlayer, emitter, buffer -> {
+                buffer.writeBlockPos(pos);
+                buffer.writeVarInt(emitter.radius());
+                buffer.writeVarInt(emitter.redstoneMode().ordinal());
+                buffer.writeVarInt(emitter.tier().ordinal());
+            });
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

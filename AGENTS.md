@@ -12,8 +12,8 @@
 ## 版本约束
 
 - 服务端拥有坐标、配置、扣费、历史、设备和票据状态。客户端只提交意图和展示结果。跨维、跨存档、越界和异步回调须按当前服务器会话确认。见[主模组架构](docs/ARCHITECTURE.md)。
-- 物品和实体状态使用本版 NBT，网络走 SimpleChannel。主模组保持零 Mixin。当前准备逻辑在创建请求时申请票据，碰撞条件与设计的差异见实现状态。
-- BTC 仍采用 32 倍晶格投影。生产环境需检查 MixinConnector、SRG、refmap 与 class 60，详见排错记录。
+- 物品和实体状态使用本版 NBT，网络走 SimpleChannel。主模组保持零 Mixin。入口进入稳定态后再申请临时区块票据，准备中的门阻挡实体。
+- BTC 使用分段 64 位噪声坐标，普通区域保留原版采样。生产环境需检查 MixinConnector、SRG、refmap 与 class 60，详见排错记录。
 - [BTC 架构](RickTechnology-BeyondTheCurve/docs/ARCHITECTURE.md)涵盖越界、紧急返回和外部存档。极远坐标和跨存档只用可丢弃或已备份的存档。
 
 ## 运行和记录

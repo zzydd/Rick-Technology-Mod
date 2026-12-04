@@ -6,13 +6,15 @@ BTC 是依赖 `rick_technology` 的可选扩展，客户端和服务端同时安
 
 只有主模组授予黄色越界权限的实体才能进入对应移动和交互路径。HUD 警告不等于坐标禁区。完整有符号 int 的最末区块仍可能触及引擎打包和邻域边界。极远测试使用可丢弃世界。
 
-本版保留 `ImprovedNoiseMixin` 与 `ExtremeWorldgenContext` 的 32 倍旧式晶格投影。`ChunkStatusMixin` 对边境区的结构起点、结构引用、装饰与生成刷怪阶段有限制。不要套用另一版本的 64 位噪声坐标、探测命令或分层验收值。
+从 `33,554,432` 起，`FarLandsNoiseCoordinates` 按 1.21.1 的分段 64 位映射采样，各段比例为 1:1。主世界分层地标约为 4 亿、8 亿、14 亿和 20 亿格。`ChunkMapMixin` 在 1.20.1 的 `ChunkStatus.generate` 调用点处理极远生成，所有原版阶段均参与。含水层把中心的 X/Z 按当前网格原点打包，矿井的中点用 64 位求和。可用管理员命令 `/rtbtc probe <x> <z>` 读取本版实际生成结果。
 
-生产环境以 MixinConnector 注册，Mixin 注入类使用 class 60，运行环境仍为 Java 17。通过 @Accessor/@Invoker 保留生产 SRG 映射。开发时需要 refmap 回映射和 `createSrgToMcp/output.srg`。`NoiseChunkMixin` 与 `LevelRendererMixin` 的注入点按本版代码核对。
+岩浆源实际 X 或 Z 的绝对值达到 20 亿格时，水接触的反应保持已处理状态并跳过黑曜石放置。区段键回绕时，实体按真实区块保存和卸载，门端点独立跟踪和更新。方块光和天光沿用原版引擎，已加载且归属唯一的远端列可还原被压缩的光照和客户端方块更新坐标。
+
+生产环境以 MixinConnector 注册，Mixin 注入类使用 class 60，运行环境为 Java 17。使用 Mixin 0.8.5 的重定向、变量注入与 `@Accessor` 对应新版注入点。开发时需要 refmap 回映射和 `createSrgToMcp/output.srg`。
 
 ## 紧急返回与外部存档
 
-- 默认键 `F4`，主手持可用设备并满足资源条件。成功后按配置扣 10 倍次数、50 倍基础 FE，默认造成 10 点伤害并进入 300 秒冷却。早期 F2 或清空资源的记录只作历史。
+- 默认键 `F4`。主手枪默认至少有 10 次传送液和 50 倍单次开门 FE。成功后电量与传送液清零，默认造成 10 点伤害并进入 300 秒冷却。
 - 外部挂载只在集成服务器开放。扫描同实例兼容存档，排除已锁定或不兼容目标。选择和确认只编辑目标，真正发射时服务端才准备挂载。跨存档和从外部源开门仅允许 Evil Morty。
 - `ExternalWorldManager` 按服务器管理 `MOUNTS` 与 `PREPARATIONS`。多源可并存，同源准备共享任务。持有玩家或活动门引用的世界继续挂载，引用归零后保存释放。旧文的单挂载和选择即切换方案已被替代。
 - 外部源实时读写，无自动副本。默认 `O` 打开同 UUID 外部背包，单人主玩家同时处理 `level.dat/Data/Player` 和 `playerdata/<UUID>.dat`。无数据时打开空界面，未修改不写回。

@@ -124,8 +124,8 @@ public final class SubAetherEmitterBlockEntity extends BlockEntity implements Me
     public void load(CompoundTag tag) {
         super.load(tag);
         energy = Mth.clamp(tag.getInt("Energy"), 0, tier().capacity());
-        radius = Mth.clamp(tag.getInt("Radius"), tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));
-        if (!tag.contains("Radius")) radius = tier().defaultRadius();
+        int loadedRadius = tag.contains("Radius") ? tag.getInt("Radius") : tier().defaultRadius();
+        radius = Mth.clamp(loadedRadius, tier().minRadius(), ServerConfig.maxEmitterRadius(tier()));
         active = false;
         interferenceScanRequired = true;
         redstoneMode = EmitterRedstoneMode.byId(tag.getInt("RedstoneMode"));

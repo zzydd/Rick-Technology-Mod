@@ -181,7 +181,9 @@ public final class AetherCrystalGeneratorBlockEntity extends BlockEntity impleme
         for (Direction direction : Direction.values()) {
             int available = availableExternalOutput();
             if (available <= 0) break;
-            BlockEntity neighbor = serverLevel.getBlockEntity(worldPosition.relative(direction));
+            BlockPos neighborPos = worldPosition.relative(direction);
+            if (!serverLevel.hasChunkAt(neighborPos)) continue;
+            BlockEntity neighbor = serverLevel.getBlockEntity(neighborPos);
             if (neighbor == null) continue;
             IEnergyStorage target = neighbor.getCapability(ForgeCapabilities.ENERGY, direction.getOpposite())
                     .orElse(null);

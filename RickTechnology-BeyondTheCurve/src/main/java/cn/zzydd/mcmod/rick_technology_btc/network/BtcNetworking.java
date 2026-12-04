@@ -8,23 +8,29 @@ import cn.zzydd.mcmod.rick_technology_btc.external.ExternalSaveScanner;
 import cn.zzydd.mcmod.rick_technology_btc.external.ExternalWorldManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.server.level.PlayerRespawnLogic;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.portal.PortalInfo;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
-import java.util.Optional;
 import java.util.function.Function;
 
 public final class BtcNetworking {
@@ -83,45 +89,34 @@ public final class BtcNetworking {
         if (!(stack.getItem() instanceof PortalGunItem gun)) return;
 
         if (player.getCooldowns().isOnCooldown(stack.getItem())) return;
-        int energyCost = saturatedScaledCost(
+        int requiredEnergy = saturatedScaledCost(
                 cn.zzydd.mcmod.rick_technology.config.ServerConfig.btcEmergencyReturnExtraFE(),
                 gun.tier().defaultOpenEnergyCost());
-        int fluidCost = saturatedScaledCost(
+        int requiredFluid = saturatedScaledCost(
                 cn.zzydd.mcmod.rick_technology.config.ServerConfig.btcEmergencyReturnExtraPortalFluid(), 1);
-        if (PortalGunData.energy(stack) < energyCost) {
+        if (PortalGunData.energy(stack) < requiredEnergy) {
             player.displayClientMessage(Component.translatable(
                     "message.rick_technology_btc.emergency_return_energy_low"), true);
             return;
         }
-        if (PortalGunData.fluid(stack) < fluidCost) {
+        if (PortalGunData.fluid(stack) < requiredFluid) {
             player.displayClientMessage(Component.translatable(
                     "message.rick_technology_btc.emergency_return_fluid_low"), true);
             return;
         }
 
-        // Resolve the player's actual respawn destination under vanilla rules,
-        // mirroring PlayerList.respawn: respawn dimension with overworld
-        // fallback, then the respawn position or the shared spawn.
-        ResourceKey<Level> respawnKey = player.getRespawnDimension();
-        ServerLevel respawnLevel = player.server.getLevel(respawnKey);
-        if (respawnLevel == null) respawnLevel = player.server.overworld();
-        final ServerLevel resolvedRespawnLevel = respawnLevel;
-        Vec3 destination;
-        if (player.getRespawnPosition() != null) {
-            Optional<Vec3> optional = Player.findRespawnPositionAndUseSpawnBlock(resolvedRespawnLevel,
-                    player.getRespawnPosition(), player.getRespawnAngle(), player.isRespawnForced(), true);
-            destination = optional.orElseGet(() -> Vec3.atBottomCenterOf(resolvedRespawnLevel.getSharedSpawnPos()));
-        } else {
-            destination = Vec3.atBottomCenterOf(resolvedRespawnLevel.getSharedSpawnPos());
-        }
-
-        var sourceLevel = (ServerLevel) player.level();
+        RespawnLocation respawn = findRespawnLocation(player);
+        var sourceLevel = player.serverLevel();
         var sourcePosition = player.position();
-        Entity moved = player.changeDimension(respawnLevel, new ITeleporter() {
+        Entity moved = player.changeDimension(respawn.level(), new ITeleporter() {
             @Override
             public PortalInfo getPortalInfo(Entity teleported, ServerLevel destLevel,
                                             Function<ServerLevel, PortalInfo> defaultPortalInfo) {
-                return new PortalInfo(destination, Vec3.ZERO, player.getYRot(), player.getXRot());
+                if (respawn.missingRespawnBlock()) {
+                    player.connection.send(new ClientboundGameEventPacket(
+                            ClientboundGameEventPacket.NO_RESPAWN_BLOCK_AVAILABLE, 0.0F));
+                }
+                return new PortalInfo(respawn.position(), Vec3.ZERO, respawn.yaw(), 0.0F);
             }
 
             @Override
@@ -136,8 +131,8 @@ public final class BtcNetworking {
             return;
         }
 
-        PortalGunData.setEnergy(stack, PortalGunData.energy(stack) - energyCost, gun.tier());
-        PortalGunData.setFluid(stack, PortalGunData.fluid(stack) - fluidCost, gun.tier());
+        PortalGunData.setEnergy(stack, 0, gun.tier());
+        PortalGunData.setFluid(stack, 0, gun.tier());
         player.getCooldowns().addCooldown(stack.getItem(),
                 cn.zzydd.mcmod.rick_technology.config.ServerConfig.btcEmergencyReturnCooldownTicks());
         sourceLevel.playSound(null, sourcePosition.x, sourcePosition.y, sourcePosition.z,
@@ -158,6 +153,66 @@ public final class BtcNetworking {
             }
             movedPlayer.displayClientMessage(
                     Component.translatable("message.rick_technology_btc.emergency_return_success"), true);
+        }
+    }
+
+    private static RespawnLocation findRespawnLocation(ServerPlayer player) {
+        BlockPos pos = player.getRespawnPosition();
+        ServerLevel level = player.server.getLevel(player.getRespawnDimension());
+        boolean hasSpawn = level != null && pos != null;
+        if (hasSpawn) {
+            float angle = player.getRespawnAngle();
+            var respawn = Player.findRespawnPositionAndUseSpawnBlock(
+                    level, pos, angle, player.isRespawnForced(), true);
+            if (respawn.isPresent()) {
+                Vec3 position = respawn.get();
+                var state = level.getBlockState(pos);
+                if (state.is(BlockTags.BEDS) || state.is(Blocks.RESPAWN_ANCHOR)) {
+                    Vec3 facing = Vec3.atBottomCenterOf(pos).subtract(position).normalize();
+                    angle = (float)Mth.wrapDegrees(Mth.atan2(facing.z, facing.x)
+                            * (180.0F / (float)Math.PI) - 90.0D);
+                }
+                return new RespawnLocation(level, position, angle, false);
+            }
+        }
+        ServerLevel overworld = player.server.overworld();
+        return new RespawnLocation(overworld, SharedSpawn.find(player, overworld), 0.0F, hasSpawn);
+    }
+
+    private record RespawnLocation(ServerLevel level, Vec3 position, float yaw, boolean missingRespawnBlock) {
+    }
+
+    // PlayerRespawnLogic exposes the per-column spawn lookup as a protected method in 1.20.1.
+    private static final class SharedSpawn extends PlayerRespawnLogic {
+        private static Vec3 find(ServerPlayer player, ServerLevel level) {
+            AABB bounds = player.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.ZERO);
+            BlockPos spawn = level.getSharedSpawnPos();
+            if (level.dimensionType().hasSkyLight() && player.server.getWorldData().getGameType() != GameType.ADVENTURE) {
+                int radius = Math.max(0, player.server.getSpawnRadius(level));
+                int distanceToBorder = Mth.floor(level.getWorldBorder().getDistanceToBorder(spawn.getX(), spawn.getZ()));
+                radius = distanceToBorder <= 1 ? 1 : Math.min(radius, distanceToBorder);
+                int side = radius * 2 + 1;
+                int columns = (int)Math.min((long)side * side, Integer.MAX_VALUE);
+                int stride = columns <= 16 ? columns - 1 : 17;
+                int start = RandomSource.create().nextInt(columns);
+                for (int i = 0; i < columns; i++) {
+                    int index = (start + stride * i) % columns;
+                    BlockPos candidate = getOverworldRespawnPos(level,
+                            spawn.getX() + index % side - radius, spawn.getZ() + index / side - radius);
+                    if (candidate != null && level.noCollision(player, bounds.move(Vec3.atBottomCenterOf(candidate)))) {
+                        return Vec3.atBottomCenterOf(candidate);
+                    }
+                }
+            }
+            while (!level.noCollision(player, bounds.move(Vec3.atBottomCenterOf(spawn)))
+                    && spawn.getY() < level.getMaxBuildHeight() - 1) {
+                spawn = spawn.above();
+            }
+            while (level.noCollision(player, bounds.move(Vec3.atBottomCenterOf(spawn.below())))
+                    && spawn.getY() > level.getMinBuildHeight() + 1) {
+                spawn = spawn.below();
+            }
+            return Vec3.atBottomCenterOf(spawn);
         }
     }
 

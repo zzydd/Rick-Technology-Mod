@@ -2,23 +2,22 @@ package cn.zzydd.mcmod.rick_technology.portal;
 
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
-import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.util.EntityPortalData;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
 public final class PortalGameEvents {
@@ -34,36 +33,38 @@ public final class PortalGameEvents {
         }
     }
 
-    /**
-     * Forge 1.20.1 has no generic entity-tick event. Portal interaction is
-     * instead evaluated from the level tick, scanning only the small set of
-     * chunks that actually contain portal endpoints (the spatial index), so the
-     * per-tick cost stays proportional to the number of loaded portals.
-     */
+    // Clone 在重生定位包之前触发。只把有效黄门授权交给原维度的边界外重生点。
+    @SubscribeEvent
+    public static void restoreYellowPassOnRespawn(PlayerEvent.Clone event) {
+        if (!event.isWasDeath() || !RickTechnologyApi.extremeCoordinatesEnabled()
+                || !(event.getOriginal() instanceof ServerPlayer original)
+                || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (original.level() != player.level() || !RickTechnologyApi.hasYellowBorderPass(original)) return;
+
+        BlockPos spawn = original.getRespawnPosition();
+        if (spawn != null && original.getRespawnDimension().equals(player.level().dimension())
+                && !player.level().getWorldBorder().isWithinBounds(spawn)) {
+            EntityPortalData.setYellowBorderPassDimension(player, player.level().dimension().location());
+        }
+    }
+
     @SubscribeEvent
     public static void afterLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.level instanceof ServerLevel serverLevel)) return;
-        if (!PortalPairService.hasLoadedPortals(serverLevel)) return;
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel serverLevel)) return;
 
-        Set<Entity> processed = new HashSet<>();
-        for (long chunkKey : PortalPairService.loadedPortalChunkKeys(serverLevel)) {
-            int[] yBounds = PortalPairService.portalYBounds(serverLevel, chunkKey);
-            if (yBounds == null) continue;
-            int chunkMinX = ChunkPos.getX(chunkKey) * 16;
-            int chunkMinZ = ChunkPos.getZ(chunkKey) * 16;
-            // One extra block on every side covers sweeps crossing chunk borders.
-            // The vertical range is limited to one section around the doors: a
-            // portal face is a fixed-height disc, so an entity must pass within
-            // a few blocks of its centre to interact (sweeps are small).
-            int minY = Math.max(serverLevel.getMinBuildHeight(), yBounds[0] - 16);
-            int maxY = Math.min(serverLevel.getMaxBuildHeight(), yBounds[1] + 16);
-            AABB area = new AABB(chunkMinX - 1, minY, chunkMinZ - 1,
-                    chunkMinX + 17, maxY, chunkMinZ + 17);
-            for (Entity entity : serverLevel.getEntitiesOfClass(Entity.class, area,
-                    e -> !(e instanceof PortalEntity) && !e.isSpectator() && !e.isRemoved())) {
-                if (processed.add(entity)) tickPortalInteraction(entity, serverLevel);
+        // Forge has no post-entity tick event. Snapshot the eligible entities at
+        // level tick end because a portal traversal can change the entity index.
+        boolean hasPortals = PortalPairService.hasLoadedPortals(serverLevel);
+        List<Entity> entities = new ArrayList<>();
+        for (Entity entity : serverLevel.getAllEntities()) {
+            if (entity instanceof PortalEntity || entity.isSpectator() || entity.isRemoved()) continue;
+            if (!hasPortals && !EntityPortalData.hasExitLock(entity) && !EntityPortalData.hasYellowBorderPass(entity)) continue;
+            if (entity.isAlwaysTicking() || serverLevel.isPositionEntityTicking(entity.blockPosition())) {
+                entities.add(entity);
             }
+        }
+        for (Entity entity : entities) {
+            if (!entity.isRemoved() && entity.level() == serverLevel) tickPortalInteraction(entity, serverLevel);
         }
     }
 
@@ -79,6 +80,11 @@ public final class PortalGameEvents {
             if (locked instanceof PortalEntity portal && !portal.isRemoved()) lockedExit = portal;
         }
 
+        if (!PortalPairService.hasLoadedPortals(serverLevel)) {
+            if (lockedExit == null) EntityPortalData.removeExitLock(entity);
+            return;
+        }
+
         // The swept bounds must stay small: the portal chunk index iterates every
         // chunk the AABB touches. A stale previous-tick position (e.g. right after
         // an extreme teleport before xo/yo/zo are synced) would otherwise span
@@ -91,9 +97,9 @@ public final class PortalGameEvents {
         var sweptBounds = entity.getBoundingBox().expandTowards(moveDelta).inflate(0.25);
         List<PortalEntity> nearby = PortalPairService.nearbyPortals(serverLevel, sweptBounds);
         for (PortalEntity portal : nearby) {
-            if (portal.phase() != PortalEntity.PHASE_STABLE) continue;
+            if (portal.phase() == PortalEntity.PHASE_CLOSING) continue;
             if (lockedExit != null && portal.getUUID().equals(lockedExit.getUUID())) continue;
-            if (portal.transmissionEnabled()) {
+            if (portal.phase() == PortalEntity.PHASE_STABLE && portal.transmissionEnabled()) {
                 if (!portal.crossedPassage(entity)) continue;
                 PortalTeleportService.TraversalResult result = PortalTeleportService.tryTeleport(entity, portal);
                 if (result == PortalTeleportService.TraversalResult.TELEPORTED) return;

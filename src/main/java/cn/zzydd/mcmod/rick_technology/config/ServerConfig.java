@@ -192,10 +192,10 @@ public final class ServerConfig {
                 .comment("紧急返回伤害", "默认值：10", "允许值：≥0")
                 .defineInRange("emergencyReturnDamage", 10, 0, Integer.MAX_VALUE);
         BTC_EMERGENCY_RETURN_EXTRA_FE = builder
-                .comment("紧急返回FE消耗(倍)", "默认值：50.0", "允许值：≥1.0")
+                .comment("紧急返回最低电量（单次开门 FE 的倍数），成功后清空电量", "默认值：50.0", "允许值：≥1.0")
                 .defineInRange("emergencyReturnExtraFE", 50.0, 1.0, Double.MAX_VALUE);
         BTC_EMERGENCY_RETURN_EXTRA_PORTAL_FLUID = builder
-                .comment("紧急返回传送液消耗(倍)", "默认值：10.0", "允许值：≥1.0")
+                .comment("紧急返回最低传送液（单次开门用量的倍数），成功后清空传送液", "默认值：10.0", "允许值：≥1.0")
                 .defineInRange("emergencyReturnExtraPortalFluid", 10.0, 1.0, Double.MAX_VALUE);
         BTC_EMERGENCY_RETURN_COOLDOWN = builder
                 .comment("紧急返回冷却时间(秒)", "默认值：300", "允许值：1 ~ 3600")

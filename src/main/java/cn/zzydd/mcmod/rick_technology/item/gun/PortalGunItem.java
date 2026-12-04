@@ -12,6 +12,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.network.NetworkHooks;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -35,15 +36,20 @@ public final class PortalGunItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-            // Forge 1.20.1 menus cannot carry extra data through the menu-open
-            // packet; the client-side PortalGunMenu reads the same values from
-            // the held item NBT instead.
             PortalGunData.Target menuTarget = PortalGunData.target(stack, level.dimension().location());
             int sourcePortalDistance = PortalGunData.sourcePortalDistance(stack);
-            serverPlayer.openMenu(new SimpleMenuProvider(
+            NetworkHooks.openScreen(serverPlayer, new SimpleMenuProvider(
                     (id, inventory, ignored) -> new PortalGunMenu(
                             id, inventory, usedHand, menuTarget, sourcePortalDistance),
-                    Component.translatable("container.rick_technology.portal_gun")));
+                    Component.translatable("container.rick_technology.portal_gun")), buffer -> {
+                buffer.writeVarInt(usedHand.ordinal());
+                buffer.writeInt(menuTarget.x());
+                buffer.writeInt(menuTarget.y());
+                buffer.writeInt(menuTarget.z());
+                buffer.writeResourceLocation(menuTarget.dimension());
+                buffer.writeBoolean(menuTarget.horizontal());
+                buffer.writeVarInt(sourcePortalDistance);
+            });
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }

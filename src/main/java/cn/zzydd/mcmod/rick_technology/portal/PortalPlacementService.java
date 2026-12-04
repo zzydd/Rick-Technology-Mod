@@ -6,16 +6,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 
 public final class PortalPlacementService {
     public static Placement source(ServerPlayer player, int sourcePortalDistance) {
         Vec3 eye = player.getEyePosition();
         Vec3 view = player.getViewVector(1.0F);
         Vec3 selectionEnd = eye.add(view.scale(5.0));
-        BlockHitResult hit = ((ServerLevel) player.level()).clip(new ClipContext(
+        BlockHitResult hit = player.serverLevel().clip(new ClipContext(
                 eye, selectionEnd, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         if (hit.getType() == HitResult.Type.BLOCK) {
             Direction normal = hit.getDirection();
@@ -37,6 +40,11 @@ public final class PortalPlacementService {
     }
 
     public record Placement(Vec3 center, Direction normal) {
+        // Portals are entities. Their centers may be above the block build ceiling.
+        public boolean withinHeight(@Nullable ServerLevel level) {
+            int minY = level == null ? Level.MIN_ENTITY_SPAWN_Y : level.getMinBuildHeight() - 63;
+            return center.y >= minY && center.y < Level.MAX_ENTITY_SPAWN_Y;
+        }
     }
 
     private PortalPlacementService() {

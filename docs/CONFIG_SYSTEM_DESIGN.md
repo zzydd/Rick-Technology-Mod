@@ -2,7 +2,7 @@
 
 状态：**[已实现]**——1.21.1 与 1.20.1 均已实施并游戏内验证（2026-08-24）；下方凡与 `ServerConfig` 实际代码冲突处以代码为准（见「BTC 键名修正」标注）。
 
-> 本文档是全面数值配置化的设计定稿。最初由 1.21.1 先行实施（NeoForge `ModConfigSpec`），1.20.1 使用 `ForgeConfigSpec` 移植。迁移后参考分支为 `mc/1.21.1-neoforge`，本版的实际配置以本树 ServerConfig 为准。第 3.4、4 节留下的固定次数和缺少伤害项表述属于实施前方案，实际键见第 2 节 BTC 键名修正。
+> 本文档是全面数值配置化的设计定稿。最初由 1.21.1 先行实施（NeoForge `ModConfigSpec`），1.20.1 使用 `ForgeConfigSpec` 移植。迁移后参考分支为 `mc/1.21.1-neoforge`，本版的实际配置以本树 ServerConfig 为准。第 4 节保留了早期的固定次数方案，当前键与紧急返回行为见第 2、3.4 节。
 > 实施后需同步更新 `AGENTS.md` 中与默认值相关的记录（见「四、与现有实现的差异」）。
 
 ## 一、目标与原则
@@ -52,12 +52,12 @@
 | 键 | 类型 | 默认 | 允许值 | 说明 |
 |---|---|---|---|---|
 | `allowCrossSaves` | bool | true | — | 允许跨存档传送（挂载/目标） |
-| `emergencyReturnExtraFE` | double | **50.0** | ≥1.0 | 紧急返回 FE 消耗倍率（× 该枪开门 FE 消耗） |
-| `emergencyReturnExtraPortalFluid` | double | **10.0** | ≥1.0 | 紧急返回传送液消耗倍率（× 1 次；当前默认 10.0 → 固定 10 次） |
+| `emergencyReturnExtraFE` | double | **50.0** | ≥1.0 | 紧急返回最低电量（× 该枪开门 FE 消耗），成功后清空 |
+| `emergencyReturnExtraPortalFluid` | double | **10.0** | ≥1.0 | 紧急返回最低传送液（× 1 次），成功后清空 |
 | `emergencyReturnCooldown` | int | 300 | 1 ~ 3600 | 紧急返回冷却（秒） |
 | `emergencyReturnDamage` | int | 10 | 0 ~ MAX | 紧急返回抵达后对玩家施加的伤害（0 = 不伤害；配套 `emergency_return` 伤害类型与死亡信息） |
 
-> **BTC 键名修正（2026-08-24 实施确认，以代码为准）**：原定稿为 `emergencyReturnFluidCost`（int 固定 10 次，键名不带 Extra）；实际实施（1.21.1 与 1.20.1 一致）采用 `emergencyReturnExtraPortalFluid`（double 倍率，默认 10.0，`×1 次` 后等价固定 10 次）——与 `emergencyReturnExtraFE` 的倍率语义对称。另原定稿「不包含 `emergencyReturnDamage`」已在实施中加入（默认 10 点、`death.attack.emergency_return`）。
+> **BTC 配置沿革**：2026-08-24 实施时把固定次数键 `emergencyReturnFluidCost` 改为倍率键 `emergencyReturnExtraPortalFluid`，并加入 `emergencyReturnDamage`。2026-12-05 起 Forge 沿用现有键名，将倍率用作启动门槛。
 
 ### [emitter.Sub-Aether] / [emitter.Super-Aether]
 
@@ -111,10 +111,10 @@
 
 ### 3.4 紧急返回（BTC）
 
-- FE：`round(emergencyReturnExtraFE × perPortalFE)`，默认 50.0 × 开门消耗（与现状一致）。
-- 传送液：固定 `emergencyReturnFluidCost` 次，默认 10（与现状一致）。
+- 最低 FE：`round(emergencyReturnExtraFE × perPortalFE)`，默认 50 倍单次开门消耗。
+- 最低传送液：`round(emergencyReturnExtraPortalFluid × 1)`，默认 10 次。返回成功后清空枪内两项资源。
 - 冷却：`emergencyReturnCooldown` 秒 × 20 tick。
-- `emergencyReturnDamage`（用户设计项）暂未定义伤害来源，定稿**不包含**（实现时如需要可加自定义伤害类型）。
+- 伤害：`emergencyReturnDamage`，默认 10 点，使用 `rick_technology:emergency_return`。
 
 ## 四、与现有实现的差异（实施时同步文档/代码）
 

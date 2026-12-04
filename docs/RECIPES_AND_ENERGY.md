@@ -10,6 +10,7 @@
 - 原矿：`raw_aether`、`raw_sub_aether`、`raw_super_aether`。
 - 晶体：`aether_crystal`、`sub_aether_crystal`、`super_aether_crystal`。
 - 三种矿石挖掘后均掉落对应原矿；原矿经熔炉或高炉得到对应晶体。
+- 三种矿石使用 `scattered_ore`，超以太矿的配置大小为 2。超以太矿通过 Forge 的 `forge:needs_netherite_tool` 要求下界合金级镐。
 - 以太原矿：熔炉 `400 tick`，高炉 `200 tick`，经验 `6`。
 - 亚以太原矿：熔炉 `600 tick`，高炉 `300 tick`，经验 `6`。
 - 超以太原矿：熔炉 `1000 tick`，高炉 `500 tick`，经验 `20`。

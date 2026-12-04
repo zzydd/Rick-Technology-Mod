@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -57,11 +58,7 @@ public final class AetherCrystalGeneratorBlock extends Block implements EntityBl
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof AetherCrystalGeneratorBlockEntity generator) {
             generator.recordUser(serverPlayer);
-            serverPlayer.openMenu(generator);
-            cn.zzydd.mcmod.rick_technology.network.ModNetworking.channel().send(
-                    net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> serverPlayer),
-                    new cn.zzydd.mcmod.rick_technology.network.MenuOpenDataPayload(
-                            hand.ordinal(), pos, 0, 0, 0));
+            NetworkHooks.openScreen(serverPlayer, generator, pos);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

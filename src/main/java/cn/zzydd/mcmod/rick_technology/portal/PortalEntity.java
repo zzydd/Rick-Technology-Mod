@@ -4,6 +4,7 @@ import cn.zzydd.mcmod.rick_technology.advancement.ModAdvancements;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.registry.ModSoundEvents;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -87,6 +88,15 @@ public final class PortalEntity extends Entity {
     }
 
     @Override
+    public boolean isAlwaysTicking() {
+        // A packed section can point at a different chunk. Keep only this fixed
+        // endpoint tracked on the server and ticking on the client in that case.
+        long section = SectionPos.asLong(blockPosition());
+        ChunkPos chunk = chunkPosition();
+        return SectionPos.x(section) != chunk.x || SectionPos.z(section) != chunk.z;
+    }
+
+    @Override
     public void tick() {
         super.tick();
         setDeltaMovement(Vec3.ZERO);
@@ -99,11 +109,8 @@ public final class PortalEntity extends Entity {
                 clientVisualTicks += 1.0F;
             }
         }
-        // Server-side lifecycle is NOT driven from the entity tick: on 1.20.1 an
-        // endpoint sitting in an extreme chunk that is not fully loaded is never
-        // entity-ticked, which would freeze the portal in its OPENING phase
-        // (invisible + transmission disabled => wall). PortalPairService.tickPortals
-        // drives the lifecycle once per server tick instead.
+        // PortalPairService.tickPortals owns the server lifecycle, including
+        // endpoints whose chunks are still being prepared.
     }
 
     /** Server-side lifecycle, driven once per server tick by {@link PortalPairService#tickPortals}. */
@@ -204,7 +211,7 @@ public final class PortalEntity extends Entity {
     }
 
     public boolean blocksEntities() {
-        return phase() == PHASE_STABLE && !transmissionEnabled() && !isRemoved();
+        return phase() != PHASE_CLOSING && !transmissionEnabled() && !isRemoved();
     }
 
     public double signedPlaneDistance(Vec3 point) {
@@ -292,7 +299,7 @@ public final class PortalEntity extends Entity {
         AABB box = entity.getBoundingBox();
         // Also used when the pair is active but this entity has no safe exit.
         // In that case the portal surface must fall back to a rigid wall.
-        if (phase() != PHASE_STABLE || isRemoved() || !wall.intersects(box)
+        if (phase() == PHASE_CLOSING || isRemoved() || !wall.intersects(box)
                 || !intersectsPassageCircle(box)) return;
 
         double[] shifts = {
