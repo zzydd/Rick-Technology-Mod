@@ -6,10 +6,13 @@
 
 1. 在全新主世界用黄门抵达 (33,554,500, 300, 0)。视距至少 8，确认客户端实际接收区块 (2,097,151, −1)。暂停保存、返回标题、重进，核对水平坐标。服务端和客户端均不应出现 `getChunkSections` 区间反转。
 2. 在该区块放置跨越不同高度的持久实体，包含 Y=−8。保存后卸载、重新加载并重启，逐个核对身份、坐标与数量。尤其检查 X/Z 是否变成 ±30,000,512。
-3. 在 (33,554,423, −7, −8) 的封闭小室放置荧石，东侧留空。读取服务端方块光，光源和东侧应为 15、14。重启后再次读取，移除光源并等待更新后应为 0、0。客户端极远满亮显示不能用来判断服务端数据。
+3. 在 (33,554,423, −7, −8) 和 (33,554,501, 291, 4) 的封闭小室放置荧石，东侧留空。对照两端的方块状态和亮度。光源和东侧应为 15、14，遮挡处为 0。重启后再次读取，移除光源并等待更新后应为 0、0。重复放置和移除，确认不用退出重进才能看到变化。
 4. 正边界之后继续探测 (−33,554,433, −1)，检查光照工作线程和保存完成日志。再测 X/Z 相差 67,108,864 格的同键区块。只运行生成探测不能代替开门、收包与重载。
 
-[2026-12-04 专项结果](../../docs/history/2026-12-04-btc-extreme-stability.md)记录了实测范围和剩余的流体、可见性问题。
+5. 在 X=33,554,500 附近分别测试合法黄门玩家同维度死亡重生、无授权和跨维度对照。记录重生后第一 tick 与稳定后的玩家位置和授权状态。
+6. 存放不移动的普通生物、盔甲架和掉落物。核对区块卸载与服务器重启前后的 UUID、Pos 及实体区域文件，分别测试真实位置不同而压缩键相同的区块。
+
+[首次专项结果](../../docs/history/2026-12-04-btc-extreme-stability.md)和[实体与光照复测](../../docs/history/2026-12-04-btc-restore-light.md)记录了实测范围和剩余的流体、可见性问题。
 
 ## Emergency return
 
@@ -54,6 +57,6 @@ Use a fresh world; BTC never rewrites an existing chunk. On a dedicated or integ
 | `400,000,000` … `401,000,000` | reported pillar layer (visual confirmation pending) |
 | `500,100,000` → `500,400,000` | terrain fades; only water above lava remains |
 
-The HUD second line must show the matching noise coordinate. Also confirm `X=33,554,400` (guard chunk, vanilla aquifer) and a few points between `±1,073,741,824` and `±2,147,483,000` generate without `[BTC_FARLANDS]` warnings.
+Verify that the HUD shows only the applicable boundary warning, with no noise-coordinate line or second background panel. Check noise coordinates in the probe output. Also confirm `X=33,554,400` (guard chunk, vanilla aquifer) and a few points between `±1,073,741,824` and `±2,147,483,000` generate without `[BTC_FARLANDS]` warnings.
 
 Expected limitation: `VirtualMachineError`, native/render-driver failure and arbitrary third-party generator corruption cannot be safely recovered with Java exception handling and are not swallowed.

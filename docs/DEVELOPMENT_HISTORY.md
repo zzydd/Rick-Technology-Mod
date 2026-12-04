@@ -13,6 +13,7 @@
 - [迁移前项目记忆中的产品、架构与验收记录](history/PRE_MIGRATION.md)
 - [2026-12-04 · 工作树迁移、构建和验证边界](history/2026-12-04-worktree.md)
 - [2026-12-04 · BTC 实体索引、光照缓存、读档坐标与极远稳定性实测](history/2026-12-04-btc-extreme-stability.md)
+- [2026-12-04 · 极远死亡重生、实体存储归属、正常光照与方块同步](history/2026-12-04-btc-restore-light.md)
 
 ## 原文与后续维护
 
