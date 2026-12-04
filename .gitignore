@@ -42,6 +42,7 @@ repo/
 # Local disposable Minecraft runtimes and packaged outputs
 /测试客户端/
 /测试服务端/
+/测试任务/
 /成品/
 *.log
 

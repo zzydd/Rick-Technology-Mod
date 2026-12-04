@@ -38,7 +38,7 @@ BTC 扩展：
 
 - [Prototype](PHASE_1_VISUAL_QA.md)、[Rick](PHASE_1_RICK_VISUAL_QA.md)、[Evil Morty](PHASE_1_EVIL_MORTY_VISUAL_QA.md)、[材料](PHASE_1_MATERIALS_VISUAL_QA.md)、[概念图入口](concepts/README.md)
 - [合成旧方案](PHASE_1_CRAFTING_BREWING_QA.md)、[UI 与能源](PHASE_2_UI_ENERGY_QA.md)、[实体与动画](PHASE_2_PORTAL_ENTITY_QA.md)、[旧总清单](测试清单.md)
-- [迁移前产品和验收快照](history/PRE_MIGRATION.md)、[专项结果原文](../测试任务/Rick%20Technology%20稳定性与历史分页专项回归v1/result/result.md)
+- [迁移前产品和验收快照](history/PRE_MIGRATION.md)。稳定性与历史分页专项结果原文存放在本机的测试任务目录。
 
 `测试清单.md` 是早期重复副本，已由 `FINAL_ACCEPTANCE_TEST_CHECKLIST.md` 和统一测试面板取代，不再记录新结果。
 
@@ -48,7 +48,7 @@ BTC 扩展：
 测试任务/Rick Technology 完整测试v1/
 ```
 
-通过该目录的统一测试面板记录环境、步骤、结果、日志时间和证据。Markdown 清单只用于阅读与专项测试。
+通过该目录的统一测试面板记录环境、步骤、结果、日志时间和证据。测试任务目录由本机维护，Git 会忽略该目录。Markdown 清单只用于阅读与专项测试。
 
 ## 维护规则
 
