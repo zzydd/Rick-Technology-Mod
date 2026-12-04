@@ -16,6 +16,7 @@
     "DensityWeirdScaledSamplerMixin",
     "EntityMixin",
     "EntitySectionStorageMixin",
+    "FluidInteractionRegistryMixin",
     "LevelLightEngineMixin",
     "LevelStorageAccessMixin",
     "MineshaftPieceMixin",
