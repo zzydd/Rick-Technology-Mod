@@ -96,6 +96,23 @@ main{max-width:980px;margin:0 auto;padding:48px 24px 150px}
 }
 .home-actions{margin-top:56px;display:flex;gap:12px;justify-content:center}
 .btn-lg{height:56px;padding:0 48px;font-size:19px}
+.drop-hint{margin-top:20px;font-size:13px;color:var(--text-dim);letter-spacing:0}
+
+/* ---------- 任务选择列表 ---------- */
+.task-card{
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  background:var(--surface-1);
+  border:1px solid var(--hairline-soft);
+  border-radius:var(--radius-lg);
+  padding:24px 30px;margin-bottom:16px;cursor:pointer;
+  transition:background-color .15s ease,border-color .15s ease;
+}
+.task-card:hover{background:var(--surface-2);border-color:rgba(41,151,255,.35)}
+.task-card:nth-child(even){background:var(--surface-2)}
+.task-card:nth-child(even):hover{background:var(--surface-1);border-color:rgba(41,151,255,.35)}
+.tc-name{font-size:19px;font-weight:600;letter-spacing:-.02em}
+.tc-desc{font-size:14px;color:var(--text-muted);margin-top:5px;max-width:640px;line-height:1.5}
+.tc-meta{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 
 /* 配置头部 */
 .config-header{padding:8px 0 32px}
@@ -331,6 +348,20 @@ main{max-width:980px;margin:0 auto;padding:48px 24px 150px}
     <div class="home-actions">
       <button class="btn btn-primary btn-lg" id="btnPickDir">加载测试项目</button>
     </div>
+    <p class="drop-hint">或把「测试任务」文件夹直接拖入页面</p>
+  </section>
+
+  <!-- 任务选择：根目录下的测试任务列表 -->
+  <section id="taskList" hidden>
+    <div class="config-header">
+      <h1>选择测试任务</h1>
+      <p class="ch-sub" id="taskRootPath"></p>
+      <div class="ch-badges">
+        <button class="btn btn-ghost" id="btnPickDir2">重新选择目录</button>
+      </div>
+      <p class="ch-sub" style="margin-top:12px">也可以把另一个「测试任务」文件夹直接拖入页面</p>
+    </div>
+    <div id="tasks"></div>
   </section>
 
   <!-- 测试内容 -->
@@ -362,21 +393,22 @@ main{max-width:980px;margin:0 auto;padding:48px 24px 150px}
 <script>
 'use strict';
 /* ============================================================
-   统一测试面板 · 单文件应用（简化版）
-   流程：首页「加载测试」→ 选择测试根目录 → 自动读取
-   TestFrameworkConfig.json（不存在/格式错误则拒绝打开）→
-   进入测试页 → 结果实时写入 <测试目录>/result/
+   统一测试面板 · 单文件应用
+   流程：首页「加载测试项目」→ 选择「存放测试任务的目录」（如 测试任务/）
+   → 页面列出含 TestFrameworkConfig.json 的任务子目录 → 点击进入测试页
+   → 结果实时写入 <任务目录>/result/
+   兼容旧结构：所选目录直接含 TestFrameworkConfig.json 时，目录本身即一个测试任务。
    ============================================================ */
 
 const CONFIG_NAME = 'TestFrameworkConfig.json';
-const LS_KEY = 'rt-testpanel-v1';          // localStorage：测试状态
+const LS_KEY = 'rt-testpanel-v1';          // localStorage：测试状态（键前缀，按位置加后缀）
 const IDB_NAME = 'rt-testpanel';           // IndexedDB：目录句柄
 const IDB_STORE = 'handles';
 
 const STATUSES = {
   pass:     { label:'通过',   cls:'s-pass',     color:'#30d158' },
   fail:     { label:'失败',   cls:'s-fail',     color:'#ff453a' },
-  skip:     { label:'跳过',   cls:'s-skip',     color:'#ffd60a' },
+  skip:     { label:'异常',   cls:'s-skip',     color:'#ffd60a' },
   untested: { label:'未测',   cls:'s-untested', color:'#98989d' },
 };
 const ORDER = ['pass','fail','skip','untested'];
@@ -387,7 +419,11 @@ const state = {
   configFileName: '',
   results: {},          // id -> {status, note, updated, attachments}
   sessionStarted: null,
-  dirHandle: null,      // 测试根目录句柄
+  rootHandle: null,     // 存放测试任务的根目录句柄（任务列表模式）
+  dirHandle: null,      // 当前测试任务目录句柄
+  rootMode: 'root',     // 'root'=根目录+子任务列表；'self'=目录本身即一个任务（旧结构）
+  taskName: null,       // 任务在根目录下的子目录名（self 模式为 null）
+  tasks: [],            // 任务列表缓存 [{dirName, config}]
   itemIds: [],
   selectedId: null,
   writeChain: Promise.resolve(),
@@ -400,8 +436,9 @@ const state = {
 /* ---------- DOM ---------- */
 const $ = id => document.getElementById(id);
 const el = {
-  brandSub: $('brandSub'), btnEnd: $('btnEnd'), btnPickDir: $('btnPickDir'),
-  home: $('home'), content: $('content'), configHeader: $('configHeader'),
+  brandSub: $('brandSub'), btnEnd: $('btnEnd'), btnPickDir: $('btnPickDir'), btnPickDir2: $('btnPickDir2'),
+  home: $('home'), taskList: $('taskList'), tasks: $('tasks'), taskRootPath: $('taskRootPath'),
+  content: $('content'), configHeader: $('configHeader'),
   groups: $('groups'), stickyBar: $('stickyBar'), barPct: $('barPct'),
   ringFill: $('ringFill'), barStats: $('barStats'), toastWrap: $('toastWrap'),
 };
@@ -433,43 +470,138 @@ function validateConfig(obj){
 const fsSupported = 'showDirectoryPicker' in window;
 if (!fsSupported){
   el.btnPickDir.disabled = true;
+  el.btnPickDir2.disabled = true;
   el.btnPickDir.title = '当前浏览器不支持 File System Access API，请使用 Chrome 或 Edge';
+  el.btnPickDir2.title = '当前浏览器不支持 File System Access API，请使用 Chrome 或 Edge';
 }
 
 async function pickDir(){
   if (!fsSupported){ toast('当前浏览器不支持，请用 Chrome / Edge', 'error'); return; }
   let handle;
+  // id：让浏览器记住该选择器上次使用的目录；startIn：优先用已记住的目录句柄作为起始位置。
+  // 注意：startIn 只有在句柄权限为 granted 时才生效，跨会话恢复授权必须调用
+  // requestPermission()（与 tryRestore() 相同），仅 queryPermission() 不够。
+  const opts = { mode:'readwrite', id:'rt-testpanel-pick' };
+  const lastDir = await idbGetLastDir();
+  if (lastDir){
+    try {
+      let perm = 'prompt';
+      try { perm = await lastDir.queryPermission({ mode:'readwrite' }); } catch(e){}
+      if (perm !== 'granted'){
+        try { perm = await lastDir.requestPermission({ mode:'readwrite' }); } catch(e){ perm = 'denied'; }
+      }
+      if (perm === 'granted') opts.startIn = lastDir;
+    } catch(e){ /* 句柄失效则忽略，退回浏览器默认目录 */ }
+  }
   try {
-    handle = await window.showDirectoryPicker({ mode:'readwrite' });
+    handle = await window.showDirectoryPicker(opts);
   } catch(e){
     if (e.name === 'AbortError') return;
     toast('选择目录失败：' + e.message, 'error'); return;
   }
-  // 读取 TestFrameworkConfig.json
-  let file;
+  await openRoot(handle);
+}
+
+/* ---------- 根目录 / 任务列表 ---------- */
+async function hasConfig(dirHandle){
+  try { await dirHandle.getFileHandle(CONFIG_NAME); return true; } catch(e){ return false; }
+}
+async function readConfig(dirHandle){
+  const fh = await dirHandle.getFileHandle(CONFIG_NAME);
+  const file = await fh.getFile();
+  const obj = JSON.parse(await file.text());
+  return validateConfig(obj) ? obj : null;
+}
+async function scanTasks(root){
+  const dirs = [];
+  for await (const [name, h] of root.entries()){
+    if (h.kind === 'directory') dirs.push({ name, h });
+  }
+  const tasks = [];
+  for (const d of dirs){
+    try {
+      const obj = await readConfig(d.h);
+      if (obj) tasks.push({ dirName: d.name, config: obj });
+    } catch(e){ /* 无效任务目录跳过 */ }
+  }
+  return tasks;
+}
+
+async function openRoot(handle){
+  // 兼容旧结构：所选目录直接含 TestFrameworkConfig.json → 目录本身即一个测试任务
+  if (await hasConfig(handle)){
+    const obj = await readConfig(handle);
+    if (!obj){ toast(CONFIG_NAME + ' 格式不正确（需要 meta + groups[].items），已拒绝打开', 'error'); return; }
+    state.rootHandle = handle;
+    state.rootMode = 'self';
+    state.taskName = null;
+    state.dirHandle = handle;
+    await idbSetDir(handle);               // 持久化目录句柄（重开页面自动恢复）
+    await idbSetLastDir(handle);           // 记住所选目录，下次打开选择器默认就近
+    loadConfig(obj, CONFIG_NAME);
+    await tryRestoreSession();             // 续测：恢复上次结果文件
+    return;
+  }
+  // 标准结构：所选目录 = 存放测试任务的目录，扫描子目录
+  const tasks = await scanTasks(handle);
+  if (!tasks.length){
+    toast('目录中没有找到测试任务（需要含 ' + CONFIG_NAME + ' 的子目录），已拒绝打开', 'error');
+    return;
+  }
+  state.rootHandle = handle;
+  state.rootMode = 'root';
+  state.dirHandle = null;
+  state.taskName = null;
+  state.tasks = tasks;
+  await idbSetDir(handle);
+  await idbSetLastDir(handle);
+  showTaskListView();
+}
+
+function showTaskListView(){
+  renderTaskList();
+  el.home.hidden = true;
+  el.taskList.hidden = false;
+  el.content.hidden = true;
+  el.stickyBar.classList.add('hidden');
+  el.btnEnd.hidden = true;
+  el.brandSub.textContent = `选择测试任务 · ${(state.tasks || []).length} 项`;
+}
+
+function renderTaskList(){
+  const tasks = state.tasks || [];
+  el.taskRootPath.textContent = '当前目录：' + (testRootPath() || (state.rootHandle && state.rootHandle.name) || '');
+  el.tasks.innerHTML = tasks.map(t => {
+    const m = t.config.meta || {};
+    const badges = [
+      m.project ? `<span class="badge badge-project">项目 ${esc(m.project)}</span>` : '',
+      m.version ? `<span class="badge badge-version">版本 ${esc(m.version)}</span>` : '',
+    ].filter(Boolean).join('');
+    return `<div class="task-card" data-name="${esc(t.dirName)}">
+      <div>
+        <div class="tc-name">${esc(m.name || t.dirName)}</div>
+        ${m.description ? `<div class="tc-desc">${esc(m.description)}</div>` : ''}
+      </div>
+      <div class="tc-meta">${badges}</div>
+    </div>`;
+  }).join('') || '<p class="ch-sub">没有找到测试任务</p>';
+  el.tasks.querySelectorAll('.task-card').forEach(card => {
+    card.addEventListener('click', () => openTask(card.dataset.name));
+  });
+}
+
+async function openTask(dirName){
   try {
-    const fh = await handle.getFileHandle(CONFIG_NAME);
-    file = await fh.getFile();
-  } catch(e){
-    toast('目录中没有 ' + CONFIG_NAME + '，已拒绝打开', 'error');
-    return;
-  }
-  let obj;
-  try {
-    obj = JSON.parse(await file.text());
-  } catch(e){
-    toast(CONFIG_NAME + ' 解析失败：' + e.message, 'error');
-    return;
-  }
-  if (!validateConfig(obj)){
-    toast(CONFIG_NAME + ' 格式不正确（需要 meta + groups[].items），已拒绝打开', 'error');
-    return;
-  }
-  state.dirHandle = handle;
-  loadConfig(obj, CONFIG_NAME);
-  await idbSetDir(handle);                 // 持久化目录句柄（重开页面自动恢复）
-  await tryRestoreSession();               // 续测：恢复上次结果文件
-  persistLocal();
+    const root = state.rootHandle;
+    if (!root){ toast('尚未选择测试任务目录', 'error'); return; }
+    const taskDir = await root.getDirectoryHandle(dirName, { create:false });
+    const obj = await readConfig(taskDir);
+    if (!obj){ toast('任务配置无效：' + dirName, 'error'); return; }
+    state.dirHandle = taskDir;
+    state.taskName = dirName;
+    loadConfig(obj, CONFIG_NAME);
+    await tryRestoreSession();             // 续测：恢复上次结果文件
+  } catch(e){ toast('打开测试任务失败：' + e.message, 'error'); }
 }
 
 /* ---------- tag 颜色：8 色循环分配，相同 tag 同色 ---------- */
@@ -502,6 +634,7 @@ function loadConfig(obj, fileName){
   state.sessionStarted = new Date();
   const name = (obj.meta && obj.meta.name) || '测试';
   el.home.hidden = true;
+  el.taskList.hidden = true;
   el.content.hidden = false;
   el.stickyBar.classList.remove('hidden');
   el.btnEnd.hidden = false;
@@ -511,11 +644,13 @@ function loadConfig(obj, fileName){
   toast(`已加载测试：${state.itemIds.length} 项`, 'success');
 }
 
-/* ---------- 测试目录绝对路径 ----------
+/* ---------- 路径推导 ----------
    File System Access API 出于隐私不提供所选目录的绝对路径；
-   按约定 index.html 与 TestFrameworkConfig.json 同处测试目录，
-   因此用页面自身位置推导（file:// 下 location.pathname 即完整路径）。 */
-function testDirPath(){
+   index.html 放在「存放测试任务的目录」（如 项目/测试任务/），
+   每个测试任务是其直接子目录，子目录名可从目录句柄的 .name 取得。
+   testRootPath() = index.html 所在目录（测试任务存放目录）；
+   testDirPath()  = index.html 所在目录 + '\' + 所选测试任务目录名。 */
+function htmlDirPath(){
   try {
     let p = decodeURIComponent(location.pathname || '');
     if (!p || p === '/') return '';
@@ -524,6 +659,30 @@ function testDirPath(){
     if (/^\/[A-Za-z]:/.test(p)) p = p.substring(1);        // /D:/xxx → D:/xxx
     return p.replace(/\//g, '\\');                          // 反斜杠（Windows 习惯）
   } catch(e){ return ''; }
+}
+/* ---------- 存储作用域：恢复只对同一位置的 index.html 生效 ----------
+   file:// 下 localStorage / IndexedDB 对所有本地页面共享；
+   若不隔离，复制/移动 index.html 到别处再打开也会恢复同一个项目。
+   用 index.html 所在目录作为存储键后缀，不同位置互不影响。 */
+function locationKey(){
+  let p = htmlDirPath();
+  if (!p) return 'unknown';
+  p = p.replace(/\\+$/, '');
+  p = p.replace(/^([a-zA-Z]):/, m => m.toUpperCase());
+  return p;
+}
+function lsKey(){ return LS_KEY + '@' + locationKey(); }
+function testRootPath(){
+  const base = htmlDirPath();
+  return base || (state.rootHandle && state.rootHandle.name) || '';
+}
+function testDirPath(){
+  const base = htmlDirPath();
+  const name = state.dirHandle && state.dirHandle.name;
+  // 兼容旧结构：index.html 与配置同目录时，所选目录名即 index.html 所在目录名，不重复拼接。
+  if (name && base && base.endsWith('\\' + name)) return base;
+  if (name && base) return base + '\\' + name;
+  return base || name || '';
 }
 
 /* ---------- 持久化：IndexedDB 存目录句柄 ---------- */
@@ -540,7 +699,7 @@ async function idbSetDir(handle){
     const db = await idbOpen();
     await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).put(handle, 'dir');
+      tx.objectStore(IDB_STORE).put(handle, 'dir@' + locationKey());
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
@@ -551,7 +710,29 @@ async function idbGetDir(){
     const db = await idbOpen();
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readonly');
-      const rq = tx.objectStore(IDB_STORE).get('dir');
+      const rq = tx.objectStore(IDB_STORE).get('dir@' + locationKey());
+      rq.onsuccess = () => resolve(rq.result || null);
+      rq.onerror = () => reject(rq.error);
+    });
+  } catch(e){ return null; }
+}
+async function idbSetLastDir(handle){
+  try {
+    const db = await idbOpen();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(handle, 'lastDir@' + locationKey());
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch(e){ /* 存储不可用时忽略 */ }
+}
+async function idbGetLastDir(){
+  try {
+    const db = await idbOpen();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const rq = tx.objectStore(IDB_STORE).get('lastDir@' + locationKey());
       rq.onsuccess = () => resolve(rq.result || null);
       rq.onerror = () => reject(rq.error);
     });
@@ -562,7 +743,7 @@ async function idbClear(){
     const db = await idbOpen();
     await new Promise(resolve => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
-      tx.objectStore(IDB_STORE).delete('dir');
+      tx.objectStore(IDB_STORE).delete('dir@' + locationKey());
       tx.oncomplete = () => resolve();
     });
   } catch(e){}
@@ -571,16 +752,17 @@ async function idbClear(){
 /* ---------- 持久化：localStorage 存测试状态 ---------- */
 function persistLocal(){
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({
+    localStorage.setItem(lsKey(), JSON.stringify({
       config: state.config,
       configFileName: state.configFileName,
       results: state.results,
       sessionStarted: state.sessionStarted ? state.sessionStarted.toISOString() : null,
+      taskName: state.taskName || null,
     }));
   } catch(e){ /* 存储满或不可用时忽略 */ }
 }
 function clearLocal(){
-  try { localStorage.removeItem(LS_KEY); } catch(e){}
+  try { localStorage.removeItem(lsKey()); } catch(e){}
 }
 
 function renderHeader(){
@@ -686,7 +868,11 @@ function buildItem(it, gi, ii){
     b.className = 'status-btn s-' + s;
     b.dataset.s = s;
     b.innerHTML = `<span class="dot"></span>${STATUSES[s].label}`;
-    b.addEventListener('click', () => setStatus(id, s));
+    // 二次点击当前状态 → 取消选中（回到未测）
+    b.addEventListener('click', () => {
+      if (state.results[id] && state.results[id].status === s) setStatus(id, 'untested');
+      else setStatus(id, s);
+    });
     sg.appendChild(b);
   });
   const note = row.querySelector('.note-input');
@@ -776,7 +962,7 @@ document.addEventListener('keydown', e => {
   if (tag === 'input' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
   if (!state.itemIds.length) return;
   const idx = state.itemIds.indexOf(state.selectedId);
-  // 小键盘：7 通过 / 8 失败 / 4 跳过 / 5 未测
+// 小键盘：7 通过 / 8 失败 / 4 异常 / 5 未测
   const keys = { '7':'pass', '8':'fail', '4':'skip', '5':'untested' };
   if (e.key in keys){
     e.preventDefault();
@@ -896,14 +1082,14 @@ function buildMarkdown(){
   L.push(`| 项目 | 版本 | 日期 | 作者 |`);
   L.push(`| --- | --- | --- | --- |`);
   L.push(`| ${m.project || '-'} | ${m.version || '-'} | ${m.created || '-'} | ${m.author || '-'} |`);
-  L.push('', `**进度：** 通过 ${counts.pass} / 失败 ${counts.fail} / 跳过 ${counts.skip} / 未测 ${counts.untested}（共 ${total} 项，完成 ${pct}%）`, '');
+  L.push('', `**进度：** 通过 ${counts.pass} / 失败 ${counts.fail} / 异常 ${counts.skip} / 未测 ${counts.untested}（共 ${total} 项，完成 ${pct}%）`, '');
   state.config.groups.forEach((g, gi) => {
     L.push(`## ${gi + 1}. ${g.title || ('分组 ' + (gi + 1))}`, '');
     (g.items || []).forEach(it => {
       const id = it.__id || it.id;
       const r = state.results[id];
       const s = r ? r.status : 'untested';
-      const mark = s === 'pass' ? '[x] 通过' : s === 'fail' ? '[x] **失败**' : s === 'skip' ? '[-] 跳过' : '[ ] 未测';
+  const mark = s === 'pass' ? '[x] 通过' : s === 'fail' ? '[x] **失败**' : s === 'skip' ? '[-] 异常' : '[ ] 未测';
       let line = `- ${mark} — ${it.title}`;
       if (it.description) line += `\n  > ${it.description}`;
       if (r && r.note) line += `\n  > 备注：${r.note}`;
@@ -1001,11 +1187,11 @@ function renderAllResults(){
   refreshGroupUi();
 }
 
-/* ---------- 启动恢复：重开页面/刷新后回到测试页 ---------- */
+/* ---------- 启动恢复：重开页面/刷新后回到上次位置 ---------- */
 let restoreSeq = 0;
 async function tryRestore(){
   const token = ++restoreSeq;
-  // 1) 恢复目录句柄（IndexedDB）
+  // 1) 恢复根目录句柄（IndexedDB）
   const handle = await idbGetDir();
   if (!handle) return false;
   let perm = 'granted';
@@ -1015,42 +1201,73 @@ async function tryRestore(){
   }
   if (perm !== 'granted'){ await idbClear(); return false; }
   if (token !== restoreSeq) return false;      // 期间用户已开始新测试
-  state.dirHandle = handle;
-  // 2) 恢复测试状态（localStorage）
+  state.rootHandle = handle;
+  // 2) 有未结束的测试任务 → 直接回测试页（localStorage）
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (!raw) return false;
-    const d = JSON.parse(raw);
-    if (!d || !d.config || !Array.isArray(d.config.groups)) return false;
-    state.config = d.config;
-    state.configFileName = d.configFileName || CONFIG_NAME;
-    state.results = d.results || {};
-    state.sessionStarted = d.sessionStarted ? new Date(d.sessionStarted) : null;
-    state.itemIds = [];
-    state.tagColorMap = {};
-    state.tagColorNext = 0;
-    state.config.groups.forEach((g, gi) => (g.items||[]).forEach((it, ii) => {
-      let id = it.id || `${g.id || ('group'+gi)}-${String(ii+1).padStart(2,'0')}`;
-      let base = id, n = 2;
-      while (state.itemIds.indexOf(id) >= 0){ id = base + '_' + (n++); }
-      it.__id = id;
-      state.itemIds.push(id);
-      if (!state.results[id]) state.results[id] = { status:'untested', note:'', updated:null, attachments:[] };
-    }));
-    if (!state.itemIds.length) return false;
-    el.home.hidden = true;
-    el.content.hidden = false;
-    el.stickyBar.classList.remove('hidden');
-    el.btnEnd.hidden = false;
-    el.brandSub.textContent = `${(state.config.meta && state.config.meta.name) || '测试'} · ${state.itemIds.length} 项`;
-    renderHeader(); renderGroups(); renderStats(); renderAllResults();
-    toast('已恢复上次测试状态', 'success');
+    const raw = localStorage.getItem(lsKey());
+    if (raw){
+      const d = JSON.parse(raw);
+      if (d && d.config && Array.isArray(d.config.groups)){
+        let taskDir = null;
+        if (d.taskName){
+          try { taskDir = await handle.getDirectoryHandle(d.taskName, { create:false }); } catch(e){}
+        } else {
+          // 旧结构兼容：根目录本身即测试任务
+          try { if (await hasConfig(handle)) taskDir = handle; } catch(e){}
+        }
+        if (taskDir){
+          state.config = d.config;
+          state.configFileName = d.configFileName || CONFIG_NAME;
+          state.results = d.results || {};
+          state.sessionStarted = d.sessionStarted ? new Date(d.sessionStarted) : null;
+          state.rootMode = d.taskName ? 'root' : 'self';
+          state.taskName = d.taskName || null;
+          state.dirHandle = taskDir;
+          state.itemIds = [];
+          state.tagColorMap = {};
+          state.tagColorNext = 0;
+          state.config.groups.forEach((g, gi) => (g.items||[]).forEach((it, ii) => {
+            let id = it.id || `${g.id || ('group'+gi)}-${String(ii+1).padStart(2,'0')}`;
+            let base = id, n = 2;
+            while (state.itemIds.indexOf(id) >= 0){ id = base + '_' + (n++); }
+            it.__id = id;
+            state.itemIds.push(id);
+            if (!state.results[id]) state.results[id] = { status:'untested', note:'', updated:null, attachments:[] };
+          }));
+          if (!state.itemIds.length) throw new Error('empty-config');
+          el.home.hidden = true;
+          el.taskList.hidden = true;
+          el.content.hidden = false;
+          el.stickyBar.classList.remove('hidden');
+          el.btnEnd.hidden = false;
+          el.brandSub.textContent = `${(state.config.meta && state.config.meta.name) || '测试'} · ${state.itemIds.length} 项`;
+          renderHeader(); renderGroups(); renderStats(); renderAllResults();
+          toast('已恢复上次测试状态', 'success');
+          return true;
+        }
+      }
+    }
+  } catch(e){ /* 配置异常则回退到任务列表 */ }
+  // 3) 无活动任务 → 显示任务列表
+  state.config = null;
+  state.results = {};
+  state.itemIds = [];
+  state.selectedId = null;
+  state.dirHandle = null;
+  state.taskName = null;
+  state.tasks = await scanTasks(handle);
+  if (state.tasks.length){
+    state.rootMode = 'root';
+    showTaskListView();
     return true;
-  } catch(e){ return false; }
+  }
+  // 根目录里没有可识别任务（如旧 self 模式清空后）→ 回首页重新选择
+  await idbClear();
+  return false;
 }
 
-/* ---------- 结束测试：返回首页 ---------- */
-function endTest(){
+/* ---------- 结束测试：回任务列表（self 模式回首页） ---------- */
+async function endTest(){
   state.config = null;
   state.results = {};
   state.itemIds = [];
@@ -1058,18 +1275,46 @@ function endTest(){
   state.dirty = false;
   clearTimeout(state.saveTimer);
   state.dirHandle = null;
+  state.taskName = null;
   clearLocal();
-  idbClear();
   el.content.hidden = true;
   el.stickyBar.classList.add('hidden');
   el.btnEnd.hidden = true;
   el.brandSub.textContent = '';
-  el.home.hidden = false;
+  if (state.rootHandle && state.rootMode === 'root'){
+    state.tasks = await scanTasks(state.rootHandle);
+    showTaskListView();
+  } else {
+    el.home.hidden = false;
+  }
+}
+
+/* ---------- 拖拽加载：把「测试任务」文件夹拖入页面 ---------- */
+async function handleDropDir(e){
+  const items = (e.dataTransfer && e.dataTransfer.items) ? Array.from(e.dataTransfer.items) : [];
+  for (const item of items){
+    if (item.kind !== 'file' || !item.getAsFileSystemHandle) continue;
+    let handle = null;
+    try { handle = await item.getAsFileSystemHandle(); } catch(err){ handle = null; }
+    if (handle && handle.kind === 'directory'){
+      // 拖放默认只授予读权限，读写权限需显式申请（用户点击允许）
+      let perm = 'granted';
+      try { perm = await handle.queryPermission({ mode:'readwrite' }); } catch(err){}
+      if (perm !== 'granted'){
+        try { perm = await handle.requestPermission({ mode:'readwrite' }); } catch(err){ perm = 'denied'; }
+      }
+      if (perm === 'granted'){ await openRoot(handle); }
+      else { toast('没有获得该目录的读写权限，请改用「加载测试项目」按钮选择', 'error'); }
+      return true;
+    }
+  }
+  return false;
 }
 
 /* ---------- 事件绑定 ---------- */
 function bind(){
   el.btnPickDir.addEventListener('click', pickDir);
+  el.btnPickDir2.addEventListener('click', pickDir);
   el.btnEnd.addEventListener('click', endTest);
   window.addEventListener('beforeunload', () => { if (state.dirty) writeSession(); });
   // 附件：剪贴板粘贴截图（焦点不在输入框时）
@@ -1081,14 +1326,18 @@ function bind(){
       }
     }
   });
-  // 附件：拖拽文件到页面 → 当前选中测试项
+  // 附件：拖拽文件到页面 → 当前选中测试项；拖拽文件夹 → 加载测试任务目录
   document.addEventListener('dragover', e => e.preventDefault());
-  document.addEventListener('drop', e => {
+  document.addEventListener('drop', async e => {
     e.preventDefault();
-    if (el.home.hidden && state.selectedId){
+    const inTest = !el.content.hidden;
+    if (inTest && state.selectedId){
       const files = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
       files.forEach(f => saveAttachment(state.selectedId, f));
+      return;
     }
+    if (await handleDropDir(e)) return;
+    toast('未识别到文件夹，请拖入「测试任务」文件夹，或点击「加载测试项目」', 'error');
   });
 }
 
