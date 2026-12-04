@@ -418,10 +418,10 @@ public final class PortalPairService {
     private static boolean withinWorld(ServerLevel level, PortalPlacementService.Placement placement,
                                        PortalStyle style) {
         BlockPos pos = BlockPos.containing(placement.center());
-        boolean bypassesEngineLimits = style == PortalStyle.YELLOW
+        boolean bypassesHorizontalLimits = style == PortalStyle.YELLOW
                 && RickTechnologyApi.extremeCoordinatesEnabled();
-        boolean withinEngineLimits = (bypassesEngineLimits || Level.isInSpawnableBounds(pos))
-                && pos.getY() >= level.getMinBuildHeight() - 63;
+        boolean withinEngineLimits = placement.withinHeight(level)
+                && (bypassesHorizontalLimits || Level.isInSpawnableBounds(pos));
         boolean bypassesBorder = style == PortalStyle.YELLOW && ServerConfig.evilMortyBypassesWorldBorder();
         boolean withinConfiguredBorder = bypassesBorder || level.getWorldBorder().isWithinBounds(pos);
         return withinEngineLimits && withinConfiguredBorder;

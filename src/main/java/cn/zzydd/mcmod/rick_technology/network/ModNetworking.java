@@ -11,6 +11,7 @@ import cn.zzydd.mcmod.rick_technology.menu.PortalGunMenu;
 import cn.zzydd.mcmod.rick_technology.menu.SubAetherEmitterMenu;
 import cn.zzydd.mcmod.rick_technology.world.SubAetherInterference;
 import cn.zzydd.mcmod.rick_technology.portal.PortalPairService;
+import cn.zzydd.mcmod.rick_technology.portal.PortalPlacementService;
 import cn.zzydd.mcmod.rick_technology.portal.ModDamageTypes;
 import cn.zzydd.mcmod.rick_technology.config.ServerConfig;
 import cn.zzydd.mcmod.rick_technology.waypoint.PortalWaypointStore;
@@ -77,36 +78,21 @@ public final class ModNetworking {
         ItemStack stack = player.getItemInHand(payload.hand());
         if (!(stack.getItem() instanceof PortalGunItem gun)) return;
 
-        if (gun.tier() != PortalGunTier.EVIL_MORTY
-                && RickTechnologyApi.isExternalDimension(payload.dimension())) {
+        var target = new PortalGunData.Target(
+                payload.x(), payload.y(), payload.z(), payload.dimension(), payload.horizontal());
+        ResourceKey<Level> targetKey = ResourceKey.create(Registries.DIMENSION, target.dimension());
+        boolean external = RickTechnologyApi.isExternalDimension(target.dimension());
+        // Editing a target must not mount an external save. Its floor is checked once mounted.
+        ServerLevel targetLevel = player.server.getLevel(targetKey);
+        if ((external && gun.tier() != PortalGunTier.EVIL_MORTY)
+                || (targetLevel == null && !external)
+                || !ServerConfig.allowsPortalDimensions(gun.tier(), player.level().dimension(), targetKey)
+                || !PortalPlacementService.terminal(player, target).withinHeight(targetLevel)) {
             player.displayClientMessage(Component.translatable("message.rick_technology.target_rejected"), true);
             return;
         }
 
-        // Server-side validation mirroring the checks applied when the portal is
-        // actually fired: the dimension must not be blacklisted and the Y must be
-        // inside the world column (including the safe below-build clearance used
-        // by withinWorld). Horizontal coordinates are intentionally not clamped so
-        // authorized extreme-coordinate (BTC) targets stay usable; firing
-        // re-validates them through withinWorld/allowsPortalDimensions.
-        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> targetKey =
-                net.minecraft.resources.ResourceKey.create(
-                        net.minecraft.core.registries.Registries.DIMENSION, payload.dimension());
-        if (!cn.zzydd.mcmod.rick_technology.config.ServerConfig.allowsPortalDimensions(
-                gun.tier(), player.level().dimension(), targetKey)) {
-            player.displayClientMessage(Component.translatable("message.rick_technology.target_rejected"), true);
-            return;
-        }
-        net.minecraft.server.level.ServerLevel sourceLevel =
-                (net.minecraft.server.level.ServerLevel) player.level();
-        if (payload.y() < sourceLevel.getMinBuildHeight() - 64
-                || payload.y() > sourceLevel.getMaxBuildHeight()) {
-            player.displayClientMessage(Component.translatable("message.rick_technology.target_rejected"), true);
-            return;
-        }
-
-        PortalGunData.setTarget(stack, new PortalGunData.Target(
-                payload.x(), payload.y(), payload.z(), payload.dimension(), payload.horizontal()));
+        PortalGunData.setTarget(stack, target);
         PortalGunData.setSourcePortalDistance(stack, payload.sourcePortalDistance());
         player.displayClientMessage(Component.translatable("message.rick_technology.target_saved"), true);
     }
