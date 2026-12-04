@@ -3,12 +3,15 @@ package cn.zzydd.mcmod.rick_technology.portal;
 import cn.zzydd.mcmod.rick_technology.RickPortalTechnology;
 import cn.zzydd.mcmod.rick_technology.api.RickTechnologyApi;
 import cn.zzydd.mcmod.rick_technology.registry.ModAttachments;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 @EventBusSubscriber(modid = RickPortalTechnology.MOD_ID)
@@ -21,6 +24,21 @@ public final class PortalGameEvents {
     @SubscribeEvent
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         PortalPairService.tickPortals(event.getServer());
+    }
+
+    // Clone 在重生定位包之前触发。只把有效黄门授权交给原维度的边界外重生点。
+    @SubscribeEvent
+    public static void restoreYellowPassOnRespawn(PlayerEvent.Clone event) {
+        if (!event.isWasDeath() || !RickTechnologyApi.extremeCoordinatesEnabled()
+                || !(event.getOriginal() instanceof ServerPlayer original)
+                || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (original.level() != player.level() || !RickTechnologyApi.hasYellowBorderPass(original)) return;
+
+        BlockPos spawn = original.getRespawnPosition();
+        if (spawn != null && original.getRespawnDimension().equals(player.level().dimension())
+                && !player.level().getWorldBorder().isWithinBounds(spawn)) {
+            player.setData(ModAttachments.YELLOW_BORDER_PASS_DIMENSION, player.level().dimension().location());
+        }
     }
 
     @SubscribeEvent
