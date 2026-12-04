@@ -40,7 +40,7 @@
 
 ## 原始架构分册
 
-以下依次对应 `a9c9168:docs/ARCHITECTURE.md` 全文。分册中的“当前”和“未来”指编写时点。第 16 节记录后续性能与准备机制调整。
+以下依次对应 `11b668b:docs/ARCHITECTURE.md` 全文。分册中的“当前”和“未来”指编写时点。第 16 节记录后续性能与准备机制调整。
 
 - [1–4 · 工程身份、目录、注册](architecture/01-structure.md)
 - [5–7 · 物品、数据、GUI 与网络](architecture/02-items-and-ui.md)

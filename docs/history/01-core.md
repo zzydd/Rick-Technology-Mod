@@ -1,6 +1,6 @@
 # 2026-08-11 至 19 · 工程、UI、能源与传送
 
-> 历史原文 · a9c9168 · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
+> 历史原文 · 11b668b · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
 
 ---
 

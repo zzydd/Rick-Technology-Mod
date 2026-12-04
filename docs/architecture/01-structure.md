@@ -1,6 +1,6 @@
 # 工程身份、组织与注册
 
-> 历史原文 · a9c9168 · ARCHITECTURE.md。日期、路径、规则和验证范围按记录当时理解。[架构入口](../ARCHITECTURE.md)标明现行结论。
+> 历史原文 · 11b668b · ARCHITECTURE.md。日期、路径、规则和验证范围按记录当时理解。[架构入口](../ARCHITECTURE.md)标明现行结论。
 
 ---
 

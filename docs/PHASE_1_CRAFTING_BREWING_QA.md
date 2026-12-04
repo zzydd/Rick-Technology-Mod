@@ -6,5 +6,5 @@
 
 ```powershell
 git show main:docs/archive/PHASE_1_CRAFTING_BREWING_QA.md
-git show a9c9168:docs/PHASE_1_CRAFTING_BREWING_QA.md
+git show 11b668b:docs/PHASE_1_CRAFTING_BREWING_QA.md
 ```

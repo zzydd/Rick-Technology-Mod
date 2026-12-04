@@ -6,5 +6,5 @@
 
 ```powershell
 git show main:docs/archive/CODE_REVIEW_STANDARDS.md
-git show a9c9168:docs/CODE_REVIEW_STANDARDS.md
+git show 11b668b:docs/CODE_REVIEW_STANDARDS.md
 ```

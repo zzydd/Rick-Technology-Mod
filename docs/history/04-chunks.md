@@ -1,6 +1,6 @@
 # 2026-08-28 至 29 · 非阻塞区块准备与动画错峰
 
-> 历史原文 · a9c9168 · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
+> 历史原文 · 11b668b · DEVELOPMENT_HISTORY.md。日期、路径、规则和验证范围按记录当时理解。[历史索引](../DEVELOPMENT_HISTORY.md)标明现行结论。
 
 ---
 

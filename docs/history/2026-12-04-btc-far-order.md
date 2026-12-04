@@ -1,6 +1,6 @@
 # 2026-12-04 · 边境之地为什么在 21 亿格又长出森林
 
-适用 Minecraft 1.21.1、NeoForge 21.1.244、Java 21。对照版本 `a403e07`，修复 `44a098d`。仅修改 BTC 的 `FarLandsNoiseCoordinates`。表格中的 X 是游戏方块坐标，噪声 X 是生成器收到的采样坐标。
+适用 Minecraft 1.21.1、NeoForge 21.1.244、Java 21。对照版本 `d82a2dd`，修复 `d9af2d7`。仅修改 BTC 的 `FarLandsNoiseCoordinates`。表格中的 X 是游戏方块坐标，噪声 X 是生成器收到的采样坐标。
 
 ## 现场与旧表
 
