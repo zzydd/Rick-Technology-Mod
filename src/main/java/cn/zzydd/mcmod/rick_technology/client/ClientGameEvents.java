@@ -7,9 +7,11 @@ import cn.zzydd.mcmod.rick_technology.network.ClosePortalPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionHand;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,6 +36,16 @@ public final class ClientGameEvents {
         event.setCanceled(true);
         event.setSwingHand(true);
         PacketDistributor.sendToServer(new FirePortalPayload(InteractionHand.MAIN_HAND));
+    }
+
+    @SubscribeEvent
+    public static void onPortalStatus(ClientChatReceivedEvent.System event) {
+        if (!CLOSE_PORTALS.isDown() || !event.isOverlay()
+                || !(event.getMessage().getContents() instanceof TranslatableContents text)) return;
+        if (text.getKey().equals("message.rick_technology.portal_opened")
+                || text.getKey().equals("message.rick_technology.portal_opened_generating")) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent

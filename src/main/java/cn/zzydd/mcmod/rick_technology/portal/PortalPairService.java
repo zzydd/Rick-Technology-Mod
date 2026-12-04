@@ -180,6 +180,12 @@ public final class PortalPairService {
             try {
                 if (!isCurrent(server, runtime)) return;
                 runtime.pendingOpenByOwner.remove(player.getUUID());
+                // Closing the entrance withdraws this request, even if a shared
+                // external-save preparation completes later. Clean up silently.
+                if (!pendingPair.pairId().equals(runtime.activePairByOwner.get(pendingPair.ownerId()))) {
+                    cancelPendingPair(pendingPair);
+                    return;
+                }
                 boolean validPlayer = server.getPlayerList().getPlayer(player.getUUID()) == player;
                 // The accepted request belongs to this exact stack, not to the hand slot.
                 // Switching hotbar slots while remote chunks generate must not invalidate
@@ -278,8 +284,7 @@ public final class PortalPairService {
             PendingPair pendingPair, ServerLevel targetLevel, PortalStyle style) {
         PortalEntity sourcePortal = pendingPair.sourcePortal();
         RuntimeState runtime = state(player.server);
-        if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING
-                || !pendingPair.pairId().equals(runtime.activePairByOwner.get(pendingPair.ownerId()))) {
+        if (sourcePortal.isRemoved() || sourcePortal.phase() == PortalEntity.PHASE_CLOSING) {
             return false;
         }
         PortalEntity targetPortal = new PortalEntity(ModEntities.PORTAL.get(), targetLevel);
