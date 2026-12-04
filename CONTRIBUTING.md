@@ -32,9 +32,10 @@
 
 ### AI 提交署名
 
-- **提交与推送。** Git 主作者和提交者使用负责该改动的人类协作者身份。项目所有者委托的改动使用 [zzydd](https://github.com/zzydd) 及其 GitHub 关联邮箱，其他协作者使用各自的身份。推送使用实际上传者自己的 GitHub 凭据。
-- **本地协作。** 在提交正文用 `Agent:` 记录实际参与的工具，例如 `Agent: Codex`、`Agent: Claude` 或 `Agent: ChatGPT`。多个 AI 参与时各写一行，可用 `Model:` 补充已知的模型。纯手工提交可省略 `Agent:`。用 `git log --grep='^Agent: Claude$'` 可查找当前分支由 Claude 参与的提交。
-- **共同作者。** 可以给实际参与的 AI 添加 GitHub 能识别的共同作者署名，例如 `Co-authored-by: Codex <codex@openai.com>` 或 `Co-authored-by: Claude <noreply@anthropic.com>`。共同作者可能计入 GitHub 的贡献者列表。
+- **作者（Author）。** 使用负责该改动的人类协作者身份。项目所有者委托的改动以 [zzydd](https://github.com/zzydd) 和其 GitHub 关联邮箱署名，其他协作者使用各自的身份。
+- **提交者（Committer）。** 由谁在本地创建提交，就用谁的身份。本人在 IDEA 或终端提交时使用本人的 Git 身份。AI 创建提交时，通过单次命令的 `GIT_COMMITTER_NAME` 和 `GIT_COMMITTER_EMAIL` 设置其署名，优先使用已确认能关联官方账号的地址。GitHub 上 [Codex](https://github.com/codex) 使用 `Codex <codex@openai.com>`，[Claude](https://github.com/claude) 使用 `Claude <noreply@anthropic.com>`。这两项是提交记录里的署名，无需登录 AI 账号。查不到官方关联时，使用能区分该 AI 的本地署名。
+- **推送者（Pusher）。** 使用实际上传者自己的 GitHub 凭据。GitHub 的推送活动记录上传账号，提交详情保留本地的作者和提交者。
+- **协作记录。** 可以在正文用 `Agent: Codex`、`Agent: Claude` 等标记参与者，用 `Model:` 补充已知的模型，并按需为实际参与的 AI 添加 `Co-authored-by`，例如 `Co-authored-by: Codex <codex@openai.com>`。GitHub 可能把共同作者计入贡献者列表。
 
 ## 4. 集成、跨设备与远程
 
