@@ -2,6 +2,8 @@ package cn.zzydd.mcmod.rick_technology_btc.mixin;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import it.unimi.dsi.fastutil.longs.LongSortedSet;
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.level.ChunkPos;
@@ -54,6 +56,16 @@ abstract class EntitySectionStorageMixin<T extends EntityAccess> {
             remap = false))
     private LongSortedSet rickTechnologyBtc$chunkSectionRange(LongSortedSet ids, long from, long toExclusive) {
         return toExclusive == Long.MIN_VALUE ? ids.tailSet(from) : ids.subSet(from, toExclusive);
+    }
+
+    // 还原 22 位区段键会丢掉远端区块号的高位。同一区段键也可能包含多个实际区块。
+    @Inject(method = "getAllChunksWithExistingSections", at = @At("HEAD"), cancellable = true)
+    private void rickTechnologyBtc$collectRealChunks(CallbackInfoReturnable<LongSet> cir) {
+        LongSet chunks = new LongOpenHashSet();
+        for (EntitySection<T> section : sections.values()) {
+            section.getEntities().forEach(entity -> chunks.add(ChunkPos.asLong(entity.blockPosition())));
+        }
+        cir.setReturnValue(chunks);
     }
 
     @Inject(method = "forEachAccessibleNonEmptySection", at = @At("HEAD"), cancellable = true)
