@@ -5,7 +5,7 @@
 | 原始状态 | 原提交 | 修正署名后的提交 | 本地归档标签 |
 |---|---|---|---|
 | 1.21.1 原 `main` | `47f63fd` | `80ad4c6` | `archive/20261204/1.21.1-main` |
-| 1.21.1 原 `feat/far-lands-noise-offset` | `a9c9168` | `535bb87` | `archive/20261204/1.21.1-far-lands` |
+| 1.21.1 原 `feat/far-lands-noise-offset` | `a9c9168` | `11b668b` | `archive/20261204/1.21.1-far-lands` |
 | 1.20.1 原 `main` | `3f3a456` | `25453df` | `archive/20261204/1.20.1-main` |
 
 原 NeoForge 线从 `811b2fd` 起共 7 个提交。原 Forge 线从 `2063eaa` 起共 9 个提交。Forge 以原始源码快照启动移植，两个仓库没有共同 Git 祖先。NeoForge 的新功能直接接在原 main 后，保留最新提交便同时包含旧主线。2026-12-04 的工作树迁移保留了原始 Git 记录。
