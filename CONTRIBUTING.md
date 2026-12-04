@@ -32,9 +32,8 @@
 
 ### AI 提交署名
 
-- 推送到远端时，实际参与提交的 AI 优先使用托管平台可识别的官方账号。由已授权的官方集成创建提交时，保留集成提供的身份。本地提交使用实际的 Git 提交身份，在提交正文末尾用 `Co-authored-by` 标明参与的 AI。推送使用有仓库写入权限的凭据。
-- GitHub 上，[Codex](https://github.com/codex) 使用 `Co-authored-by: Codex <codex@openai.com>`，[Claude](https://github.com/claude) 使用 `Co-authored-by: Claude <noreply@anthropic.com>`。每个实际参与的 AI 各写一行，已有正确署名时保留一行即可。
-- 其他 AI 或托管平台沿用同一原则。能核实官方账号的署名方式时使用官方方式，暂无法核实时在提交正文记录实际使用的 AI 名称。
+- 项目所有者委托 AI 完成的提交，Git 作者和提交者都使用所有者的 GitHub 账号 [zzydd](https://github.com/zzydd) 及该账号关联的提交邮箱。其他协作者使用各自的账号和提交邮箱。
+- AI 的实际参与记录在提交正文，例如 `Agent: Codex` 或 `Agent: Claude`。AI 名称和邮箱不写入 Git 作者、提交者或 `Co-authored-by`，避免在托管平台的贡献者列表中另列 AI 账号。
 
 ## 4. 集成、跨设备与远程
 
